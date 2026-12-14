@@ -48,7 +48,9 @@ Führerscheinklassen aus (vor allem **B**, daneben **A/A2** und **BE**). Betrach
 
 PK = Primärschlüssel, FK = Fremdschlüssel. Alle Schlüssel sind künstliche Ganzzahl-IDs.
 
-**FAHRSCHUELER**: schueler_id (PK), vorname, nachname, geburtsdatum, geschlecht, plz, ort, telefon, email, angemeldet_am
+**ORT**: ort_id (PK), plz, ortsname *(das Paar ist eindeutig, siehe Normalisierung)*
+
+**FAHRSCHUELER**: schueler_id (PK), vorname, nachname, geburtsdatum, geschlecht, ort_id (FK), telefon, email, angemeldet_am
 
 **FAHRLEHRER**: fahrlehrer_id (PK), vorname, nachname, eintritt_am, austritt_am *(leer = aktiv)*
 
@@ -117,7 +119,7 @@ Einen Abbruch kann man nicht aus Fahrstunden erkennen, denn „keine Fahrstunden
 
 ### So sieht die Ableitung aus (SQL-Skizze, PostgreSQL)
 
-Noch nicht gegen eine Datenbank getestet. Die Tabellen gibt es erst nach Schritt 2.
+Die fertige Fassung steht als Funktion `fahrschule.ausbildungsstand(stichtag)` in `sql/01_schema.sql`.
 
 ```sql
 -- Ausbildungsstand aller Ausbildungen zu einem beliebigen Stichtag
@@ -169,6 +171,7 @@ Krähenfuß-Notation (Mermaid). Die zwei n:m-Beziehungen sind schon als eigene T
 
 ```mermaid
 erDiagram
+    ORT |o--o{ FAHRSCHUELER : "wohnt in"
     FAHRSCHUELER ||--|{ AUSBILDUNG : "absolviert"
     AUSBILDUNGSKLASSE ||--o{ AUSBILDUNG : "in Klasse"
     FAHRLEHRER ||--o{ AUSBILDUNG : "ist Stammfahrlehrer"
@@ -191,11 +194,15 @@ erDiagram
         string nachname
         date geburtsdatum
         string geschlecht
-        string plz
-        string ort
+        int ort_id FK
         string telefon
         string email
         date angemeldet_am
+    }
+    ORT {
+        int ort_id PK
+        string plz
+        string ortsname
     }
     FAHRLEHRER {
         int fahrlehrer_id PK
@@ -274,6 +281,7 @@ Die Sätze darunter sind die fachliche Begründung, die in die Abgabe gehört.
 
 | Entität A | (min,max) A | Beziehung | (min,max) B | Entität B |
 |---|---|---|---|---|
+| Ort | (0,n) | Wohnort von | (0,1) | Fahrschüler |
 | Fahrschüler | (1,n) | absolviert | (1,1) | Ausbildung |
 | Ausbildungsklasse | (0,n) | in Klasse | (1,1) | Ausbildung |
 | Fahrlehrer | (0,n) | ist Stammfahrlehrer von | (1,1) | Ausbildung |
@@ -337,9 +345,8 @@ Die Kennzahlen aus dem BINT-Thema lassen sich alle aus diesem Modell ableiten:
 
 1. **Klassen:** Reichen B, A/A2 und BE, oder nur B? Nur B wäre einfacher, aber dann verliert die
    n:m-Beziehung Fahrlehrer ↔ Klasse an Aussagekraft.
-2. **Wohnort:** `plz → ort` ist eine transitive Abhängigkeit. Für die 3NF lagern wir sie in eine eigene
-   Tabelle aus oder begründen, warum nicht. Achtung: In Deutschland ist PLZ → Ort nicht immer eindeutig.
-   Das ist ein gutes Argument für die Normalisierungsdoku.
+2. ~~**Wohnort**~~ **entschieden:** eigene Tabelle ORT mit eigenem Schlüssel, das Paar (plz, ortsname) ist
+   eindeutig. Begründung in `02_normalisierung.md`.
 3. **Prüfung in die Auslastung einrechnen?** Eine Praxisprüfung belegt Fahrlehrer und Fahrzeug ebenfalls.
    Bisher ist sie keine Fahrstunde.
 4. **Richtwert 400 Prüfungen:** Bei rund 250 Schülern mit Theorie + Praxis + Wiederholungen kommen eher

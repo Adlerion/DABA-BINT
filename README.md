@@ -10,11 +10,13 @@ Dieselbe Datenbank ist die Grundlage für die BINT-Auswertung (Thema 01 „Fahrs
 | Datei | DABA-Punkt |
 |---|---|
 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | 1 Miniwelt · 2 ER-Modell mit Kardinalitäten |
+| [docs/02_normalisierung.md](docs/02_normalisierung.md) | 3 Normalisierung bis 3NF |
+| [sql/01_schema.sql](sql/01_schema.sql) | 4 Relationales Modell als PostgreSQL-Skript |
 
 ## Fahrplan
 
 1. Miniwelt und ER-Modell ✅ Entwurf
-2. Normalisierung bis 3NF, Tabellen in PostgreSQL (Supabase) anlegen
+2. Normalisierung bis 3NF ✅ Entwurf · Schema-Skript ✅ lokal getestet · in Supabase anlegen ⏳
 3. Musterdaten per Python-Skript erzeugen und laden
 4. SQL-Abfragen zu fachlichen Fragen
 5. KI-Transparenz-Doku (laufend)
