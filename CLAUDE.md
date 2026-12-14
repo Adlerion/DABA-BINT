@@ -35,13 +35,14 @@ Uni-Projekt an der THWS (Kurse von Prof. Butscher, WS 26/27). Antworte auf **Deu
 - ✅ `docs/02_normalisierung.md`: UNF → 1NF → 2NF → 3NF, ausgehend von einer Ausbildungskarte.
 - ✅ `sql/01_schema.sql`: Schema `fahrschule` mit Constraints, Triggern (R1–R7), Sicht
   `v_pruefung_versuch`, Funktion `ausbildungsstand(stichtag)` und Referenzdaten (Klassen, Stundenarten,
-  Pflichtstunden). Lokal mit PGlite getestet, **noch nicht in Supabase ausgeführt**.
-- ⏭ Nächster Schritt: Schema in Supabase anlegen, dann Musterdaten-Skript (Python), Laden, SQL-Abfragen,
-  BINT-Sternschema und Dashboard.
+  Pflichtstunden). Lokal mit PGlite getestet und **in Supabase angelegt** (14.12.2026, Rauchtest der
+  Regeln dort ok, Testdaten zurückgerollt; Tabellen bis auf Referenzdaten leer).
+- ⏭ Nächster Schritt: Musterdaten-Skript (Python), Laden, SQL-Abfragen, BINT-Sternschema und Dashboard.
 
 ## Technik
 - PostgreSQL auf **Supabase** (Projekt `qwvcnqkiyzcuxhmxakez`, Konto Adlerion), angebunden über die
-  PyCharm-Datenverbindung. **Nicht** das Supabase-Projekt des Claude-Connectors verwenden: das ist eine
+  globale PyCharm-Datenverbindung über den **Session Pooler** (`aws-0-eu-west-2.pooler.supabase.com:5432`);
+  der direkte Host `db.….supabase.co` ist nur per IPv6 erreichbar und hat Probleme gemacht. **Nicht** das Supabase-Projekt des Claude-Connectors verwenden: das ist eine
   andere, produktive Anwendung. Vor Änderungen an der Datenbank nachfragen.
 - Git-Repo `github.com/Adlerion/DABA-BINT` (Konto **Adlerion**), gearbeitet wird auf `main`.
 - `.idea/` (enthält u. a. `dataSources.local.xml`) **nicht committen**.

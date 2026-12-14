@@ -16,7 +16,7 @@ Dieselbe Datenbank ist die Grundlage für die BINT-Auswertung (Thema 01 „Fahrs
 ## Fahrplan
 
 1. Miniwelt und ER-Modell ✅ Entwurf
-2. Normalisierung bis 3NF ✅ Entwurf · Schema-Skript ✅ lokal getestet · in Supabase anlegen ⏳
+2. Normalisierung bis 3NF ✅ Entwurf · Schema-Skript ✅ getestet · in Supabase angelegt ✅
 3. Musterdaten per Python-Skript erzeugen und laden
 4. SQL-Abfragen zu fachlichen Fragen
 5. KI-Transparenz-Doku (laufend)
