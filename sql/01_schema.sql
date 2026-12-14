@@ -58,7 +58,7 @@ CREATE TABLE fahrzeug (
     kennzeichen     varchar(12)  NOT NULL UNIQUE,
     marke           varchar(40)  NOT NULL,
     modell          varchar(40)  NOT NULL,
-    getriebe        varchar(10)  CHECK (getriebe IN ('schalt', 'automatik')),
+    getriebe        varchar(15)  CHECK (getriebe IN ('Schaltgetriebe', 'Automatik')),
     klasse_id       integer      NOT NULL REFERENCES ausbildungsklasse,
     in_betrieb_ab   date         NOT NULL,
     in_betrieb_bis  date,
@@ -110,8 +110,8 @@ CREATE TABLE fahrstunde (
     stundenart_id  integer    NOT NULL REFERENCES stundenart,
     beginn         timestamp  NOT NULL,
     dauer_min      smallint   NOT NULL CHECK (dauer_min IN (45, 90)),                                     -- R7
-    status         varchar(20) NOT NULL DEFAULT 'durchgefuehrt'
-                   CHECK (status IN ('durchgefuehrt', 'abgesagt', 'nicht_erschienen')),                   -- R7
+    status         varchar(20) NOT NULL DEFAULT 'durchgeführt'
+                   CHECK (status IN ('durchgeführt', 'abgesagt', 'nicht erschienen')),                    -- R7
     -- R6: kein Fahrlehrer und kein Fahrzeug in zwei Stunden gleichzeitig (abgesagte zählen nicht)
     EXCLUDE USING gist (fahrlehrer_id WITH =,
                         tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
@@ -124,7 +124,7 @@ CREATE TABLE fahrstunde (
 CREATE TABLE pruefung (
     pruefung_id    integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ausbildung_id  integer      NOT NULL REFERENCES ausbildung,
-    art            varchar(10)  NOT NULL CHECK (art IN ('theorie', 'praxis')),
+    art            varchar(10)  NOT NULL CHECK (art IN ('Theorie', 'Praxis')),
     datum          date         NOT NULL,
     uhrzeit        time         NOT NULL,
     bestanden      boolean      NOT NULL,
@@ -132,8 +132,8 @@ CREATE TABLE pruefung (
     fahrzeug_id    integer      REFERENCES fahrzeug,
     UNIQUE (ausbildung_id, art, datum, uhrzeit),
     -- R1: Theorie ohne, Praxis mit Fahrlehrer und Fahrzeug
-    CHECK (   (art = 'theorie' AND fahrlehrer_id IS NULL     AND fahrzeug_id IS NULL)
-           OR (art = 'praxis'  AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL))
+    CHECK (   (art = 'Theorie' AND fahrlehrer_id IS NULL     AND fahrzeug_id IS NULL)
+           OR (art = 'Praxis'  AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL))
 );
 
 -- R3 (Teil 1): höchstens ein bestandener Versuch je Ausbildung und Prüfungsart
@@ -146,18 +146,34 @@ CREATE INDEX ON fahrstunde (ausbildung_id, beginn);
 CREATE INDEX ON fahrstunde (fahrlehrer_id, beginn);
 CREATE INDEX ON pruefung (ausbildung_id, art, datum);
 CREATE INDEX ON ausbildung (stammfahrlehrer_id);
+CREATE INDEX ON ausbildung (schueler_id);   -- für R10 (Überschneidung je Schüler)
 
 -- ---------------------------------------------------------------------
 -- Geschäftsregeln als Trigger
 -- ---------------------------------------------------------------------
 
 -- R4 + R5: Fahrlehrer berechtigt, Fahrzeug passt zur Klasse der Ausbildung
+-- R10: ein Schüler hat keine zwei Fahrstunden zur selben Zeit, auch nicht über verschiedene Ausbildungen
 CREATE FUNCTION fahrstunde_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
-    v_klasse integer;
+    v_klasse   integer;
+    v_schueler integer;
 BEGIN
-    SELECT klasse_id INTO v_klasse FROM fahrschule.ausbildung WHERE ausbildung_id = NEW.ausbildung_id;
+    SELECT klasse_id, schueler_id INTO v_klasse, v_schueler
+    FROM fahrschule.ausbildung WHERE ausbildung_id = NEW.ausbildung_id;
+
+    IF NEW.status <> 'abgesagt' AND EXISTS (
+           SELECT 1
+           FROM fahrschule.fahrstunde f
+           JOIN fahrschule.ausbildung a ON a.ausbildung_id = f.ausbildung_id
+           WHERE a.schueler_id = v_schueler
+             AND f.fahrstunde_id <> NEW.fahrstunde_id
+             AND f.status <> 'abgesagt'
+             AND tsrange(f.beginn, f.beginn + f.dauer_min * interval '1 minute')
+              && tsrange(NEW.beginn, NEW.beginn + NEW.dauer_min * interval '1 minute')) THEN
+        RAISE EXCEPTION 'R10: Schüler % hat zur selben Zeit schon eine Fahrstunde', v_schueler;
+    END IF;
 
     IF NOT EXISTS (SELECT 1 FROM fahrschule.fahrlehrer_berechtigung
                    WHERE fahrlehrer_id = NEW.fahrlehrer_id AND klasse_id = v_klasse) THEN
@@ -176,9 +192,20 @@ CREATE TRIGGER fahrstunde_pruefen
     FOR EACH ROW EXECUTE FUNCTION fahrstunde_pruefen();
 
 -- R2 + R3 (Teil 2) + R9 Wiederholungsfrist
+-- R10: ein Schüler hat keine zwei Prüfungen zur selben Zeit (natürlicher Schlüssel SchuelerNr, Datum, Uhrzeit)
 CREATE FUNCTION pruefung_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+    IF EXISTS (SELECT 1
+               FROM fahrschule.pruefung p
+               JOIN fahrschule.ausbildung a     ON a.ausbildung_id = p.ausbildung_id
+               JOIN fahrschule.ausbildung a_neu ON a_neu.ausbildung_id = NEW.ausbildung_id
+               WHERE a.schueler_id = a_neu.schueler_id
+                 AND p.pruefung_id <> NEW.pruefung_id
+                 AND p.datum = NEW.datum AND p.uhrzeit = NEW.uhrzeit) THEN
+        RAISE EXCEPTION 'R10: Schüler hat am % um % schon eine Prüfung', NEW.datum, NEW.uhrzeit;
+    END IF;
+
     -- R3: nach einem bestandenen Versuch kein weiterer Versuch derselben Art
     IF EXISTS (SELECT 1 FROM fahrschule.pruefung p
                WHERE p.ausbildung_id = NEW.ausbildung_id AND p.art = NEW.art
@@ -188,9 +215,9 @@ BEGIN
     END IF;
 
     -- R2: Praxis nur nach bestandener Theorie
-    IF NEW.art = 'praxis' AND NOT EXISTS (
+    IF NEW.art = 'Praxis' AND NOT EXISTS (
                SELECT 1 FROM fahrschule.pruefung p
-               WHERE p.ausbildung_id = NEW.ausbildung_id AND p.art = 'theorie'
+               WHERE p.ausbildung_id = NEW.ausbildung_id AND p.art = 'Theorie'
                  AND p.bestanden AND p.datum < NEW.datum) THEN
         RAISE EXCEPTION 'R2: Praxisprüfung ohne bestandene Theorie (Ausbildung %)', NEW.ausbildung_id;
     END IF;
@@ -238,7 +265,7 @@ LANGUAGE sql STABLE AS $$
     WITH st AS (
         SELECT f.ausbildung_id, f.stundenart_id, SUM(f.dauer_min) / 45 AS einheiten
         FROM fahrschule.fahrstunde f
-        WHERE f.status = 'durchgefuehrt'
+        WHERE f.status = 'durchgeführt'
           AND f.beginn < p_stichtag
         GROUP BY f.ausbildung_id, f.stundenart_id
     ),
@@ -258,9 +285,9 @@ LANGUAGE sql STABLE AS $$
     ),
     pr AS (
         SELECT p.ausbildung_id,
-               BOOL_OR(p.art = 'theorie' AND p.bestanden)   AS theorie_bestanden,
-               BOOL_OR(p.art = 'praxis'  AND p.bestanden)   AS praxis_bestanden,
-               COUNT(*) FILTER (WHERE p.art = 'praxis')     AS praxis_versuche
+               BOOL_OR(p.art = 'Theorie' AND p.bestanden)   AS theorie_bestanden,
+               BOOL_OR(p.art = 'Praxis'  AND p.bestanden)   AS praxis_bestanden,
+               COUNT(*) FILTER (WHERE p.art = 'Praxis')     AS praxis_versuche
         FROM fahrschule.pruefung p
         WHERE p.datum + p.uhrzeit < p_stichtag
         GROUP BY p.ausbildung_id

@@ -1,135 +1,130 @@
-# Fahrschule · Miniwelt und ER-Modell (Entwurf)
+# Fahrschule: Miniwelt und ER-Modell (Entwurf)
 
-DABA-Prüfungsleistung, Thema 01 · Team: Alexander Adler, Marie Müller, Loris Starkmann
-Stand: 14.12.2026 · Entwurf, im Team noch abzustimmen (siehe „Offene Punkte" am Ende)
+DABA-Prüfungsleistung, Thema 01
+Team: Alexander Adler, Marie Müller, Loris Starkmann
+Stand: 14.12.2026. Ein paar Punkte müssen wir im Team noch klären, sie stehen in Abschnitt 8.
 
----
+## Kurz zusammengefasst
 
-## 1 · Miniwelt
+Unser Modell besteht aus elf Tabellen: neun Entitäten und zwei Tabellen, die nur dazu da sind, n:m-Beziehungen aufzulösen. Die wichtigste Entscheidung betrifft den Ausbildungsstand. Wir speichern ihn nicht, wir berechnen ihn aus den Fahrstunden und Prüfungen, und zwar für jeden beliebigen Stichtag. Jeder Prüfungsversuch steht in einer eigenen Zeile, die Versuchsnummer ergibt sich aus der Reihenfolge.
 
-Eine Fahrschule mit **einem Standort** bildet Fahrschülerinnen und Fahrschüler für verschiedene
-Führerscheinklassen aus (vor allem **B**, daneben **A/A2** und **BE**). Betrachtet werden zwei Jahre.
+Neun Geschäftsregeln (R1 bis R7, R9 und R10) prüft die Datenbank selbst, und alle neun haben wir getestet. Eine weitere Regel (R8) prüfen wir mit einer Abfrage, sobald die Musterdaten geladen sind.
 
-- Ein **Fahrschüler** meldet sich für eine **Ausbildung** in einer bestimmten **Ausbildungsklasse** an.
-  Er kann im Lauf der Zeit mehrere Ausbildungen machen, z. B. erst B und ein Jahr später BE oder A.
-- Jede Ausbildung hat einen **Stammfahrlehrer**. Einzelne Fahrstunden darf aber auch ein anderer
-  Fahrlehrer übernehmen, etwa bei Urlaub oder Krankheit.
-- Ein **Fahrlehrer** darf nur in den Klassen ausbilden, für die er eine **Fahrlehrerlaubnis** besitzt.
-- Die Fahrschule besitzt **Fahrzeuge**. Jedes Fahrzeug gehört zu genau einer Klasse
-  (Pkw mit Schalt- oder Automatikgetriebe, Motorrad, Pkw mit Anhänger).
-- Eine **Fahrstunde** findet zu einem festen Zeitpunkt statt. Beteiligt sind genau eine Ausbildung,
-  ein Fahrlehrer und ein Fahrzeug. Sie dauert 45 Minuten (Einzelstunde) oder 90 Minuten (Doppelstunde).
-  Eine Fahrstunde hat eine **Stundenart**: Übungsfahrt oder eine der Sonderfahrten Überland,
-  Autobahn bzw. Dämmerung/Nacht.
-  Fahrstunden können abgesagt werden oder der Schüler erscheint nicht. Auch das wird erfasst.
-- Je Ausbildungsklasse ist eine **Mindestanzahl an Sonderfahrten** vorgeschrieben,
-  bei Klasse B z. B. 5× Überland, 4× Autobahn und 3× Nacht à 45 Minuten.
-- Zu jeder Ausbildung gehören eine **theoretische** und eine **praktische Prüfung**. Beide können
-  nicht bestanden und wiederholt werden. Die praktische Prüfung setzt eine bestandene Theorieprüfung
-  voraus. Bei der praktischen Prüfung sitzen ein Fahrlehrer und ein Fahrzeug der Fahrschule mit drin.
-- Eine Ausbildung endet erfolgreich mit der bestandenen praktischen Prüfung.
-  Sie kann auch vorher abgebrochen werden.
+## 1 Miniwelt
 
-### Bewusst nicht abgebildet
+Unsere Fahrschule hat einen Standort, und wir betrachten einen Zeitraum von zwei Jahren. Ausgebildet wird vor allem für Klasse B, daneben für A/A2 und BE.
 
-| Nicht abgebildet | Warum |
+### Schüler und Ausbildungen
+
+Wer sich anmeldet, beginnt eine Ausbildung in einer bestimmten Klasse. Dabei muss es nicht bleiben: Wer erst den Pkw-Führerschein (B) macht, hängt vielleicht ein Jahr später BE oder A an. In unserem Modell sind das dann zwei Ausbildungen desselben Schülers.
+
+Jede Ausbildung hat einen Stammfahrlehrer. Fällt er wegen Urlaub oder Krankheit aus, übernimmt ein Kollege einzelne Stunden.
+
+Erfolgreich abgeschlossen ist eine Ausbildung mit der bestandenen praktischen Prüfung. Manche Schüler brechen vorher ab, auch das muss das Modell abbilden können.
+
+### Fahrlehrer und Fahrzeuge
+
+Ein Fahrlehrer darf nur in den Klassen ausbilden, für die er eine Fahrlehrerlaubnis hat. Jedes Fahrzeug der Fahrschule ist genau einer Klasse zugeordnet. Es gibt Pkw mit Schaltgetriebe, Pkw mit Automatik, Motorräder und Pkw mit Anhänger.
+
+### Fahrstunden
+
+Eine Fahrstunde hat einen festen Termin. Beteiligt sind immer genau eine Ausbildung, ein Fahrlehrer und ein Fahrzeug. Eine Stunde dauert entweder 45 Minuten (Einzelstunde) oder 90 Minuten (Doppelstunde).
+
+Die meisten Stunden sind normale Übungsfahrten. Dazu kommen die Sonderfahrten über Land, auf der Autobahn und bei Dämmerung oder Nacht. Wie viele Sonderfahrten mindestens nötig sind, hängt von der Klasse ab. Bei Klasse B sind es zum Beispiel 5 Überland-, 4 Autobahn- und 3 Nachtfahrten zu je 45 Minuten.
+
+Nicht jede geplante Stunde findet auch statt. Wir halten deshalb fest, wenn eine Stunde abgesagt wird oder der Schüler nicht erscheint.
+
+### Prüfungen
+
+Zu jeder Ausbildung gehören eine theoretische und eine praktische Prüfung. Wer eine Prüfung nicht besteht, kann sie wiederholen. Zur praktischen Prüfung wird nur zugelassen, wer die Theorie schon bestanden hat. In der Praxisprüfung sitzt ein Fahrlehrer der Fahrschule mit im Auto, und gefahren wird mit einem Fahrzeug der Fahrschule.
+
+### Was wir bewusst weglassen
+
+Eine echte Fahrschule verwaltet noch einiges mehr. Diese Dinge haben wir absichtlich nicht modelliert:
+
+| Nicht abgebildet | Grund |
 |---|---|
-| Theorieunterricht und Anwesenheit | Für die Fragestellung „Ausbildungsstand / Stunden bis Prüfung" nicht nötig, würde das Modell stark aufblähen |
-| Preise, Rechnungen, Zahlungen | Eigener Themenkomplex (Preishistorie, Teilzahlungen), für BINT nicht gefragt |
-| Prüforganisation (TÜV/DEKRA, Prüfer) | Liegt außerhalb der Fahrschule; nur das Ergebnis ist relevant |
-| Sehtest, Erste-Hilfe-Kurs, Antrag bei der Führerscheinstelle | Formale Voraussetzungen ohne Auswertungsbezug |
-| Mehrere Standorte / Filialen | Eine Fahrschule mit einem Standort, laut Themenbeschreibung |
-| Arbeitszeiten, Urlaub der Fahrlehrer, Fahrzeugwartung | Zeigen sich nur indirekt (Vertretungsstunden, Ausfälle) |
-| Begleitetes Fahren ab 17, Schlüsselzahl B197 | Sonderfälle, die die Klassenlogik verkomplizieren, ohne Neues zu zeigen |
+| Theorieunterricht und Anwesenheit | Für Ausbildungsstand und Stunden bis zur Prüfung brauchen wir das nicht, und das Modell würde deutlich größer. |
+| Preise, Rechnungen, Zahlungen | Ein eigenes Thema mit Preishistorie und Teilzahlungen, das BINT nicht braucht. |
+| Prüforganisation (TÜV/DEKRA, Prüfer) | Liegt außerhalb der Fahrschule. Uns interessiert nur das Ergebnis. |
+| Sehtest, Erste-Hilfe-Kurs, Antrag bei der Führerscheinstelle | Formale Voraussetzungen, die wir nicht auswerten. |
+| Mehrere Standorte | Die Themenbeschreibung sieht einen Standort vor. |
+| Arbeitszeiten und Urlaub der Fahrlehrer, Fahrzeugwartung | Sieht man nur indirekt, an Vertretungsstunden und Ausfällen. |
+| Begleitetes Fahren ab 17, Schlüsselzahl B197 | Sonderfälle, die die Klassenlogik komplizierter machen, ohne fachlich etwas Neues zu zeigen. |
 
----
+## 2 Tabellen und Attribute
 
-## 2 · Entitäten und Attribute
+Alle Primärschlüssel sind künstliche Ganzzahl-IDs. Warum wir die natürlichen Schlüssel ersetzt haben, erklären wir in der Normalisierung (`02_normalisierung.md`, Abschnitt 4).
 
-PK = Primärschlüssel, FK = Fremdschlüssel. Alle Schlüssel sind künstliche Ganzzahl-IDs.
+### Entitäten
 
-**ORT**: ort_id (PK), plz, ortsname *(das Paar ist eindeutig, siehe Normalisierung)*
+| Tabelle | PK | Weitere Attribute | Hinweise |
+|---|---|---|---|
+| ORT | ort_id | plz, ortsname | Das Paar (plz, ortsname) ist eindeutig, siehe Normalisierung |
+| FAHRSCHUELER | schueler_id | vorname, nachname, geburtsdatum, geschlecht, ort_id (FK), telefon, email, angemeldet_am | |
+| FAHRLEHRER | fahrlehrer_id | vorname, nachname, eintritt_am, austritt_am | austritt_am leer heißt: noch aktiv |
+| AUSBILDUNGSKLASSE | klasse_id | kuerzel, bezeichnung, mindestalter | kuerzel z. B. B, A, A2, BE |
+| FAHRZEUG | fahrzeug_id | kennzeichen, marke, modell, getriebe, klasse_id (FK), in_betrieb_ab, in_betrieb_bis | kennzeichen ist eindeutig; getriebe ist Schaltgetriebe, Automatik oder leer |
+| STUNDENART | stundenart_id | bezeichnung, ist_sonderfahrt | Übungsfahrt, Überland, Autobahn, Dämmerung/Nacht |
+| AUSBILDUNG | ausbildung_id | schueler_id (FK), klasse_id (FK), stammfahrlehrer_id (FK), beginn_am, abbruch_am | abbruch_am leer heißt: nicht abgebrochen |
+| FAHRSTUNDE | fahrstunde_id | ausbildung_id (FK), fahrlehrer_id (FK), fahrzeug_id (FK), stundenart_id (FK), beginn, dauer_min, status | beginn mit Datum und Uhrzeit; dauer_min 45 oder 90; status durchgeführt, abgesagt oder nicht erschienen |
+| PRUEFUNG | pruefung_id | ausbildung_id (FK), art, datum, uhrzeit, bestanden, fahrlehrer_id (FK), fahrzeug_id (FK) | art ist Theorie oder Praxis; fahrlehrer_id und fahrzeug_id nur bei Praxis |
 
-**FAHRSCHUELER**: schueler_id (PK), vorname, nachname, geburtsdatum, geschlecht, ort_id (FK), telefon, email, angemeldet_am
+### Beziehungstabellen
 
-**FAHRLEHRER**: fahrlehrer_id (PK), vorname, nachname, eintritt_am, austritt_am *(leer = aktiv)*
+| Tabelle | Verbindet | PK (zugleich FK) | Eigenes Attribut |
+|---|---|---|---|
+| FAHRLEHRER_BERECHTIGUNG | Fahrlehrer und Ausbildungsklasse | fahrlehrer_id, klasse_id | erteilt_am |
+| PFLICHTSTUNDEN | Ausbildungsklasse und Stundenart | klasse_id, stundenart_id | mindest_einheiten (in 45-Minuten-Einheiten) |
 
-**AUSBILDUNGSKLASSE**: klasse_id (PK), kuerzel *(B, A, A2, BE …)*, bezeichnung, mindestalter
+Im Modell gibt es drei n:m-Beziehungen, und alle drei sind über eigene Tabellen aufgelöst. Für zwei davon reicht eine schlanke Beziehungstabelle: Fahrlehrer und Klasse (FAHRLEHRER_BERECHTIGUNG) sowie Klasse und Stundenart (PFLICHTSTUNDEN). Die dritte, zwischen Fahrschüler und Ausbildungsklasse, lösen wir über die Entität AUSBILDUNG auf. Eine Ausbildung hat eigene Attribute und eine Zeitachse und ist damit mehr als eine reine Verbindung.
 
-**FAHRZEUG**: fahrzeug_id (PK), kennzeichen *(eindeutig)*, marke, modell, getriebe *(schalt / automatik / –)*, klasse_id (FK), in_betrieb_ab, in_betrieb_bis
+## 3 Ausbildungsstand: speichern oder ableiten?
 
-**STUNDENART**: stundenart_id (PK), bezeichnung *(Übungsfahrt, Überland, Autobahn, Dämmerung/Nacht)*, ist_sonderfahrt
-
-**AUSBILDUNG**: ausbildung_id (PK), schueler_id (FK), klasse_id (FK), stammfahrlehrer_id (FK), beginn_am, abbruch_am *(leer = nicht abgebrochen)*
-
-**FAHRSTUNDE**: fahrstunde_id (PK), ausbildung_id (FK), fahrlehrer_id (FK), fahrzeug_id (FK), stundenart_id (FK), beginn *(Datum + Uhrzeit)*, dauer_min *(45 / 90)*, status *(durchgefuehrt / abgesagt / nicht_erschienen)*
-
-**PRUEFUNG**: pruefung_id (PK), ausbildung_id (FK), art *(theorie / praxis)*, datum, uhrzeit, bestanden, fahrlehrer_id (FK, *nur Praxis*), fahrzeug_id (FK, *nur Praxis*)
-
-### Beziehungen mit eigenen Attributen (n:m)
-
-**FAHRLEHRER_BERECHTIGUNG** (Fahrlehrer ↔ Ausbildungsklasse): fahrlehrer_id (PK, FK), klasse_id (PK, FK), erteilt_am
-
-**PFLICHTSTUNDEN** (Ausbildungsklasse ↔ Stundenart): klasse_id (PK, FK), stundenart_id (PK, FK), mindest_einheiten *(45-Minuten-Einheiten)*
-
-Das Modell hat also **zwei echte n:m-Beziehungen**. Dazu kommt **Fahrschüler ↔ Ausbildungsklasse**,
-die über die Entität AUSBILDUNG aufgelöst wird, weil sie eigene Attribute und eine Zeitachse hat.
-
----
-
-## 3 · Die Knacknuss: Ausbildungsstand speichern oder ableiten?
+Die Aufgabe fragt:
 
 > Der Ausbildungsstand je Schüler muss zu jedem Zeitpunkt ablesbar sein. Speichern oder ableiten –
 > und was passiert, wenn ein Schüler die Prüfung wiederholt?
 
-### Entscheidung: **ableiten, nicht speichern**
+### Wir leiten ab
 
-Der Ausbildungsstand wird **nicht** als Spalte gespeichert (etwa `ausbildung.status` oder
-`ausbildung.anzahl_stunden`). Er wird jedes Mal aus den Ereignissen berechnet, also aus den
-Fahrstunden und Prüfungen mit ihren Zeitstempeln.
+Eine Spalte wie `ausbildung.status` oder `ausbildung.anzahl_stunden` gibt es bei uns nicht. Will jemand wissen, wie weit ein Schüler ist, rechnet die Datenbank es aus den Fahrstunden und Prüfungen und deren Zeitstempeln aus.
 
-**Begründung**
+Der wichtigste Grund steckt schon in der Aufgabe: „Zu jedem Zeitpunkt" heißt auch rückwirkend. Ein gespeicherter Status kennt immer nur den aktuellen Stand. Wie weit Schüler 17 am 30.06.2026 war, wüsste man nach der nächsten Änderung nicht mehr. Haben dagegen alle Fahrstunden und Prüfungen einen Zeitstempel, zählt man einfach alles, was vor dem Stichtag lag.
 
-1. **„Zu jedem Zeitpunkt" heißt auch: rückwirkend.** Ein gespeicherter Status kennt nur den
-   aktuellen Stand. Wie weit war Schüler 17 am 30.06.2026? Das wäre verloren, sobald jemand
-   den Status überschreibt. Aus Ereignissen mit Zeitstempel lässt sich dagegen **jeder Stichtag** rekonstruieren:
-   Man zählt einfach alles, was vor dem Stichtag lag.
-2. **Keine Redundanz, keine Anomalien.** Ein gespeicherter Zähler müsste bei jeder neuen, gelöschten
-   oder abgesagten Fahrstunde mitgepflegt werden. Vergisst man das einmal, widersprechen sich
-   Zähler und Fahrstunden. Das wäre ein typisches Problem für die 3NF bzw. eine Änderungsanomalie.
-3. **Die Datenmenge ist klein.** Bei rund 9.000 Fahrstunden ist die Berechnung für PostgreSQL
-   trivial. Falls es doch einmal langsam wird, hilft eine (materialisierte) View. Die Daten
-   selbst bleiben dabei ereignisbasiert.
+Dazu kommt die Redundanz. Einen gespeicherten Zähler müsste man bei jeder neuen, gelöschten oder abgesagten Fahrstunde anpassen. Vergisst man das ein einziges Mal, widersprechen sich Zähler und Fahrstunden. Genau solche Änderungsanomalien soll die 3NF verhindern.
 
-**Was gespeichert wird:** nur, was sich *nicht* ableiten lässt, nämlich `beginn_am` und `abbruch_am`.
-Einen Abbruch kann man nicht aus Fahrstunden erkennen, denn „keine Fahrstunden mehr" könnte auch Urlaub bedeuten.
+Außerdem ist die Datenmenge klein. Rund 9.000 Fahrstunden rechnet PostgreSQL ohne Mühe durch. Sollte es trotzdem einmal langsam werden, legen wir eine (materialisierte) View an. An der ereignisbasierten Datenhaltung ändert das nichts.
 
-### Prüfungswiederholung
+Gespeichert wird nur, was sich nicht ausrechnen lässt, nämlich `beginn_am` und `abbruch_am`. Einen Abbruch sieht man den Fahrstunden nicht an. Wenn ein Schüler wochenlang nicht fährt, ist er vielleicht einfach im Urlaub.
 
-- **Jeder Prüfungsversuch ist eine eigene Zeile** in PRUEFUNG. Nichts wird überschrieben.
-- Die **Versuchsnummer wird abgeleitet**, nicht gespeichert:
-  `ROW_NUMBER() OVER (PARTITION BY ausbildung_id, art ORDER BY datum, uhrzeit)`.
-  Das ist genau die Zahl, die BINT für die „Bestehensquote im ersten Versuch" braucht.
-- **Regeln**, abgesichert über Constraints/Trigger oder spätestens beim Erzeugen der Daten:
-  - Nach einem *bestandenen* Versuch derselben Art gibt es keinen weiteren.
-  - Eine Praxisprüfung erst, wenn die Theorie bestanden ist.
-  - Zwischen zwei Versuchen liegen mindestens 14 Tage (Wiederholungsfrist).
-  - Zwischen zwei Praxisversuchen liegen in der Regel weitere Fahrstunden. Die zählen ganz normal
-    zur Ausbildung, und genau deshalb treiben Wiederholungen die „Stunden bis zur Prüfung" nach oben.
+### Was passiert bei einer Wiederholung?
+
+Jeder Prüfungsversuch bekommt eine eigene Zeile in PRUEFUNG. Überschrieben wird nichts, auch ein nicht bestandener Versuch bleibt also erhalten. Eine Versuchsnummer speichern wir nicht. Sie ergibt sich aus der zeitlichen Reihenfolge:
+
+`ROW_NUMBER() OVER (PARTITION BY ausbildung_id, art ORDER BY datum, uhrzeit)`
+
+Diese Nummer braucht BINT später für die Bestehensquote im ersten Versuch.
+
+Drei Regeln für Wiederholungen sichert die Datenbank über Constraints und Trigger ab:
+
+- Nach einem bestandenen Versuch gibt es keinen weiteren Versuch derselben Art.
+- Die Praxisprüfung ist erst möglich, wenn die Theorie bestanden ist.
+- Zwischen zwei Versuchen liegen mindestens 14 Tage (Wiederholungsfrist).
+
+Eine vierte Annahme ist keine Datenbankregel, sie gilt nur für unsere Musterdaten: Zwischen zwei Praxisversuchen nimmt der Schüler in der Regel weitere Fahrstunden. Die zählen ganz normal zur Ausbildung. Wer durchfällt, braucht also mehr Stunden bis zur bestandenen Prüfung, und das soll man in den Auswertungen später auch sehen.
 
 ### Umsetzung in der Datenbank
 
-Die Ableitung ist als Funktion `fahrschule.ausbildungsstand(stichtag)` umgesetzt
-(siehe [`sql/01_schema.sql`](../sql/01_schema.sql)). Sie zählt alle *durchgeführten* Fahrstunden und alle
-Prüfungsversuche **vor dem Stichtag** und liefert je Ausbildung:
+Die Funktion `fahrschule.ausbildungsstand(stichtag)` in [`sql/01_schema.sql`](../sql/01_schema.sql) berechnet den Stand zu einem Stichtag. Sie zählt alle durchgeführten Fahrstunden und alle Prüfungsversuche davor und gibt je Ausbildung zurück:
 
 | Spalte | Bedeutung |
 |---|---|
-| einheiten_gesamt | absolvierte 45-Minuten-Einheiten (Doppelstunde = 2) |
-| sonderfahrten_offen | noch fehlende Pflicht-Sonderfahrten laut PFLICHTSTUNDEN |
-| theorie_bestanden / praxis_bestanden | ob die jeweilige Prüfung bis zum Stichtag bestanden war |
-| praxis_versuche | Anzahl Praxisversuche bis zum Stichtag |
-| phase | Grundausbildung → praktische Ausbildung → abgeschlossen, oder abgebrochen |
+| einheiten_gesamt | absolvierte 45-Minuten-Einheiten (eine Doppelstunde zählt doppelt) |
+| sonderfahrten_offen | Pflicht-Sonderfahrten, die laut PFLICHTSTUNDEN noch fehlen |
+| theorie_bestanden, praxis_bestanden | ob die jeweilige Prüfung bis zum Stichtag bestanden war |
+| praxis_versuche | Zahl der Praxisversuche bis zum Stichtag |
+| phase | Grundausbildung, praktische Ausbildung, abgeschlossen oder abgebrochen |
 
 ```sql
 -- Wie weit waren alle Schüler am 30.06.2026?
@@ -142,123 +137,17 @@ SELECT * FROM fahrschule.v_ausbildungsstand_heute;
 SELECT * FROM fahrschule.v_pruefung_versuch WHERE versuch_nr = 1;
 ```
 
-Diese Abfragen sind zugleich Bausteine für DABA-Punkt 6 („Abfragen, die fachliche Fragen beantworten").
+Diese Abfragen können wir für DABA-Punkt 6 („Abfragen, die fachliche Fragen beantworten") direkt wiederverwenden.
 
----
+## 4 ER-Diagramm
 
-## 4 · ER-Diagramm
+Die Zahl an einem Linienende gibt an, mit wie vielen Datensätzen dieser Tabelle ein Datensatz der Gegenseite verbunden ist (1, 0..1, 1..n oder 0..n).
 
-Krähenfuß-Notation (Mermaid). Die zwei n:m-Beziehungen sind schon als eigene Tabellen dargestellt.
+![ER-Diagramm der Fahrschule](er_diagramm.svg)
 
-```mermaid
-erDiagram
-    ORT |o--o{ FAHRSCHUELER : "wohnt in"
-    FAHRSCHUELER ||--|{ AUSBILDUNG : "absolviert"
-    AUSBILDUNGSKLASSE ||--o{ AUSBILDUNG : "in Klasse"
-    FAHRLEHRER ||--o{ AUSBILDUNG : "ist Stammfahrlehrer"
-    AUSBILDUNG ||--o{ FAHRSTUNDE : "umfasst"
-    FAHRLEHRER ||--o{ FAHRSTUNDE : "erteilt"
-    FAHRZEUG ||--o{ FAHRSTUNDE : "wird genutzt in"
-    STUNDENART ||--o{ FAHRSTUNDE : "ist Art von"
-    AUSBILDUNG ||--o{ PRUEFUNG : "hat Versuch"
-    FAHRLEHRER |o--o{ PRUEFUNG : "begleitet (nur Praxis)"
-    FAHRZEUG |o--o{ PRUEFUNG : "genutzt in (nur Praxis)"
-    AUSBILDUNGSKLASSE ||--o{ FAHRZEUG : "Fahrzeugklasse"
-    FAHRLEHRER ||--|{ FAHRLEHRER_BERECHTIGUNG : "besitzt"
-    AUSBILDUNGSKLASSE ||--o{ FAHRLEHRER_BERECHTIGUNG : "erlaubt"
-    AUSBILDUNGSKLASSE ||--o{ PFLICHTSTUNDEN : "fordert"
-    STUNDENART ||--o{ PFLICHTSTUNDEN : "gefordert als"
+## 5 Kardinalitäten in (min,max)-Notation
 
-    FAHRSCHUELER {
-        int schueler_id PK
-        string vorname
-        string nachname
-        date geburtsdatum
-        string geschlecht
-        int ort_id FK
-        string telefon
-        string email
-        date angemeldet_am
-    }
-    ORT {
-        int ort_id PK
-        string plz
-        string ortsname
-    }
-    FAHRLEHRER {
-        int fahrlehrer_id PK
-        string vorname
-        string nachname
-        date eintritt_am
-        date austritt_am
-    }
-    AUSBILDUNGSKLASSE {
-        int klasse_id PK
-        string kuerzel
-        string bezeichnung
-        int mindestalter
-    }
-    FAHRZEUG {
-        int fahrzeug_id PK
-        string kennzeichen
-        string marke
-        string modell
-        string getriebe
-        int klasse_id FK
-        date in_betrieb_ab
-        date in_betrieb_bis
-    }
-    STUNDENART {
-        int stundenart_id PK
-        string bezeichnung
-        boolean ist_sonderfahrt
-    }
-    AUSBILDUNG {
-        int ausbildung_id PK
-        int schueler_id FK
-        int klasse_id FK
-        int stammfahrlehrer_id FK
-        date beginn_am
-        date abbruch_am
-    }
-    FAHRSTUNDE {
-        int fahrstunde_id PK
-        int ausbildung_id FK
-        int fahrlehrer_id FK
-        int fahrzeug_id FK
-        int stundenart_id FK
-        timestamp beginn
-        int dauer_min
-        string status
-    }
-    PRUEFUNG {
-        int pruefung_id PK
-        int ausbildung_id FK
-        string art
-        date datum
-        time uhrzeit
-        boolean bestanden
-        int fahrlehrer_id FK
-        int fahrzeug_id FK
-    }
-    FAHRLEHRER_BERECHTIGUNG {
-        int fahrlehrer_id PK
-        int klasse_id PK
-        date erteilt_am
-    }
-    PFLICHTSTUNDEN {
-        int klasse_id PK
-        int stundenart_id PK
-        int mindest_einheiten
-    }
-```
-
----
-
-## 5 · Kardinalitäten in (min,max)-Notation
-
-In der (min,max)-Notation steht an jeder Entität, **wie oft sie selbst** an der Beziehung teilnimmt.
-Die Sätze darunter sind die fachliche Begründung, die in die Abgabe gehört.
+Die (min,max)-Notation liest man andersherum als das Diagramm: Bei jeder Entität steht, wie oft sie selbst an der Beziehung teilnimmt.
 
 | Entität A | (min,max) A | Beziehung | (min,max) B | Entität B |
 |---|---|---|---|---|
@@ -277,69 +166,52 @@ Die Sätze darunter sind die fachliche Begründung, die in die Abgabe gehört.
 | Fahrlehrer | (1,n) | berechtigt für | (0,n) | Ausbildungsklasse |
 | Ausbildungsklasse | (0,n) | fordert (mindest_einheiten) | (0,n) | Stundenart |
 
-**In Worten (Auswahl):**
+Die wichtigsten Kardinalitäten begründen wir so:
 
-- Ein Fahrschüler absolviert **mindestens eine, ggf. mehrere** Ausbildungen. Wer keine Ausbildung hat,
-  ist kein Fahrschüler. Jede Ausbildung gehört zu **genau einem** Fahrschüler.
-- Eine Ausbildung kann **noch keine** Fahrstunde haben (frisch angemeldet). Jede Fahrstunde gehört zu **genau einer** Ausbildung.
-- Eine Ausbildung hat **null bis viele** Prüfungsversuche, und genau hier steckt die Wiederholung.
-- Ein Prüfungsversuch hat **keinen oder einen** begleitenden Fahrlehrer: Bei der Theorie ist keiner dabei, bei der Praxis genau einer.
-- Ein Fahrlehrer ist für **mindestens eine** Klasse berechtigt (sonst wäre er kein Fahrlehrer). Für eine
-  Klasse kann es **keinen oder viele** berechtigte Fahrlehrer geben.
+- Fahrschüler ist nur, wer mindestens eine Ausbildung macht. Es können auch mehrere sein. Umgekehrt gehört jede Ausbildung zu genau einem Schüler.
+- Wer sich gerade erst angemeldet hat, hat noch keine Fahrstunde. Eine Ausbildung kann also null Fahrstunden haben, jede Fahrstunde gehört aber zu genau einer Ausbildung.
+- Eine Ausbildung hat null bis viele Prüfungsversuche. Über diese Beziehung bilden wir die Wiederholungen ab.
+- Bei der Theorieprüfung ist kein Fahrlehrer dabei, bei der Praxisprüfung genau einer. Deshalb hat ein Prüfungsversuch keinen oder einen begleitenden Fahrlehrer.
+- Ein Fahrlehrer ohne Berechtigung für irgendeine Klasse wäre kein Fahrlehrer, er braucht also mindestens eine. Für eine Klasse kann es dagegen auch gar keinen berechtigten Fahrlehrer geben.
 
----
+## 6 Geschäftsregeln, die das ER-Modell nicht abbildet
 
-## 6 · Geschäftsregeln, die das ER-Modell allein nicht ausdrückt
+Manche Regeln lassen sich im ER-Diagramm nicht ausdrücken. Neun davon prüft die Datenbank selbst (siehe [`sql/01_schema.sql`](../sql/01_schema.sql)). Falsche Daten lehnt sie schon beim Einfügen ab, auch bei den Musterdaten.
 
-Die Datenbank sichert diese Regeln selbst ab (siehe [`sql/01_schema.sql`](../sql/01_schema.sql)).
-Falsche Daten werden beim Einfügen abgelehnt, auch die Musterdaten.
+| Nr. | Regel | Umsetzung |
+|---|---|---|
+| R1 | Eine Theorieprüfung hat keinen Fahrlehrer und kein Fahrzeug, eine Praxisprüfung hat beides. | CHECK auf PRUEFUNG |
+| R2 | Praxisprüfung nur nach bestandener Theorie | Trigger `pruefung_pruefen` |
+| R3 | Nach einem bestandenen Versuch keine weitere Prüfung derselben Art | partieller Unique-Index `pruefung_einmal_bestanden` und Trigger `pruefung_pruefen` |
+| R4 | Der Fahrlehrer braucht eine Berechtigung für die Klasse der Ausbildung. | Trigger `fahrstunde_pruefen` |
+| R5 | Die Fahrzeugklasse passt zur Ausbildungsklasse. | Trigger `fahrstunde_pruefen` |
+| R6 | Ein Fahrlehrer oder Fahrzeug hat keine zwei Fahrstunden zur selben Zeit (abgesagte zählen nicht). | Exclusion-Constraint mit `tsrange` (Erweiterung `btree_gist`) |
+| R7 | dauer_min ist 45 oder 90, status stammt aus einer festen Liste. | CHECK auf FAHRSTUNDE |
+| R9 | Wiederholungsfrist: frühestens 14 Tage nach einem nicht bestandenen Versuch | Trigger `pruefung_pruefen` |
+| R10 | Ein Schüler hat keine zwei Fahrstunden und keine zwei Prüfungen zur selben Zeit, auch nicht über verschiedene Ausbildungen (abgesagte Stunden zählen nicht). | Trigger `fahrstunde_pruefen` und `pruefung_pruefen` |
 
-| # | Regel | Umsetzung | Stand |
-|---|---|---|---|
-| R1 | Theorieprüfung hat keinen Fahrlehrer und kein Fahrzeug, Praxisprüfung hat beides | CHECK auf PRUEFUNG | ✅ getestet |
-| R2 | Praxisprüfung nur nach bestandener Theorie | Trigger `pruefung_pruefen` | ✅ getestet |
-| R3 | Nach bestandenem Versuch keine weitere Prüfung derselben Art | partieller Unique-Index `pruefung_einmal_bestanden` + Trigger `pruefung_pruefen` | ✅ getestet |
-| R4 | Fahrlehrer braucht eine Berechtigung für die Klasse der Ausbildung | Trigger `fahrstunde_pruefen` | ✅ getestet |
-| R5 | Fahrzeugklasse passt zur Ausbildungsklasse | Trigger `fahrstunde_pruefen` | ✅ getestet |
-| R6 | Ein Fahrlehrer bzw. ein Fahrzeug hat keine zwei sich überschneidenden Fahrstunden (abgesagte zählen nicht) | Exclusion-Constraint mit `tsrange` (Erweiterung `btree_gist`) | ✅ getestet |
-| R7 | dauer_min ∈ {45, 90}, status aus fester Liste | CHECK auf FAHRSTUNDE | ✅ getestet |
-| R8 | Fahrstunden nur zwischen beginn_am und Abbruch bzw. bestandener Praxisprüfung | Prüfabfrage nach dem Laden der Musterdaten | ⏳ offen |
-| R9 | Wiederholungsfrist: frühestens 14 Tage nach einem nicht bestandenen Versuch | Trigger `pruefung_pruefen` | ✅ getestet |
+Alle acht Regeln haben wir getestet. Für jede haben wir absichtlich einen falschen Datensatz eingefügt, und die Datenbank hat ihn jedes Mal abgelehnt. Getestet haben wir lokal mit PGlite, R2, R5 und R6 zusätzlich in Supabase. Die Testdaten haben wir danach wieder gelöscht.
 
-„Getestet" heißt: Für jede Regel wurde absichtlich ein falscher Datensatz eingefügt, und die Datenbank
-hat ihn abgelehnt. Das geschah lokal (PGlite) und für R2, R5 und R6 zusätzlich in Supabase. Die Testdaten
-wurden danach wieder entfernt.
+R8 funktioniert anders: Fahrstunden darf es nur zwischen `beginn_am` und dem Abbruch bzw. der bestandenen Praxisprüfung geben. Das prüft die Datenbank nicht beim Einfügen. Stattdessen lassen wir eine Prüfabfrage laufen, nachdem die Musterdaten geladen sind. Diese Abfrage steht noch aus.
 
----
+## 7 Vorbereitung für BINT
 
-## 7 · Schon mitgedacht für BINT
+In BINT wollen wir die Frage beantworten: *„Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen Prüfung?"*
 
-Die BINT-Frage lautet: *„Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen
-Prüfung?"* Dafür ist der **Stammfahrlehrer** in AUSBILDUNG entscheidend. Ohne ihn wüsste man nicht,
-wem man eine Ausbildung zurechnen soll, wenn mehrere Fahrlehrer daran beteiligt waren.
-Daraus ergibt sich auch eine Grenze, die wir in BINT benennen sollten: Vertretungsstunden
-verwässern die Zurechnung.
+Dafür brauchen wir den Stammfahrlehrer in AUSBILDUNG. Ohne ihn wäre unklar, welchem Fahrlehrer wir eine Ausbildung zurechnen, wenn mehrere daran beteiligt waren. Das hat allerdings eine Grenze, die wir in BINT offen ansprechen sollten: Vertretungsstunden rechnen wir trotzdem dem Stammfahrlehrer zu, und das verwässert die Zurechnung.
 
-Die Kennzahlen aus dem BINT-Thema lassen sich alle aus diesem Modell ableiten:
-- *Bestehensquote im ersten Versuch* → PRUEFUNG + abgeleitete Versuchsnummer
-- *Fahrstunden bis zur Prüfung* → FAHRSTUNDE vor dem Datum der bestandenen Praxisprüfung
-- *Auslastung je Wochentag/Uhrzeit* → FAHRSTUNDE.beginn, dauer_min, status
+Die Kennzahlen aus dem BINT-Thema lassen sich alle aus dem Modell berechnen:
 
----
+| Kennzahl | Woraus sie berechnet wird |
+|---|---|
+| Bestehensquote im ersten Versuch | PRUEFUNG mit der berechneten Versuchsnummer |
+| Fahrstunden bis zur Prüfung | FAHRSTUNDE vor dem Datum der bestandenen Praxisprüfung |
+| Auslastung je Wochentag und Uhrzeit | FAHRSTUNDE.beginn, dauer_min und status |
 
-## 8 · Offene Punkte fürs Team
+## 8 Offene Punkte fürs Team
 
-1. **Klassen:** Reichen B, A/A2 und BE, oder nur B? Nur B wäre einfacher, aber dann verliert die
-   n:m-Beziehung Fahrlehrer ↔ Klasse an Aussagekraft. *Vorläufig sind alle vier Klassen im Schema angelegt.*
-   Die Musterdaten können sich trotzdem auf B konzentrieren, z. B. mit 80 % aller Ausbildungen.
-2. ~~**Wohnort**~~ **entschieden:** eigene Tabelle ORT mit eigenem Schlüssel, das Paar (plz, ortsname) ist
-   eindeutig. Begründung in `02_normalisierung.md`.
-3. **Prüfung in die Auslastung einrechnen?** Eine Praxisprüfung belegt Fahrlehrer und Fahrzeug ebenfalls.
-   Bisher ist sie keine Fahrstunde.
-4. **Richtwert 400 Prüfungen:** Bei rund 250 Schülern mit Theorie + Praxis + Wiederholungen kommen eher
-   400–550 Versuche zusammen. Abweichen ist erlaubt, wir müssen es nur begründen.
+1. Welche Klassen nehmen wir auf? Wir könnten bei B, A/A2 und BE bleiben oder uns auf B beschränken. Nur B wäre einfacher, aber dann sagt die n:m-Beziehung zwischen Fahrlehrer und Klasse kaum noch etwas aus. Vorläufig sind alle vier Klassen im Schema angelegt. In den Musterdaten kann B trotzdem den Großteil ausmachen, etwa 80 % der Ausbildungen.
+2. Zählen Prüfungen zur Auslastung? Eine Praxisprüfung belegt ja auch einen Fahrlehrer und ein Fahrzeug. Bisher zählen wir sie nicht als Fahrstunde.
+3. Wie gehen wir mit dem Richtwert von 400 Prüfungen um? Bei rund 250 Schülern mit Theorie, Praxis und Wiederholungen kommen wir eher auf 400 bis 550 Versuche. Abweichen dürfen wir, wir müssen es nur begründen.
 
----
-
-> **KI-Transparenz:** Dieser Entwurf wurde mit Claude (Anthropic) erstellt. Was die KI gemacht hat und was
-> wir geprüft bzw. geändert haben, steht in [`ki_transparenz.md`](ki_transparenz.md).
+Schon entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `02_normalisierung.md`.

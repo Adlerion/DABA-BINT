@@ -17,7 +17,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 
 | # | Datei | Was drinsteht | ca. Lesezeit |
 |---|---|---|---|
-| 1 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | Was wir abbilden (und was nicht), alle Tabellen, ER-Diagramm, Kardinalitäten, die Knacknuss „Ausbildungsstand", Geschäftsregeln R1–R9, **offene Punkte fürs Team** | 15 min |
+| 1 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | Was wir abbilden (und was nicht), alle Tabellen, ER-Diagramm, Kardinalitäten, die Knacknuss „Ausbildungsstand", Geschäftsregeln R1–R10, **offene Punkte fürs Team** | 15 min |
 | 2 | [docs/02_normalisierung.md](docs/02_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform | 10 min |
 | 3 | [sql/01_schema.sql](sql/01_schema.sql) | Das fertige Datenbankskript: Tabellen, Regeln, Auswertungsfunktion, feste Daten | 10 min |
 | 4 | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
@@ -34,7 +34,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
 | 4 | Relationales Modell und angelegte Datenbank | ✅ in Supabase angelegt und getestet | sql/01_schema.sql |
-| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ⏳ als Nächstes | – |
+| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Daten in Supabase geladen (14.12.2026); 🟡 Skript liegt noch außerhalb des Projekts, Begründung der Annahmen fehlt | Supabase · Skript in Colab |
 | 6 | Abfragen, die fachliche Fragen beantworten | ⏳ erste Bausteine vorhanden | 01 · Abschnitt 3 |
 | – | KI-Transparenz | 🟡 begonnen, Team muss ergänzen | ki_transparenz.md |
 
@@ -57,14 +57,14 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 - **Zugang in PyCharm:** Database-Fenster (Zylinder rechts) → globale Verbindung über den Session Pooler
 - **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
-- **Inhalt aktuell:** 11 Tabellen. Nur die festen Daten sind gefüllt (4 Klassen, 4 Stundenarten,
-  12 Pflicht-Sonderfahrten), der Rest ist leer.
+- **Inhalt aktuell:** Musterdaten geladen (Seed 2026): 252 Schüler, 255 Ausbildungen, 7.357 Fahrstunden,
+  718 Prüfungen, 12 Fahrlehrer, 14 Fahrzeuge, 16 Orte. Alle Regeln R1–R10 eingehalten, R8-Prüfabfrage: 0 Verstöße.
 
 ```sql
 -- Zum Ausprobieren
 SELECT * FROM fahrschule.ausbildungsklasse;
 SELECT * FROM fahrschule.pflichtstunden;
-SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- liefert Zeilen, sobald Musterdaten da sind
+SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- Stand aller Ausbildungen zum Stichtag
 ```
 
 ---
@@ -77,6 +77,7 @@ DABA-BINT/
 ├── CLAUDE.md                  ← Projektkontext, den Claude bei jedem Start liest
 ├── docs/
 │   ├── 01_miniwelt_er_modell.md
+│   ├── er_diagramm.svg        ← ER-Diagramm, eingebunden in 01
 │   ├── 02_normalisierung.md
 │   └── ki_transparenz.md
 └── sql/
@@ -86,6 +87,6 @@ DABA-BINT/
 ## Nächste Schritte
 
 1. **Team:** die offenen Punkte in `01_miniwelt_er_modell.md`, Abschnitt 8, entscheiden
-2. Musterdaten-Skript in Python (Google Colab oder PyCharm), mit festem Seed, Mustern und eingebauten Fehlern
+2. **Team:** im Musterdaten-Skript Teil 1 festlegen (Mengen, Muster, Auffälligkeiten, Unsauberkeiten) und begründen
 3. Daten laden, Regel R8 prüfen, SQL-Abfragen für DABA-Punkt 6
 4. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung
