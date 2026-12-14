@@ -1,0 +1,8 @@
+# PyCharm-Einstellungen, enthalten u. a. Datenbank-Zugangsdaten
+.idea/
+
+# Python
+__pycache__/
+.venv/
+venv/
+.ipynb_checkpoints/
