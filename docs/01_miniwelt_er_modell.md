@@ -117,51 +117,32 @@ Einen Abbruch kann man nicht aus Fahrstunden erkennen, denn „keine Fahrstunden
   - Zwischen zwei Praxisversuchen liegen in der Regel weitere Fahrstunden. Die zählen ganz normal
     zur Ausbildung, und genau deshalb treiben Wiederholungen die „Stunden bis zur Prüfung" nach oben.
 
-### So sieht die Ableitung aus (SQL-Skizze, PostgreSQL)
+### Umsetzung in der Datenbank
 
-Die fertige Fassung steht als Funktion `fahrschule.ausbildungsstand(stichtag)` in `sql/01_schema.sql`.
+Die Ableitung ist als Funktion `fahrschule.ausbildungsstand(stichtag)` umgesetzt
+(siehe [`sql/01_schema.sql`](../sql/01_schema.sql)). Sie zählt alle *durchgeführten* Fahrstunden und alle
+Prüfungsversuche **vor dem Stichtag** und liefert je Ausbildung:
+
+| Spalte | Bedeutung |
+|---|---|
+| einheiten_gesamt | absolvierte 45-Minuten-Einheiten (Doppelstunde = 2) |
+| sonderfahrten_offen | noch fehlende Pflicht-Sonderfahrten laut PFLICHTSTUNDEN |
+| theorie_bestanden / praxis_bestanden | ob die jeweilige Prüfung bis zum Stichtag bestanden war |
+| praxis_versuche | Anzahl Praxisversuche bis zum Stichtag |
+| phase | Grundausbildung → praktische Ausbildung → abgeschlossen, oder abgebrochen |
 
 ```sql
--- Ausbildungsstand aller Ausbildungen zu einem beliebigen Stichtag
-WITH st AS (            -- absolvierte 45-Minuten-Einheiten je Ausbildung und Stundenart
-  SELECT ausbildung_id, stundenart_id, SUM(dauer_min) / 45 AS einheiten
-  FROM fahrstunde
-  WHERE status = 'durchgefuehrt'
-    AND beginn < TIMESTAMP '2026-06-30 00:00'
-  GROUP BY ausbildung_id, stundenart_id
-),
-offen AS (              -- noch fehlende Pflicht-Sonderfahrten
-  SELECT a.ausbildung_id,
-         SUM(GREATEST(p.mindest_einheiten - COALESCE(st.einheiten, 0), 0)) AS sonderfahrten_offen
-  FROM ausbildung a
-  JOIN pflichtstunden p ON p.klasse_id = a.klasse_id
-  LEFT JOIN st ON st.ausbildung_id = a.ausbildung_id
-              AND st.stundenart_id = p.stundenart_id
-  GROUP BY a.ausbildung_id
-),
-pr AS (                 -- Prüfungsstand
-  SELECT ausbildung_id,
-         BOOL_OR(art = 'theorie' AND bestanden) AS theorie_bestanden,
-         BOOL_OR(art = 'praxis'  AND bestanden) AS praxis_bestanden,
-         COUNT(*) FILTER (WHERE art = 'praxis') AS praxis_versuche
-  FROM pruefung
-  WHERE datum < DATE '2026-06-30'
-  GROUP BY ausbildung_id
-)
-SELECT a.ausbildung_id,
-       COALESCE((SELECT SUM(einheiten) FROM st WHERE st.ausbildung_id = a.ausbildung_id), 0) AS einheiten_gesamt,
-       COALESCE(o.sonderfahrten_offen, 0)  AS sonderfahrten_offen,
-       COALESCE(pr.theorie_bestanden, false) AS theorie_bestanden,
-       COALESCE(pr.praxis_bestanden,  false) AS praxis_bestanden,
-       COALESCE(pr.praxis_versuche, 0)       AS praxis_versuche
-FROM ausbildung a
-LEFT JOIN offen o ON o.ausbildung_id = a.ausbildung_id
-LEFT JOIN pr      ON pr.ausbildung_id = a.ausbildung_id
-WHERE a.beginn_am <= DATE '2026-06-30';
+-- Wie weit waren alle Schüler am 30.06.2026?
+SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');
+
+-- Heutiger Stand
+SELECT * FROM fahrschule.v_ausbildungsstand_heute;
+
+-- Versuchsnummer je Prüfung (für die BINT-Kennzahl „Bestehensquote im ersten Versuch")
+SELECT * FROM fahrschule.v_pruefung_versuch WHERE versuch_nr = 1;
 ```
 
-Später wird daraus eine Funktion `ausbildungsstand(stichtag)` oder eine View. Das Ergebnis ist auch
-gleich ein Baustein für DABA-Punkt 6 („Abfragen, die fachliche Fragen beantworten").
+Diese Abfragen sind zugleich Bausteine für DABA-Punkt 6 („Abfragen, die fachliche Fragen beantworten").
 
 ---
 
@@ -310,19 +291,24 @@ Die Sätze darunter sind die fachliche Begründung, die in die Abgabe gehört.
 
 ## 6 · Geschäftsregeln, die das ER-Modell allein nicht ausdrückt
 
-Diese Regeln setzen wir später als CHECK-Constraints oder Trigger um, oder wir halten sie
-zumindest beim Erzeugen der Musterdaten ein. Sie sind gute Punkte für die Dokumentation.
+Die Datenbank sichert diese Regeln selbst ab (siehe [`sql/01_schema.sql`](../sql/01_schema.sql)).
+Falsche Daten werden beim Einfügen abgelehnt, auch die Musterdaten.
 
-| # | Regel | Umsetzung (Vorschlag) |
-|---|---|---|
-| R1 | Theorieprüfung hat keinen Fahrlehrer und kein Fahrzeug, Praxisprüfung hat beides | `CHECK ((art='theorie' AND fahrlehrer_id IS NULL AND fahrzeug_id IS NULL) OR (art='praxis' AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL))` |
-| R2 | Praxisprüfung nur nach bestandener Theorie | Trigger auf PRUEFUNG |
-| R3 | Nach bestandenem Versuch keine weitere Prüfung derselben Art | Partieller Unique-Index `UNIQUE (ausbildung_id, art) WHERE bestanden` verhindert zwei bestandene Versuche. Dass danach gar kein Versuch mehr folgt, braucht zusätzlich einen Trigger. |
-| R4 | Fahrlehrer braucht eine Berechtigung für die Klasse der Ausbildung | Trigger auf FAHRSTUNDE |
-| R5 | Fahrzeugklasse passt zur Ausbildungsklasse | Trigger auf FAHRSTUNDE |
-| R6 | Ein Fahrlehrer bzw. ein Fahrzeug hat keine zwei sich überschneidenden Fahrstunden | PostgreSQL Exclusion-Constraint mit `tsrange` (Erweiterung `btree_gist`) |
-| R7 | dauer_min ∈ {45, 90}, status aus festgelegter Liste | `CHECK` |
-| R8 | Fahrstunden nur zwischen beginn_am und Abbruch bzw. bestandener Praxisprüfung | Trigger oder Prüfabfrage |
+| # | Regel | Umsetzung | Stand |
+|---|---|---|---|
+| R1 | Theorieprüfung hat keinen Fahrlehrer und kein Fahrzeug, Praxisprüfung hat beides | CHECK auf PRUEFUNG | ✅ getestet |
+| R2 | Praxisprüfung nur nach bestandener Theorie | Trigger `pruefung_pruefen` | ✅ getestet |
+| R3 | Nach bestandenem Versuch keine weitere Prüfung derselben Art | partieller Unique-Index `pruefung_einmal_bestanden` + Trigger `pruefung_pruefen` | ✅ getestet |
+| R4 | Fahrlehrer braucht eine Berechtigung für die Klasse der Ausbildung | Trigger `fahrstunde_pruefen` | ✅ getestet |
+| R5 | Fahrzeugklasse passt zur Ausbildungsklasse | Trigger `fahrstunde_pruefen` | ✅ getestet |
+| R6 | Ein Fahrlehrer bzw. ein Fahrzeug hat keine zwei sich überschneidenden Fahrstunden (abgesagte zählen nicht) | Exclusion-Constraint mit `tsrange` (Erweiterung `btree_gist`) | ✅ getestet |
+| R7 | dauer_min ∈ {45, 90}, status aus fester Liste | CHECK auf FAHRSTUNDE | ✅ getestet |
+| R8 | Fahrstunden nur zwischen beginn_am und Abbruch bzw. bestandener Praxisprüfung | Prüfabfrage nach dem Laden der Musterdaten | ⏳ offen |
+| R9 | Wiederholungsfrist: frühestens 14 Tage nach einem nicht bestandenen Versuch | Trigger `pruefung_pruefen` | ✅ getestet |
+
+„Getestet" heißt: Für jede Regel wurde absichtlich ein falscher Datensatz eingefügt, und die Datenbank
+hat ihn abgelehnt. Das geschah lokal (PGlite) und für R2, R5 und R6 zusätzlich in Supabase. Die Testdaten
+wurden danach wieder entfernt.
 
 ---
 
@@ -344,7 +330,8 @@ Die Kennzahlen aus dem BINT-Thema lassen sich alle aus diesem Modell ableiten:
 ## 8 · Offene Punkte fürs Team
 
 1. **Klassen:** Reichen B, A/A2 und BE, oder nur B? Nur B wäre einfacher, aber dann verliert die
-   n:m-Beziehung Fahrlehrer ↔ Klasse an Aussagekraft.
+   n:m-Beziehung Fahrlehrer ↔ Klasse an Aussagekraft. *Vorläufig sind alle vier Klassen im Schema angelegt.*
+   Die Musterdaten können sich trotzdem auf B konzentrieren, z. B. mit 80 % aller Ausbildungen.
 2. ~~**Wohnort**~~ **entschieden:** eigene Tabelle ORT mit eigenem Schlüssel, das Paar (plz, ortsname) ist
    eindeutig. Begründung in `02_normalisierung.md`.
 3. **Prüfung in die Auslastung einrechnen?** Eine Praxisprüfung belegt Fahrlehrer und Fahrzeug ebenfalls.
@@ -354,5 +341,5 @@ Die Kennzahlen aus dem BINT-Thema lassen sich alle aus diesem Modell ableiten:
 
 ---
 
-> **KI-Transparenz:** Dieser Entwurf wurde mit Claude (Anthropic) erstellt. Für die KI-Doku festhalten:
-> den Prompt, was übernommen wurde und was wir geändert haben, nachdem wir es geprüft hatten.
+> **KI-Transparenz:** Dieser Entwurf wurde mit Claude (Anthropic) erstellt. Was die KI gemacht hat und was
+> wir geprüft bzw. geändert haben, steht in [`ki_transparenz.md`](ki_transparenz.md).

@@ -1,22 +1,91 @@
-# DABA · Fahrschule
+# DABA & BINT · Fahrschule
 
-Prüfungsleistung im Modul Datenbanken (DABA, Butscher), WS 26/27, Thema 01 „Fahrschule".
-Team: Alexander Adler, Marie Müller, Loris Starkmann · Abgabe: 19.01.2027
+Prüfungsleistungen an der THWS bei Prof. Butscher, WS 26/27, jeweils Thema 01 „Fahrschule"
 
-Dieselbe Datenbank ist die Grundlage für die BINT-Auswertung (Thema 01 „Fahrschule · Auswertung").
-
-## Inhalt
-
-| Datei | DABA-Punkt |
+| | |
 |---|---|
-| [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | 1 Miniwelt · 2 ER-Modell mit Kardinalitäten |
-| [docs/02_normalisierung.md](docs/02_normalisierung.md) | 3 Normalisierung bis 3NF |
-| [sql/01_schema.sql](sql/01_schema.sql) | 4 Relationales Modell als PostgreSQL-Skript |
+| **Team** | Alexander Adler, Marie Müller, Loris Starkmann |
+| **Abgabe** | 19.01.2027 im Moodle (beide Fächer) · Themenwechsel möglich bis 06.01.2027 |
+| **DABA** (Datenbanken) | Wir bauen die Datenbank einer Fahrschule: von der Miniwelt bis zur laufenden DB mit Daten |
+| **BINT** (Business Intelligence) | Wir werten dieselbe Datenbank aus. Leitfrage: *Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen Prüfung, und woran könnte das liegen?* |
 
-## Fahrplan
+---
 
-1. Miniwelt und ER-Modell ✅ Entwurf
-2. Normalisierung bis 3NF ✅ Entwurf · Schema-Skript ✅ getestet · in Supabase angelegt ✅
-3. Musterdaten per Python-Skript erzeugen und laden
-4. SQL-Abfragen zu fachlichen Fragen
-5. KI-Transparenz-Doku (laufend)
+## So gehst du das Projekt durch
+
+Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
+
+| # | Datei | Was drinsteht | ca. Lesezeit |
+|---|---|---|---|
+| 1 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | Was wir abbilden (und was nicht), alle Tabellen, ER-Diagramm, Kardinalitäten, die Knacknuss „Ausbildungsstand", Geschäftsregeln R1–R9, **offene Punkte fürs Team** | 15 min |
+| 2 | [docs/02_normalisierung.md](docs/02_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform | 10 min |
+| 3 | [sql/01_schema.sql](sql/01_schema.sql) | Das fertige Datenbankskript: Tabellen, Regeln, Auswertungsfunktion, feste Daten | 10 min |
+| 4 | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
+
+---
+
+## Stand der Abgabepunkte
+
+### DABA
+
+| # | Abgabepunkt | Stand | Wo |
+|---|---|---|---|
+| 1 | Miniwelt, was bewusst nicht abgebildet wird | ✅ Entwurf, im Team abstimmen | 01 · Abschnitt 1 |
+| 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
+| 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
+| 4 | Relationales Modell und angelegte Datenbank | ✅ in Supabase angelegt und getestet | sql/01_schema.sql |
+| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ⏳ als Nächstes | – |
+| 6 | Abfragen, die fachliche Fragen beantworten | ⏳ erste Bausteine vorhanden | 01 · Abschnitt 3 |
+| – | KI-Transparenz | 🟡 begonnen, Team muss ergänzen | ki_transparenz.md |
+
+### BINT
+
+| # | Abgabepunkt | Stand |
+|---|---|---|
+| 1 | Datenbasis beschrieben und aufbereitet | ⏳ nach den Musterdaten |
+| 2 | Kennzahlen definiert und begründet | 🟡 Kennzahlen im Modell schon ableitbar (01 · Abschnitt 7) |
+| 3 | Sternschema | ⏳ |
+| 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
+| 5 | Eine Kennzahl auf zweitem Weg gegengerechnet | ⏳ |
+| 6 | Grenzen benannt | 🟡 erste Grenze notiert: Vertretungsstunden verwässern die Zurechnung zum Fahrlehrer |
+
+---
+
+## Die Datenbank
+
+- **Wo:** PostgreSQL auf Supabase (Projekt `qwvcnqkiyzcuxhmxakez`), alles im Schema **`fahrschule`**
+- **Zugang in PyCharm:** Database-Fenster (Zylinder rechts) → globale Verbindung über den Session Pooler
+- **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
+  ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
+- **Inhalt aktuell:** 11 Tabellen. Nur die festen Daten sind gefüllt (4 Klassen, 4 Stundenarten,
+  12 Pflicht-Sonderfahrten), der Rest ist leer.
+
+```sql
+-- Zum Ausprobieren
+SELECT * FROM fahrschule.ausbildungsklasse;
+SELECT * FROM fahrschule.pflichtstunden;
+SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- liefert Zeilen, sobald Musterdaten da sind
+```
+
+---
+
+## Projektstruktur
+
+```
+DABA-BINT/
+├── README.md                  ← diese Übersicht
+├── CLAUDE.md                  ← Projektkontext, den Claude bei jedem Start liest
+├── docs/
+│   ├── 01_miniwelt_er_modell.md
+│   ├── 02_normalisierung.md
+│   └── ki_transparenz.md
+└── sql/
+    └── 01_schema.sql
+```
+
+## Nächste Schritte
+
+1. **Team:** die offenen Punkte in `01_miniwelt_er_modell.md`, Abschnitt 8, entscheiden
+2. Musterdaten-Skript in Python (Google Colab oder PyCharm), mit festem Seed, Mustern und eingebauten Fehlern
+3. Daten laden, Regel R8 prüfen, SQL-Abfragen für DABA-Punkt 6
+4. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung
