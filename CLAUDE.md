@@ -33,7 +33,11 @@ Uni-Projekt an der THWS (Kurse von Prof. Butscher, WS 26/27). Antworte auf **Deu
   jeder Prüfungsversuch ist eine Zeile, Versuchsnummer per `ROW_NUMBER()`; Ausbildung hat einen
   Stammfahrlehrer (wichtig für BINT). Offene Punkte fürs Team stehen in Abschnitt 8.
 - ✅ `docs/02_normalisierung.md`: UNF → 1NF → 2NF → 3NF, ausgehend von einer Ausbildungskarte.
-- ✅ `sql/01_schema.sql`: Schema `fahrschule` mit Constraints, Triggern (R1–R7), Sicht
+- ✅ `README.md` ist die Übersicht (Lesereihenfolge, Stand aller Abgabepunkte). Bei jedem Fortschritt
+  dort die Stand-Tabellen mitpflegen.
+- 🟡 `docs/ki_transparenz.md`: Protokoll der KI-Nutzung (Abschnitte 1–3 von Claude, 4–7 schreibt das Team).
+  Bei jeder größeren Arbeit Prompt, Ergebnis und gefundene KI-Fehler dort nachtragen.
+- ✅ `sql/01_schema.sql`: Schema `fahrschule` mit Constraints und Triggern für R1–R7 und R9 (R8 offen), Sicht
   `v_pruefung_versuch`, Funktion `ausbildungsstand(stichtag)` und Referenzdaten (Klassen, Stundenarten,
   Pflichtstunden). Lokal mit PGlite getestet und **in Supabase angelegt** (14.12.2026, Rauchtest der
   Regeln dort ok, Testdaten zurückgerollt; Tabellen bis auf Referenzdaten leer).

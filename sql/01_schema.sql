@@ -175,7 +175,7 @@ CREATE TRIGGER fahrstunde_pruefen
     BEFORE INSERT OR UPDATE ON fahrstunde
     FOR EACH ROW EXECUTE FUNCTION fahrstunde_pruefen();
 
--- R2 + R3 (Teil 2) + Wiederholungsfrist
+-- R2 + R3 (Teil 2) + R9 Wiederholungsfrist
 CREATE FUNCTION pruefung_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -195,12 +195,12 @@ BEGIN
         RAISE EXCEPTION 'R2: Praxisprüfung ohne bestandene Theorie (Ausbildung %)', NEW.ausbildung_id;
     END IF;
 
-    -- Wiederholungsfrist: mindestens 14 Tage nach einem nicht bestandenen Versuch
+    -- R9: Wiederholungsfrist, mindestens 14 Tage nach einem nicht bestandenen Versuch
     IF EXISTS (SELECT 1 FROM fahrschule.pruefung p
                WHERE p.ausbildung_id = NEW.ausbildung_id AND p.art = NEW.art
                  AND NOT p.bestanden AND p.pruefung_id <> NEW.pruefung_id
                  AND p.datum <= NEW.datum AND p.datum > NEW.datum - 14) THEN
-        RAISE EXCEPTION 'Wiederholungsfrist von 14 Tagen nicht eingehalten (Ausbildung %)', NEW.ausbildung_id;
+        RAISE EXCEPTION 'R9: Wiederholungsfrist von 14 Tagen nicht eingehalten (Ausbildung %)', NEW.ausbildung_id;
     END IF;
 
     RETURN NEW;
