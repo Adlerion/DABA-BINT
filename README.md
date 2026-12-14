@@ -21,6 +21,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | 2 | [docs/02_normalisierung.md](docs/02_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform | 10 min |
 | 3 | [sql/01_schema.sql](sql/01_schema.sql) | Das fertige Datenbankskript: Tabellen, Regeln, Auswertungsfunktion, feste Daten | 10 min |
 | 4 | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
+| 5 | [musterdaten/README.md](musterdaten/README.md) | Wie die Musterdaten entstehen, welche Muster und Fehler eingebaut sind, wie man sie nach Supabase lädt | 5 min |
 
 ---
 
@@ -34,7 +35,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
 | 4 | Relationales Modell und angelegte Datenbank | ✅ in Supabase angelegt und getestet | sql/01_schema.sql |
-| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Daten in Supabase geladen (14.12.2026); 🟡 Skript liegt noch außerhalb des Projekts, Begründung der Annahmen fehlt | Supabase · Skript in Colab |
+| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript im Repo, Daten in Supabase geladen (14.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
 | 6 | Abfragen, die fachliche Fragen beantworten | ⏳ erste Bausteine vorhanden | 01 · Abschnitt 3 |
 | – | KI-Transparenz | 🟡 begonnen, Team muss ergänzen | ki_transparenz.md |
 
@@ -74,19 +75,22 @@ SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- Stand aller Ausbil
 ```
 DABA-BINT/
 ├── README.md                  ← diese Übersicht
-├── CLAUDE.md                  ← Projektkontext, den Claude bei jedem Start liest
 ├── docs/
 │   ├── 01_miniwelt_er_modell.md
 │   ├── er_diagramm.svg        ← ER-Diagramm, eingebunden in 01
 │   ├── 02_normalisierung.md
 │   └── ki_transparenz.md
-└── sql/
-    └── 01_schema.sql
+├── sql/
+│   └── 01_schema.sql
+└── musterdaten/
+    ├── README.md              ← was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
+    ├── musterdaten_fahrschule.py
+    └── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
 ```
 
 ## Nächste Schritte
 
 1. **Team:** die offenen Punkte in `01_miniwelt_er_modell.md`, Abschnitt 8, entscheiden
-2. **Team:** im Musterdaten-Skript Teil 1 festlegen (Mengen, Muster, Auffälligkeiten, Unsauberkeiten) und begründen
-3. Daten laden, Regel R8 prüfen, SQL-Abfragen für DABA-Punkt 6
+2. **Team:** die Annahmen in Teil 1 des Musterdaten-Skripts prüfen und in eigenen Worten begründen
+3. SQL-Abfragen für DABA-Punkt 6
 4. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung

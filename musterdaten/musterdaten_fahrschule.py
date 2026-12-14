@@ -1,0 +1,812 @@
+# %% [markdown]
+# # Musterdaten für die Fahrschule (DABA-Punkt 5)
+#
+# Dieses Skript erzeugt **alle** Daten für das Schema `fahrschule`: Orte, Fahrlehrer, Fahrzeuge, Schüler,
+# Ausbildungen, Fahrstunden und Prüfungen. Fest eingetragen sind nur die Annahmen (Teil 1) und die
+# Referenzdaten, die schon in der Datenbank stehen (Klassen, Stundenarten, Pflichtstunden). Namen, Adressen,
+# Telefonnummern usw. erzeugt die Bibliothek **Faker** mit festem Startwert.
+#
+# Es läuft in **Google Colab** (*Laufzeit → Alle ausführen*) oder in PyCharm.
+#
+# | Teil | Inhalt |
+# |---|---|
+# | 1 | Annahmen: Mengen, Quoten, Muster, Auffälligkeiten, Unsauberkeiten, jeweils mit Begründung |
+# | 2 | Stammdaten erzeugen: Orte, Fahrlehrer, Berechtigungen, Fahrzeuge |
+# | 3 | Kalender (verhindert Überschneidungen, R6 und R10) |
+# | 4 | Schüler und Ausbildungen erzeugen |
+# | 5 | Fahrstunden und Prüfungen simulieren |
+# | 6 | Unsauberkeiten einbauen |
+# | 7 | Export als CSV und Bericht |
+# | 8 | Prüfung: alle Regeln R1–R10 und Musternachweis |
+# | 9 | Laden nach Supabase (optional) |
+#
+# ⚠️ **Die Annahmen in Teil 1 hat Claude vorgeschlagen.** Bewertet wird laut Kurs vor allem die Herleitung.
+# Prüft deshalb jede Zahl, ändert, was ihr anders seht, und begründet sie in eigenen Worten.
+
+# %%
+# Nur in Colab nötig (in PyCharm einmal im Terminal: pip install faker==40.69.0)
+# Die Version ist festgelegt, weil Faker bei gleichem Seed nur in derselben Version dieselben Namen liefert.
+try:
+    import faker  # noqa: F401
+except ImportError:
+    import subprocess, sys
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "faker==40.69.0"])
+
+# %%
+import json
+import math
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from faker import Faker
+
+SEED = 2026                      # fester Startwert: gleicher Seed -> exakt gleiche Daten
+rng = np.random.default_rng(SEED)
+Faker.seed(SEED)
+fake = Faker("de_DE")
+
+START = date(2024, 7, 1)         # Beginn des betrachteten Zeitraums (2 Jahre laut Thema)
+ENDE = date(2026, 6, 30)         # Datenstand: danach gibt es keine Fahrstunden und Prüfungen
+OUT = Path("musterdaten_csv")    # Zielordner der CSV-Dateien
+
+# %% [markdown]
+# ## Teil 1 · Annahmen
+#
+# Jede Zahl muss in der Dokumentation begründet werden. Die Kommentare sind Begründungsvorschläge.
+
+# %%
+# ---------------------------------------------------------------- Mengen
+ANZAHL_SCHUELER = 250            # Richtwert aus der Themenbeschreibung
+ANZAHL_FAHRLEHRER = 12           # Richtwert aus der Themenbeschreibung
+ANZAHL_ORTE = 15                 # Einzugsgebiet: Stadt und Umland
+KLASSEN_ANTEIL = {"B": 0.80, "BE": 0.06, "A2": 0.09, "A": 0.05}   # Pkw dominiert, Motorrad und Anhänger sind Nische
+ANTEIL_FOLGEAUSBILDUNG = 0.08    # ein kleiner Teil hängt nach B noch BE oder A2 an
+FAHRZEUGE_JE_KLASSE = {"B": 8, "BE": 1, "A2": 2, "A": 2}           # rund 1 Pkw je 1,5 Fahrlehrer
+ANTEIL_AUTOMATIK_PKW = 0.25      # Anteil der Pkw mit Automatik (Fahrzeuge)
+ANTEIL_AUTOMATIK_SCHUELER = 0.12 # Anteil der B-Schüler, die auf Automatik lernen
+FAHRZEUGMODELLE = {              # Auswahl, aus der die Fahrzeuge gezogen werden
+    "B": [("VW", "Golf"), ("Opel", "Astra"), ("Skoda", "Octavia"), ("Seat", "Leon"), ("Ford", "Focus")],
+    "B_automatik": [("VW", "ID.3"), ("Toyota", "Corolla Hybrid"), ("Renault", "Mégane E-Tech")],
+    "BE": [("VW", "Passat Variant + Anhänger"), ("Skoda", "Superb Combi + Anhänger")],
+    "A2": [("Yamaha", "MT-07 (35 kW)"), ("KTM", "390 Duke"), ("Honda", "CB500F")],
+    "A": [("BMW", "R 1250 R"), ("Honda", "CB750 Hornet"), ("Kawasaki", "Z900")],
+}
+
+# ---------------------------------------------------------------- Ausbildungsverlauf
+# Bedarf an 45-Minuten-Einheiten bis zur Prüfungsreife (inkl. Pflicht-Sonderfahrten): Median und Streuung.
+# B: Fahrschulen nennen meist 25–45 Fahrstunden, inkl. der 12 Pflicht-Sonderfahrten.
+EINHEITEN_BEDARF = {"B": (34, 0.25), "BE": (8, 0.30), "A2": (20, 0.25), "A": (22, 0.25)}
+ANTEIL_DOPPELSTUNDE = 0.15       # Übungsfahrten meist als Einzelstunde; Überland/Autobahn meist doppelt
+FAHRSTUNDEN_PRO_WOCHE = 1.8      # typisch 1–3 Termine pro Woche
+THEORIE_NACH_TAGEN = (28, 70)    # Theorieprüfung nach 4–10 Wochen Unterricht
+BESTEHENSQUOTE_THEORIE = 0.58    # bundesweit fällt gut 40 % in der Theorie durch
+BESTEHENSQUOTE_PRAXIS = 0.65     # bundesweit fällt gut ein Drittel in der Praxis durch
+ZUSATZEINHEITEN_NACH_DURCHFALL = (2, 6)   # Nachschulung zwischen zwei Praxisversuchen
+MAX_PRAXISVERSUCHE = 4
+ANTEIL_ABBRUCH = 0.06            # Umzug, Geld, Motivation
+
+# ---------------------------------------------------------------- Fahrstunden
+ANTEIL_ABGESAGT = 0.05           # Grundquote für Absagen
+ABSAGE_WINTER_ZUSCHLAG = 0.04    # Dez–Feb zusätzlich (Wetter, Krankheit)
+ANTEIL_NICHT_ERSCHIENEN = 0.03
+ANTEIL_VERTRETUNG = 0.08         # Urlaub und Krankheit des Stammfahrlehrers
+WOCHENTAG_GEWICHT = [1.0, 1.0, 1.0, 1.0, 1.1, 0.6, 0]   # Mo..So: freitags etwas mehr, samstags halber Betrieb, sonntags zu
+STUNDE_GEWICHT = {7: 0.3, 8: 0.4, 9: 0.5, 10: 0.5, 11: 0.5, 12: 0.6, 13: 0.9, 14: 1.3,
+                  15: 1.4, 16: 1.4, 17: 1.3, 18: 1.1, 19: 0.8, 20: 0.4, 21: 0.2}   # Schüler fahren meist nachmittags
+SAMSTAG_STUNDEN = range(8, 14)   # samstags nur vormittags
+SAISON_ANMELDUNG = {1: 0.8, 2: 0.9, 3: 1.2, 4: 1.2, 5: 1.1, 6: 1.0,
+                    7: 1.4, 8: 1.4, 9: 1.2, 10: 1.0, 11: 0.8, 12: 0.5}   # Frühjahr und nach Schulabschluss/Ferien
+
+# ---------------------------------------------------------------- Muster für BINT (Leitfrage: welcher Fahrlehrer braucht die meisten Stunden, und warum?)
+# Wer welche Rolle bekommt, wie stark die Effekte sind und wann etwas passiert, wird per Zufall gezogen
+# (mit Seed, also reproduzierbar). Fest sind nur die Bereiche, aus denen gezogen wird.
+
+def zufallsdatum(von: date, bis: date) -> date:
+    return von + timedelta(days=int(rng.integers(0, (bis - von).days + 1)))
+
+_lehrer_nummern = [int(n) for n in rng.permutation(np.arange(1, ANZAHL_FAHRLEHRER + 1))]
+FRUEH_SCHICKER, GRUENDLICHER, ALTERE_BEVORZUGT, NEUER_FAHRLEHRER, AUSTRETENDER_FAHRLEHRER = _lehrer_nummern[:5]
+
+# Jeder Fahrlehrer hat einen kleinen persönlichen Effekt (±5 %), zwei haben einen deutlichen:
+FAHRLEHRER_EFFEKT = {nr: {"stunden": float(rng.normal(1.0, 0.05)), "bestehen": float(rng.normal(1.0, 0.05))}
+                     for nr in range(1, ANZAHL_FAHRLEHRER + 1)}
+FAHRLEHRER_EFFEKT[FRUEH_SCHICKER] = {"stunden": float(rng.uniform(0.75, 0.88)),    # schickt früh zur Prüfung:
+                                     "bestehen": float(rng.uniform(0.65, 0.80))}   # wenige Stunden, fällt öfter durch
+FAHRLEHRER_EFFEKT[GRUENDLICHER] = {"stunden": float(rng.uniform(1.08, 1.20)),      # sehr gründlich: mehr Stunden,
+                                   "bestehen": float(rng.uniform(1.08, 1.20))}     # besteht dafür öfter
+# ALTERE_BEVORZUGT übernimmt Abend- und Samstagstermine und bekommt deshalb viele berufstätige (ältere) Schüler.
+# Er wirkt dadurch "langsam", obwohl es am Alter liegt (Störfaktor für die BINT-Leitfrage).
+
+def alters_faktor(alter: float) -> float:
+    """Ältere Fahranfänger brauchen erfahrungsgemäß mehr Stunden."""
+    if alter < 20:
+        return 1.0
+    if alter < 25:
+        return 1.1
+    if alter < 35:
+        return 1.25
+    return 1.4
+
+# ---------------------------------------------------------------- Auffälligkeiten (Zeitpunkte zufällig, im Bericht dokumentiert)
+NEU_EINTRITT = zufallsdatum(START + timedelta(days=60), START + timedelta(days=330))     # Neueinstellung im 1. Jahr ...
+EINARBEITUNG_TAGE = 180                                                                  # ... mit Einarbeitungszeit,
+EINARBEITUNG_FAKTOR = float(rng.uniform(1.15, 1.30))                                     # in der Schüler mehr Stunden brauchen
+AUSTRITT = zufallsdatum(START + timedelta(days=400), ENDE - timedelta(days=120))         # ein Fahrlehrer verlässt die Fahrschule
+FAHRZEUG_UNFALL = ("B", zufallsdatum(START + timedelta(days=90), ENDE - timedelta(days=90)))   # Pkw fällt aus, wird ersetzt
+_winter = int(rng.integers(0, 2))                                                        # Glatteiswoche in einem der beiden Winter
+_glatteis = zufallsdatum(date(START.year + _winter, 12, 1), date(START.year + _winter + 1, 2, 20))
+SONDER_ABSAGEN = [(_glatteis, _glatteis + timedelta(days=6), float(rng.uniform(0.5, 0.7)))]
+
+# ---------------------------------------------------------------- Unsauberkeiten (Menge zufällig, aber genau protokolliert)
+UNSAUBER = {
+    "telefon_fehlt": int(rng.integers(8, 16)),           # Telefonnummer leer
+    "email_fehlt": int(rng.integers(5, 12)),             # E-Mail leer
+    "email_ohne_at": int(rng.integers(2, 6)),            # E-Mail ohne @ (Tippfehler)
+    "telefon_international": int(rng.integers(15, 35)),  # +49 statt 0 vorne (uneinheitliches Format)
+    "geschlecht_fehlt": int(rng.integers(2, 7)),         # Geschlecht leer
+    "dubletten_schueler": int(rng.integers(2, 6)),       # Schüler meldet sich für die Folgeausbildung neu an
+    "ausreisser_alter": int(rng.integers(1, 4)),         # ungewöhnlich alte Schüler (über 65)
+}
+
+# %% [markdown]
+# ## Teil 2 · Stammdaten erzeugen
+#
+# Die IDs von Ausbildungsklassen und Stundenarten müssen zu den Referenzdaten in `sql/01_schema.sql` passen.
+# Das Ladeskript in Teil 9 prüft das vor dem Laden. Alles andere entsteht hier per Zufall (mit Seed).
+
+# %%
+KLASSE_ID = {"B": 1, "BE": 2, "A2": 3, "A": 4}
+MINDESTALTER = {"B": 18, "BE": 18, "A2": 18, "A": 24}
+STUNDENART_ID = {"Übungsfahrt": 1, "Überland": 2, "Autobahn": 3, "Dämmerung/Nacht": 4}
+PFLICHT = {   # Pflicht-Sonderfahrten in 45-Minuten-Einheiten, wie in fahrschule.pflichtstunden
+    "B":  {"Überland": 5, "Autobahn": 4, "Dämmerung/Nacht": 3},
+    "A2": {"Überland": 5, "Autobahn": 4, "Dämmerung/Nacht": 3},
+    "A":  {"Überland": 5, "Autobahn": 4, "Dämmerung/Nacht": 3},
+    "BE": {"Überland": 3, "Autobahn": 1, "Dämmerung/Nacht": 1},
+}
+# ungefährer Sonnenuntergang in Deutschland je Monat (Ortszeit, Dezimalstunden) für Nachtfahrten
+SONNENUNTERGANG = {1: 16.8, 2: 17.6, 3: 18.4, 4: 20.2, 5: 20.9, 6: 21.5,
+                   7: 21.4, 8: 20.7, 9: 19.7, 10: 18.6, 11: 16.9, 12: 16.4}
+
+# --- Orte: eine Stadt mit mehreren PLZ (Gewicht hoch) und Umlandgemeinden
+stadt = fake.city_name()
+stadt_plz = 10000 + int(fake.postcode()) % 89000
+ORTE = []   # (PLZ, Ort, Gewicht)
+for i in range(ANZAHL_ORTE):
+    if i < 6:
+        ORTE.append((f"{stadt_plz + 2 * i:05d}", stadt, 3))
+    else:
+        ORTE.append((f"{stadt_plz + 100 + 7 * i:05d}", fake.unique.city_name(), 1))
+# eine PLZ, die zwei Orte abdeckt (deshalb ist in ORT nur das Paar PLZ + Ortsname eindeutig)
+ORTE.append((ORTE[-1][0], fake.unique.city_name(), 1))
+
+# --- Fahrlehrer
+FAHRLEHRER = []   # (id, Vorname, Nachname, Eintritt, Austritt, Klassen)
+for nr in range(1, ANZAHL_FAHRLEHRER + 1):
+    vorname = fake.first_name_female() if rng.random() < 0.3 else fake.first_name_male()
+    eintritt = NEU_EINTRITT if nr == NEUER_FAHRLEHRER else zufallsdatum(date(2000, 1, 1), START - timedelta(days=365))
+    austritt = AUSTRITT if nr == AUSTRETENDER_FAHRLEHRER else None
+    FAHRLEHRER.append((nr, vorname, fake.last_name(), eintritt, austritt, ["B"]))
+
+# Berechtigungen: alle für B; Motorrad und Anhänger bekommen zufällig ausgewählte Fahrlehrer
+# (mindestens 4 bzw. 3, damit Vertretung möglich ist; der austretende Fahrlehrer zählt nicht mit)
+_kandidaten = [nr for nr in range(1, ANZAHL_FAHRLEHRER + 1) if nr != AUSTRETENDER_FAHRLEHRER]
+for nr in rng.choice(_kandidaten, size=int(rng.integers(4, 6)), replace=False):
+    FAHRLEHRER[int(nr) - 1][5].extend(["A2", "A"])
+for nr in rng.choice(_kandidaten, size=int(rng.integers(3, 5)), replace=False):
+    FAHRLEHRER[int(nr) - 1][5].append("BE")
+
+# --- Fahrzeuge
+FAHRZEUGE = []    # (id, Kennzeichen, Marke, Modell, Getriebe, Klasse, in Betrieb ab, bis)
+kennzeichen_ort = "".join(c for c in stadt.upper() if c.isalpha())[:2]
+def neues_fahrzeug(klasse: str, automatik: bool, ab: date, bis: date | None = None) -> None:
+    pool = FAHRZEUGMODELLE["B_automatik" if automatik else klasse]
+    marke, modell = pool[int(rng.integers(len(pool)))]
+    getriebe = None if klasse in ("A", "A2") else ("Automatik" if automatik else "Schaltgetriebe")
+    nr = len(FAHRZEUGE) + 1
+    FAHRZEUGE.append((nr, f"{kennzeichen_ort}-FS {100 * (list(KLASSE_ID).index(klasse) + 1) + nr}",
+                      marke, modell, getriebe, klasse, ab, bis))
+
+for klasse, anzahl in FAHRZEUGE_JE_KLASSE.items():
+    for i in range(anzahl):
+        automatik = klasse == "B" and i < round(anzahl * ANTEIL_AUTOMATIK_PKW)
+        neues_fahrzeug(klasse, automatik, zufallsdatum(START - timedelta(days=4 * 365), START - timedelta(days=30)))
+# Unfallwagen: ein Schaltwagen fällt aus, ein neuer kommt eine Woche später
+unfall_klasse, unfall_tag = FAHRZEUG_UNFALL
+_schaltwagen = [f for f in FAHRZEUGE if f[5] == unfall_klasse and f[4] == "Schaltgetriebe"]
+unfall_fahrzeug = _schaltwagen[int(rng.integers(len(_schaltwagen)))]
+FAHRZEUGE[unfall_fahrzeug[0] - 1] = unfall_fahrzeug[:7] + (unfall_tag,)
+neues_fahrzeug(unfall_klasse, False, unfall_tag + timedelta(days=7))
+
+print(f"Stadt: {stadt} · {len(ORTE)} Orte · {len(FAHRLEHRER)} Fahrlehrer · {len(FAHRZEUGE)} Fahrzeuge")
+print(f"Rollen: früh schickend = {FRUEH_SCHICKER}, gründlich = {GRUENDLICHER}, viele Ältere = {ALTERE_BEVORZUGT}, "
+      f"neu ab {NEU_EINTRITT} = {NEUER_FAHRLEHRER}, Austritt {AUSTRITT} = {AUSTRETENDER_FAHRLEHRER}")
+print(f"Unfall {FAHRZEUG_UNFALL[1]}, Glatteis {SONDER_ABSAGEN[0][0]}–{SONDER_ABSAGEN[0][1]}, Unsauberkeiten {UNSAUBER}")
+
+# %% [markdown]
+# ## Teil 3 · Kalender
+#
+# Alle Termine liegen auf einem 45-Minuten-Raster ab 7:00 Uhr. Eine Einzelstunde belegt einen Platz, eine
+# Doppelstunde zwei. Der Kalender merkt sich je Fahrlehrer, Fahrzeug und Schüler, welche Plätze belegt sind.
+# So erzeugt das Skript gar nicht erst Daten, die gegen R6 oder R10 verstoßen.
+
+# %%
+SLOTS = [(datetime.combine(START, time(7, 0)) + timedelta(minutes=45 * k)).time() for k in range(21)]  # 7:00..22:00
+
+class Kalender:
+    def __init__(self):
+        self.belegt: dict[tuple, set[int]] = {}
+
+    def frei(self, wer: tuple, tag: date, slots: list[int]) -> bool:
+        return not (self.belegt.get((wer, tag), set()) & set(slots))
+
+    def belegen(self, wer: tuple, tag: date, slots: list[int]) -> None:
+        self.belegt.setdefault((wer, tag), set()).update(slots)
+
+kalender = Kalender()
+
+def aktiv(von: date, bis: date | None, tag: date) -> bool:
+    return von <= tag and (bis is None or tag <= bis)
+
+def lehrer_fuer(klasse: str, tag: date) -> list[int]:
+    return [l[0] for l in FAHRLEHRER if klasse in l[5] and aktiv(l[3], l[4], tag)]
+
+def fahrzeuge_fuer(klasse: str, tag: date, automatik: bool) -> list[int]:
+    autos = [f for f in FAHRZEUGE if f[5] == klasse and aktiv(f[6], f[7], tag)]
+    if klasse == "B":
+        autos = [f for f in autos if (f[4] == "Automatik") == automatik]
+    return [f[0] for f in autos]
+
+def gewichtete_wahl(werte: list, gewichte: list):
+    g = np.array(gewichte, dtype=float)
+    return werte[int(rng.choice(len(werte), p=g / g.sum()))]
+
+# %% [markdown]
+# ## Teil 4 · Schüler und Ausbildungen
+
+# %%
+@dataclass
+class Ausbildung:
+    id: int
+    schueler_id: int
+    klasse: str
+    stammlehrer: int
+    beginn: date
+    alter: float
+    automatik: bool
+    bedarf: float                    # benötigte Einheiten bis zur Prüfungsreife
+    abbruch_bei: float | None        # Anteil des Bedarfs, nach dem abgebrochen wird (None = kein Abbruch)
+    abbruch_am: date | None = None
+    praxis_bestanden_am: date | None = None
+    stunden: list = field(default_factory=list)
+    pruefungen: list = field(default_factory=list)
+
+schueler: list[dict] = []
+ausbildungen: list[Ausbildung] = []
+
+def zufallsdatum_mit_saison(von: date, bis: date) -> date:
+    tage = [von + timedelta(days=i) for i in range((bis - von).days + 1)]
+    return gewichtete_wahl(tage, [SAISON_ANMELDUNG[t.month] for t in tage])
+
+def neuer_schueler(alter: float, angemeldet: date) -> int:
+    sid = len(schueler) + 1
+    r = rng.random()
+    geschlecht = "w" if r < 0.49 else "m" if r < 0.99 else "d"
+    vorname = fake.first_name_female() if geschlecht == "w" else fake.first_name_male() if geschlecht == "m" else fake.first_name()
+    nachname = fake.last_name()
+    ort_id = int(gewichtete_wahl(list(range(1, len(ORTE) + 1)), [o[2] for o in ORTE]))
+    lokal = f"{vorname}.{nachname}".lower()
+    for alt_zeichen, neu_zeichen in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss"), (" ", ""), ("-", "")):
+        lokal = lokal.replace(alt_zeichen, neu_zeichen)
+    mail = f"{lokal}{int(rng.integers(1, 99))}@{fake.free_email_domain()}"
+    telefon = f"01{int(rng.choice([51, 52, 57, 60, 62, 70, 71, 76]))} {int(rng.integers(1_000_000, 99_999_999))}"
+    schueler.append(dict(
+        schueler_id=sid, vorname=vorname, nachname=nachname,
+        geburtsdatum=angemeldet - timedelta(days=int(alter * 365.25)),
+        geschlecht=geschlecht, ort_id=ort_id, telefon=telefon, email=mail, angemeldet_am=angemeldet))
+    return sid
+
+def neue_ausbildung(sid: int, klasse: str, beginn: date, alter: float) -> Ausbildung:
+    kandidaten = [l for l in lehrer_fuer(klasse, beginn)
+                  if (FAHRLEHRER[l - 1][4] is None or FAHRLEHRER[l - 1][4] > beginn + timedelta(days=120))]
+    # Muster: Fahrlehrer ALTERE_BEVORZUGT bekommt bevorzugt ältere Schüler (Abend- und Samstagstermine)
+    gewichte = [(4.0 if alter >= 25 else 0.4) if l == ALTERE_BEVORZUGT else 1.0 for l in kandidaten]
+    stamm = int(gewichtete_wahl(kandidaten, gewichte))
+    median, streuung = EINHEITEN_BEDARF[klasse]
+    effekt = FAHRLEHRER_EFFEKT.get(stamm, {})
+    einarbeitung = (EINARBEITUNG_FAKTOR if stamm == NEUER_FAHRLEHRER
+                    and beginn < NEU_EINTRITT + timedelta(days=EINARBEITUNG_TAGE) else 1.0)
+    bedarf = (median * math.exp(rng.normal(0, streuung)) * alters_faktor(alter)
+              * effekt.get("stunden", 1.0) * einarbeitung)
+    bedarf = max(bedarf, sum(PFLICHT[klasse].values()) + 2)
+    a = Ausbildung(id=len(ausbildungen) + 1, schueler_id=sid, klasse=klasse, stammlehrer=stamm, beginn=beginn,
+                   alter=alter, automatik=(klasse == "B" and rng.random() < ANTEIL_AUTOMATIK_SCHUELER), bedarf=bedarf,
+                   abbruch_bei=float(rng.uniform(0.2, 0.8)) if rng.random() < ANTEIL_ABBRUCH else None)
+    ausbildungen.append(a)
+    return a
+
+def startalter(klasse: str) -> float:
+    if klasse == "A":
+        return float(rng.uniform(24, 45))
+    if rng.random() < 0.7:
+        return float(rng.uniform(MINDESTALTER[klasse], MINDESTALTER[klasse] + 2))
+    return float(rng.uniform(MINDESTALTER[klasse] + 2, 50))
+
+# %% [markdown]
+# ## Teil 5 · Fahrstunden und Prüfungen simulieren
+#
+# Für jede Ausbildung läuft die Zeit ab dem Beginn vorwärts: Theorieprüfung(en), Fahrstunden bis zum
+# Bedarf und zu allen Pflicht-Sonderfahrten, dann Praxisprüfung(en). Alle Regeln aus dem Schema werden
+# dabei eingehalten (R2, R3, R8, R9 durch den Ablauf, R4, R5, R6, R10 durch Kalender und Auswahl).
+
+# %%
+def naechster_werktag(tag: date) -> date:
+    """Nächster Tag, an dem überhaupt gefahren wird (Gewicht > 0)."""
+    while WOCHENTAG_GEWICHT[tag.weekday()] == 0:
+        tag += timedelta(days=1)
+    return tag
+
+def fahrplan(ab: date):
+    """Liefert die geplanten Fahrtage ab `ab`, Woche für Woche: Die Zahl der Stunden je Woche ist
+    Poisson-verteilt (Mittel FAHRSTUNDEN_PRO_WOCHE), die Wochentage werden nach WOCHENTAG_GEWICHT gezogen.
+    So entspricht die Verteilung auf die Wochentage genau den Gewichten."""
+    gewichte = np.array(WOCHENTAG_GEWICHT, dtype=float)
+    moegliche = int((gewichte > 0).sum())
+    montag = ab - timedelta(days=ab.weekday())
+    while True:
+        n = min(int(rng.poisson(FAHRSTUNDEN_PRO_WOCHE)), moegliche)
+        if n:
+            for i in sorted(rng.choice(7, size=n, replace=False, p=gewichte / gewichte.sum())):
+                tag = montag + timedelta(days=int(i))
+                if tag >= ab:
+                    yield tag
+        montag += timedelta(days=7)
+
+def naechster_fahrtag(plan, nach: date) -> date:
+    """Nächster geplanter Fahrtag nach `nach` (Termine, die durch Verschiebungen überholt sind, entfallen)."""
+    while True:
+        tag = next(plan)
+        if tag > nach:
+            return tag
+
+def slot_kandidaten(tag: date, nacht: bool, pruefung: bool = False) -> list[int]:
+    if pruefung:
+        return [k for k, s in enumerate(SLOTS) if 8 <= s.hour < 15]
+    if nacht:   # Nachtfahrten: alle Plätze ab Sonnenuntergang, unabhängig von den Tageszeit-Gewichten
+        return [k for k, s in enumerate(SLOTS) if s.hour + s.minute / 60 >= SONNENUNTERGANG[tag.month] - 0.25]
+    stunden = SAMSTAG_STUNDEN if tag.weekday() == 5 else STUNDE_GEWICHT.keys()
+    return [k for k, s in enumerate(SLOTS) if s.hour in stunden]
+
+# Manche Stunden haben zwei Rasterplätze (7:00 und 7:45), andere einen. Damit jede Stunde ihr Gewicht
+# genau einmal bekommt, wird das Gewicht durch die Zahl der Plätze dieser Stunde geteilt.
+PLAETZE_JE_STUNDE = pd.Series([s.hour for s in SLOTS]).value_counts().to_dict()
+
+def slot_gewicht(k: int) -> float:
+    h = SLOTS[k].hour
+    return STUNDE_GEWICHT.get(h, 1) / PLAETZE_JE_STUNDE[h]
+
+def termin_suchen(a: Ausbildung, ab: date, laenge: int, nacht=False, pruefung=False, mit_fahrzeug=True,
+                  lehrer_pflicht: int | None = None):
+    """Sucht ab `ab` den ersten Tag mit freiem Fahrlehrer, Fahrzeug und Schüler. Gibt (tag, slot, lehrer, fz) zurück."""
+    tag = naechster_werktag(ab)
+    for _ in range(30):
+        if tag > ENDE:
+            return None
+        if lehrer_pflicht is not None:
+            lehrer = [lehrer_pflicht] if lehrer_pflicht in lehrer_fuer(a.klasse, tag) else []
+        elif a.stammlehrer in lehrer_fuer(a.klasse, tag) and rng.random() >= ANTEIL_VERTRETUNG:
+            lehrer = [a.stammlehrer]
+        else:
+            lehrer = [l for l in lehrer_fuer(a.klasse, tag) if l != a.stammlehrer]
+        fzs = fahrzeuge_fuer(a.klasse, tag, a.automatik) if mit_fahrzeug else [None]
+        ks = slot_kandidaten(tag, nacht, pruefung)
+        gewichte = [slot_gewicht(k) + 1e-9 for k in ks]
+        for _ in range(12):
+            if not ks or not lehrer or not fzs:
+                break
+            k = gewichtete_wahl(ks, gewichte)
+            slots = list(range(k, k + laenge))
+            if slots[-1] >= len(SLOTS):
+                continue
+            if not kalender.frei(("s", a.schueler_id), tag, slots):
+                continue
+            for l in rng.permutation(lehrer):
+                l = int(l)
+                if not mit_fahrzeug:
+                    return tag, k, None, None
+                if not kalender.frei(("l", l), tag, slots):
+                    continue
+                for fz in fzs:
+                    if kalender.frei(("f", fz), tag, slots):
+                        return tag, k, l, fz
+        tag = naechster_werktag(tag + timedelta(days=1))
+    return None
+
+def absagequote(tag: date) -> float:
+    for von, bis, quote in SONDER_ABSAGEN:
+        if von <= tag <= bis:
+            return quote
+    return ANTEIL_ABGESAGT + (ABSAGE_WINTER_ZUSCHLAG if tag.month in (12, 1, 2) else 0.0)
+
+def simuliere(a: Ausbildung) -> None:
+    # --- Theorie: Versuche bis bestanden (R3), mindestens 14 Tage Abstand nach Durchfall (R9)
+    theorie_am = None
+    tag = a.beginn + timedelta(days=int(rng.integers(*THEORIE_NACH_TAGEN)))
+    while theorie_am is None:
+        t = termin_suchen(a, tag, 1, pruefung=True, mit_fahrzeug=False)
+        if t is None:
+            break
+        tag, k = t[0], t[1]
+        kalender.belegen(("s", a.schueler_id), tag, [k])
+        bestanden = bool(rng.random() < BESTEHENSQUOTE_THEORIE)
+        a.pruefungen.append(dict(art="Theorie", datum=tag, uhrzeit=SLOTS[k], bestanden=bestanden,
+                                 fahrlehrer_id=None, fahrzeug_id=None))
+        if bestanden:
+            theorie_am = tag
+        tag += timedelta(days=int(rng.integers(14, 35)))
+
+    # --- Fahrstunden und Praxis
+    offen = dict(PFLICHT[a.klasse])
+    geleistet = 0.0
+    versuche = 0
+    plan = fahrplan(a.beginn + timedelta(days=int(rng.integers(5, 15))))
+    tag = next(plan)
+    letzte_praxis = None
+    while True:
+        if a.abbruch_bei is not None and geleistet >= a.abbruch_bei * a.bedarf:
+            zuletzt = max([a.beginn] + [s["beginn"].date() for s in a.stunden] + [p["datum"] for p in a.pruefungen])
+            ende = zuletzt + timedelta(days=int(rng.integers(7, 30)))
+            a.abbruch_am = ende if ende <= ENDE else None
+            return
+        bereit = geleistet >= a.bedarf and not any(v > 0 for v in offen.values())
+        if bereit and theorie_am is not None:
+            # Praxisprüfung: nach bestandener Theorie (R2), 14 Tage nach letztem Fehlversuch (R9)
+            ab = max(tag + timedelta(days=int(rng.integers(3, 10))), theorie_am + timedelta(days=1))
+            if letzte_praxis:
+                ab = max(ab, letzte_praxis + timedelta(days=14))
+            t = termin_suchen(a, ab, 2, pruefung=True)
+            if t is None:
+                return
+            ptag, k, l, fz = t
+            for wer in (("s", a.schueler_id), ("l", l), ("f", fz)):
+                kalender.belegen(wer, ptag, [k, k + 1])
+            quote = BESTEHENSQUOTE_PRAXIS * FAHRLEHRER_EFFEKT.get(a.stammlehrer, {}).get("bestehen", 1.0)
+            bestanden = bool(rng.random() < min(quote, 0.98))
+            a.pruefungen.append(dict(art="Praxis", datum=ptag, uhrzeit=SLOTS[k], bestanden=bestanden,
+                                     fahrlehrer_id=l, fahrzeug_id=fz))
+            versuche += 1
+            if bestanden:
+                a.praxis_bestanden_am = ptag
+                return
+            if versuche >= MAX_PRAXISVERSUCHE:
+                a.abbruch_bei = 0.0
+                continue
+            letzte_praxis = ptag
+            a.bedarf = geleistet + int(rng.integers(*ZUSATZEINHEITEN_NACH_DURCHFALL))
+            plan = fahrplan(ptag + timedelta(days=1))
+            tag = next(plan)
+            continue
+        if bereit and theorie_am is None:
+            return                                   # wartet auf die Theorie, die im Zeitraum nicht mehr klappt
+        # nächste Fahrstunde: Sonderfahrten vor allem in der zweiten Hälfte der Ausbildung
+        rest_sonder = [art for art, v in offen.items() if v > 0]
+        if rest_sonder and (geleistet >= a.bedarf - sum(offen.values()) or
+                            (geleistet >= 0.5 * a.bedarf and rng.random() < 0.4)):
+            art = str(rng.choice(rest_sonder))
+        else:
+            art = "Übungsfahrt"
+        dauer = 90 if rng.random() < (0.7 if art in ("Überland", "Autobahn") else ANTEIL_DOPPELSTUNDE) else 45
+        t = termin_suchen(a, tag, dauer // 45, nacht=(art == "Dämmerung/Nacht"))
+        if t is None:
+            return                                   # Zeitraum zu Ende: Ausbildung läuft noch
+        stag, k, l, fz = t
+        r = rng.random()
+        status = ("abgesagt" if r < absagequote(stag)
+                  else "nicht erschienen" if r < absagequote(stag) + ANTEIL_NICHT_ERSCHIENEN
+                  else "durchgeführt")
+        slots = list(range(k, k + dauer // 45))
+        if status != "abgesagt":                     # abgesagte Stunden blockieren niemanden (wie R6/R10)
+            for wer in (("s", a.schueler_id), ("l", l), ("f", fz)):
+                kalender.belegen(wer, stag, slots)
+        a.stunden.append(dict(fahrlehrer_id=l, fahrzeug_id=fz, stundenart_id=STUNDENART_ID[art],
+                              beginn=datetime.combine(stag, SLOTS[k]), dauer_min=dauer, status=status))
+        if status == "durchgeführt":
+            geleistet += dauer / 45
+            if art in offen:
+                offen[art] = max(0.0, offen[art] - dauer / 45)
+        tag = naechster_fahrtag(plan, stag)
+
+# --- Erstausbildungen
+for _ in range(ANZAHL_SCHUELER):
+    klasse = gewichtete_wahl(list(KLASSEN_ANTEIL), list(KLASSEN_ANTEIL.values()))
+    beginn = zufallsdatum_mit_saison(START, ENDE - timedelta(days=45))
+    alter = startalter(klasse)
+    sid = neuer_schueler(alter, beginn)
+    simuliere(neue_ausbildung(sid, klasse, beginn, alter))
+
+# --- Folgeausbildungen (BE oder A2 nach bestandener Klasse B)
+for a in [a for a in list(ausbildungen) if a.klasse == "B" and a.praxis_bestanden_am]:
+    if rng.random() < ANTEIL_FOLGEAUSBILDUNG:
+        beginn = a.praxis_bestanden_am + timedelta(days=int(rng.integers(30, 240)))
+        if beginn <= ENDE - timedelta(days=45):
+            alter = a.alter + (beginn - a.beginn).days / 365.25
+            simuliere(neue_ausbildung(a.schueler_id, str(rng.choice(["BE", "A2"])), beginn, alter))
+
+print(f"{len(schueler)} Schüler, {len(ausbildungen)} Ausbildungen, "
+      f"{sum(len(a.stunden) for a in ausbildungen)} Fahrstunden, "
+      f"{sum(len(a.pruefungen) for a in ausbildungen)} Prüfungen")
+
+# %% [markdown]
+# ## Teil 6 · Unsauberkeiten einbauen
+#
+# Die Mengen kommen aus `UNSAUBER` in Teil 1. Alles, was hier verändert wird, steht im Bericht (Teil 7),
+# damit wir in BINT nachweisen können, dass die Aufbereitung alles gefunden hat.
+
+# %%
+bericht: dict = {"seed": SEED, "zeitraum": [str(START), str(ENDE)], "unsauberkeiten": {}}
+
+# Jede Unsauberkeit trifft andere Schüler (disjunkte Auswahl). So stimmen die Mengen im Bericht genau.
+_reihenfolge = iter(rng.permutation(len(schueler)))
+
+def zufaellige_schueler(n: int) -> list[dict]:
+    return [schueler[int(next(_reihenfolge))] for _ in range(n)]
+
+for s in zufaellige_schueler(UNSAUBER["telefon_fehlt"]):
+    s["telefon"] = None
+for s in zufaellige_schueler(UNSAUBER["email_fehlt"]):
+    s["email"] = None
+for s in zufaellige_schueler(UNSAUBER["email_ohne_at"]):
+    s["email"] = s["email"].replace("@", "")
+for s in zufaellige_schueler(UNSAUBER["telefon_international"]):
+    s["telefon"] = "+49 " + s["telefon"][1:]
+for s in zufaellige_schueler(UNSAUBER["geschlecht_fehlt"]):
+    s["geschlecht"] = None
+for s in zufaellige_schueler(UNSAUBER["ausreisser_alter"]):
+    s["geburtsdatum"] = s["angemeldet_am"] - timedelta(days=int(rng.uniform(66, 78) * 365.25))
+
+# Dubletten: Bei Folgeausbildungen meldet sich der Schüler neu an und bekommt einen zweiten Datensatz
+folge = [a for a in ausbildungen if any(b.schueler_id == a.schueler_id and b.id < a.id for b in ausbildungen)]
+dubletten = []
+for a in folge[:UNSAUBER["dubletten_schueler"]]:
+    alt = schueler[a.schueler_id - 1]
+    neu = dict(alt, schueler_id=len(schueler) + 1, angemeldet_am=a.beginn)
+    schueler.append(neu)
+    a.schueler_id = neu["schueler_id"]
+    dubletten.append((alt["schueler_id"], neu["schueler_id"]))
+
+bericht["unsauberkeiten"] = dict(UNSAUBER, dubletten_paare=dubletten)
+bericht["auffaelligkeiten"] = {
+    "neuer_fahrlehrer": {"nr": NEUER_FAHRLEHRER, "eintritt": NEU_EINTRITT, "einarbeitung_tage": EINARBEITUNG_TAGE,
+                         "faktor": EINARBEITUNG_FAKTOR},
+    "austretender_fahrlehrer": {"nr": AUSTRETENDER_FAHRLEHRER, "austritt": AUSTRITT},
+    "fahrzeug_unfall": {"fahrzeug_id": unfall_fahrzeug[0], "kennzeichen": unfall_fahrzeug[1], "ausser_betrieb_ab": unfall_tag},
+    "sonder_absagen": SONDER_ABSAGEN,
+    "fahrlehrer_effekte": {nr: {k: round(v, 3) for k, v in e.items()} for nr, e in FAHRLEHRER_EFFEKT.items()},
+    "frueh_schickender_fahrlehrer": FRUEH_SCHICKER,
+    "gruendlicher_fahrlehrer": GRUENDLICHER,
+    "aeltere_schueler_bei_fahrlehrer": ALTERE_BEVORZUGT,
+}
+
+# %% [markdown]
+# ## Teil 7 · Export als CSV
+#
+# Eine Datei je Tabelle, mit IDs, in der Reihenfolge, in der sie geladen werden müssen.
+# Prüfungen sind zeitlich sortiert, weil die Trigger R2, R3 und R9 auf frühere Versuche schauen.
+
+# %%
+OUT.mkdir(exist_ok=True)
+
+tab = {}
+tab["ort"] = pd.DataFrame([dict(ort_id=i + 1, plz=o[0], ortsname=o[1]) for i, o in enumerate(ORTE)])
+tab["fahrschueler"] = pd.DataFrame(schueler)
+tab["fahrlehrer"] = pd.DataFrame([dict(fahrlehrer_id=l[0], vorname=l[1], nachname=l[2], eintritt_am=l[3],
+                                       austritt_am=l[4]) for l in FAHRLEHRER])
+tab["fahrzeug"] = pd.DataFrame([dict(fahrzeug_id=f[0], kennzeichen=f[1], marke=f[2], modell=f[3], getriebe=f[4],
+                                     klasse_id=KLASSE_ID[f[5]], in_betrieb_ab=f[6], in_betrieb_bis=f[7])
+                                for f in FAHRZEUGE])
+tab["fahrlehrer_berechtigung"] = pd.DataFrame([dict(fahrlehrer_id=l[0], klasse_id=KLASSE_ID[k], erteilt_am=l[3])
+                                               for l in FAHRLEHRER for k in l[5]])
+tab["ausbildung"] = pd.DataFrame([dict(ausbildung_id=a.id, schueler_id=a.schueler_id, klasse_id=KLASSE_ID[a.klasse],
+                                       stammfahrlehrer_id=a.stammlehrer, beginn_am=a.beginn, abbruch_am=a.abbruch_am)
+                                  for a in ausbildungen])
+stunden = [dict(ausbildung_id=a.id, **s) for a in ausbildungen for s in a.stunden]
+stunden.sort(key=lambda s: s["beginn"])
+tab["fahrstunde"] = pd.DataFrame([dict(fahrstunde_id=i + 1, **s) for i, s in enumerate(stunden)])
+pruef = [dict(ausbildung_id=a.id, **p) for a in ausbildungen for p in a.pruefungen]
+pruef.sort(key=lambda p: (p["datum"], p["uhrzeit"]))
+tab["pruefung"] = pd.DataFrame([dict(pruefung_id=i + 1, **p) for i, p in enumerate(pruef)])
+
+for spalte in ("fahrlehrer_id", "fahrzeug_id"):          # leere IDs bleiben leer statt 0.0
+    tab["pruefung"][spalte] = tab["pruefung"][spalte].astype("Int64")
+tab["fahrzeug"]["getriebe"] = tab["fahrzeug"]["getriebe"].astype("object")
+
+LADEREIHENFOLGE = ["ort", "fahrschueler", "fahrlehrer", "fahrzeug", "fahrlehrer_berechtigung",
+                   "ausbildung", "fahrstunde", "pruefung"]
+for name in LADEREIHENFOLGE:
+    tab[name].to_csv(OUT / f"{name}.csv", index=False)
+
+bericht["zeilen"] = {name: int(len(tab[name])) for name in LADEREIHENFOLGE}
+(OUT / "bericht.json").write_text(json.dumps(bericht, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+print(json.dumps(bericht["zeilen"], indent=2))
+
+# %% [markdown]
+# ### Daten herunterladen
+#
+# In Colab lädt diese Zelle alle CSV-Dateien und den Bericht als **ZIP** herunter. Außerhalb von Colab
+# (z. B. PyCharm) liegen die Dateien einfach im Ordner `musterdaten_csv`.
+
+# %%
+import shutil
+
+shutil.make_archive("musterdaten_csv", "zip", OUT)
+try:
+    from google.colab import files
+    files.download("musterdaten_csv.zip")
+except ImportError:
+    print(f"Nicht in Colab: CSV-Dateien liegen in {OUT.resolve()}, als ZIP in {Path('musterdaten_csv.zip').resolve()}")
+
+# %% [markdown]
+# ## Teil 8 · Prüfung: Regeln und Muster
+#
+# Erst prüfen wir, dass die Daten alle Regeln einhalten (sonst lehnt die Datenbank sie beim Laden ab).
+# Dann zeigen wir die eingebauten Muster in Zahlen, als Nachweis für die Dokumentation.
+
+# %%
+fs = tab["fahrstunde"].merge(tab["ausbildung"], on="ausbildung_id")
+fs["ende"] = fs["beginn"] + pd.to_timedelta(fs["dauer_min"], unit="m")
+pr = tab["pruefung"].merge(tab["ausbildung"], on="ausbildung_id")
+pr["zeit"] = pd.to_datetime(pr["datum"].astype(str) + " " + pr["uhrzeit"].astype(str))
+fahrzeug_klasse = dict(zip(tab["fahrzeug"]["fahrzeug_id"], tab["fahrzeug"]["klasse_id"]))
+berechtigt = set(zip(tab["fahrlehrer_berechtigung"]["fahrlehrer_id"], tab["fahrlehrer_berechtigung"]["klasse_id"]))
+
+def ueberschneidungen(df: pd.DataFrame, nach: str) -> int:
+    d = df[df["status"] != "abgesagt"].sort_values([nach, "beginn"])
+    bisher_spaetestes_ende = d.groupby(nach)["ende"].transform(lambda e: e.shift().cummax())
+    return int((d["beginn"] < bisher_spaetestes_ende).sum())
+
+praxis_ok = pr[pr["art"] == "Praxis"]
+theorie_ok = pr[(pr["art"] == "Theorie") & pr["bestanden"]].groupby("ausbildung_id")["zeit"].min()
+nach_bestehen = pr.sort_values("zeit").groupby(["ausbildung_id", "art"])["bestanden"].apply(
+    lambda b: int(b.cumsum().shift(fill_value=0).gt(0).sum()))
+naechster = pr.sort_values("zeit").groupby(["ausbildung_id", "art"])["datum"].shift(-1)
+r9 = pr.sort_values("zeit").assign(naechster=naechster)
+r9 = r9[(~r9["bestanden"]) & r9["naechster"].notna()]
+ende_r8 = tab["ausbildung"].set_index("ausbildung_id")["abbruch_am"].combine_first(
+    praxis_ok[praxis_ok["bestanden"]].set_index("ausbildung_id")["datum"])
+
+regeln = {
+    "R1 Theorie ohne / Praxis mit Lehrer und Fahrzeug": int(
+        ((pr["art"] == "Theorie") & (pr["fahrlehrer_id"].notna() | pr["fahrzeug_id"].notna())).sum()
+        + ((pr["art"] == "Praxis") & (pr["fahrlehrer_id"].isna() | pr["fahrzeug_id"].isna())).sum()),
+    "R2 Praxis erst nach bestandener Theorie": int(sum(
+        1 for _, p in praxis_ok.iterrows()
+        if p["ausbildung_id"] not in theorie_ok or not theorie_ok[p["ausbildung_id"]].date() < p["datum"])),
+    "R3 kein Versuch nach Bestehen": int(nach_bestehen.sum()),
+    "R4 Fahrlehrer berechtigt": int(sum((l, k) not in berechtigt for l, k in zip(fs["fahrlehrer_id"], fs["klasse_id"]))),
+    "R5 Fahrzeug passt zur Klasse": int((fs["fahrzeug_id"].map(fahrzeug_klasse) != fs["klasse_id"]).sum()),
+    "R6 Überschneidung je Fahrlehrer": ueberschneidungen(fs, "fahrlehrer_id"),
+    "R6 Überschneidung je Fahrzeug": ueberschneidungen(fs, "fahrzeug_id"),
+    "R7 Dauer und Status gültig": int((~fs["dauer_min"].isin([45, 90])).sum()
+                                      + (~fs["status"].isin(["durchgeführt", "abgesagt", "nicht erschienen"])).sum()),
+    "R8 Fahrstunden nur zwischen Beginn und Abbruch/Bestehen": int(
+        (fs["beginn"].dt.date < fs["beginn_am"]).sum()
+        + sum(1 for _, s in fs.iterrows()
+              if pd.notna(ende_r8.get(s["ausbildung_id"])) and s["beginn"].date() > ende_r8[s["ausbildung_id"]])),
+    "R9 14 Tage nach Fehlversuch": int(((r9["naechster"] - r9["datum"]).apply(lambda d: d.days) < 14).sum()),
+    "R10 Überschneidung je Schüler (Fahrstunden)": ueberschneidungen(fs, "schueler_id"),
+    "R10 zwei Prüfungen gleichzeitig je Schüler": int(pr.duplicated(["schueler_id", "zeit"]).sum()),
+}
+for regel, verstoesse in regeln.items():
+    print(f"{'OK ' if verstoesse == 0 else 'FEHLER'}  {regel}: {verstoesse}")
+assert all(v == 0 for v in regeln.values()), "Mindestens eine Regel ist verletzt – Daten nicht laden!"
+
+# %%
+# Musternachweis: Diese Tabellen zeigen, ob die Annahmen aus Teil 1 in den Daten ankommen.
+durch = fs[fs["status"] == "durchgeführt"]
+print("\nFahrstunden je Wochentag:\n", durch["beginn"].dt.day_name().value_counts())
+print("\nFahrstunden je Uhrzeit:\n", durch["beginn"].dt.hour.value_counts().sort_index())
+print("\nAnmeldungen je Monat:\n", pd.to_datetime(tab["fahrschueler"]["angemeldet_am"]).dt.month.value_counts().sort_index())
+
+bestanden = pr[(pr["art"] == "Praxis") & pr["bestanden"]][["ausbildung_id", "datum"]]
+einheiten = durch.merge(bestanden, on="ausbildung_id")
+einheiten = einheiten[einheiten["beginn"].dt.date < einheiten["datum"]]
+je_ausbildung = einheiten.groupby(["ausbildung_id", "stammfahrlehrer_id"])["dauer_min"].sum().div(45).reset_index()
+erster = pr[pr["art"] == "Praxis"].sort_values("zeit").groupby("ausbildung_id").first()
+print("\nJe Stammfahrlehrer: Einheiten bis zur bestandenen Prüfung (Mittel) und Bestehensquote im 1. Versuch")
+print(pd.DataFrame({
+    "einheiten_mittel": je_ausbildung.groupby("stammfahrlehrer_id")["dauer_min"].mean().round(1),
+    "quote_1_versuch": erster.groupby("stammfahrlehrer_id")["bestanden"].mean().round(2),
+    "ausbildungen": je_ausbildung.groupby("stammfahrlehrer_id").size(),
+}))
+
+# %%
+# Nachweis der Auffälligkeiten
+print(f"\nAbsagequote je Monat (Winter höher, Glatteiswoche ab {SONDER_ABSAGEN[0][0]}):")
+print(fs.assign(monat=fs["beginn"].dt.to_period("M")).groupby("monat")["status"]
+        .apply(lambda s: round((s == "abgesagt").mean(), 3)).to_string())
+ausb = tab["ausbildung"].merge(tab["fahrschueler"][["schueler_id", "geburtsdatum"]], on="schueler_id")
+ausb["alter"] = (pd.to_datetime(ausb["beginn_am"]) - pd.to_datetime(ausb["geburtsdatum"])).dt.days / 365.25
+print("\nAnteil Schüler ab 25 Jahren je Stammfahrlehrer (Fahrlehrer", ALTERE_BEVORZUGT, "soll auffallen):")
+print(ausb.groupby("stammfahrlehrer_id")["alter"].apply(lambda a: round((a >= 25).mean(), 2)).to_string())
+neu = je_ausbildung[je_ausbildung["stammfahrlehrer_id"] == NEUER_FAHRLEHRER].merge(
+    tab["ausbildung"][["ausbildung_id", "beginn_am"]], on="ausbildung_id")
+neu["phase"] = np.where(pd.to_datetime(neu["beginn_am"]) < pd.Timestamp(NEU_EINTRITT + timedelta(days=EINARBEITUNG_TAGE)),
+                        "Einarbeitung", "danach")
+print(f"\nNeuer Fahrlehrer {NEUER_FAHRLEHRER}: Einheiten bis Bestehen je Phase:")
+print(neu.groupby("phase")["dauer_min"].agg(["mean", "count"]).round(1).to_string())
+weg = fs[(fs["stammfahrlehrer_id"] == AUSTRETENDER_FAHRLEHRER) & (fs["beginn"].dt.date > AUSTRITT)]
+print(f"\nFahrstunden von Schülern des ausgetretenen Fahrlehrers {AUSTRETENDER_FAHRLEHRER} nach dem Austritt: "
+      f"{len(weg)}, davon mit Vertretung: {int((weg['fahrlehrer_id'] != AUSTRETENDER_FAHRLEHRER).sum())}")
+
+# %% [markdown]
+# ## Teil 9 · Direkt nach Supabase laden
+#
+# Mit `LADEN = True` schreibt das Skript die Daten am Ende direkt in die Supabase-Datenbank.
+#
+# **Mehrfach ausführen ist kein Problem.** Jeder Lauf ersetzt die Musterdaten komplett:
+# 1. Alle Tabellen mit Musterdaten werden geleert (Klassen, Stundenarten und Pflichtstunden bleiben).
+# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R10.
+# 3. Die ID-Zähler werden hinter die geladenen IDs gesetzt.
+#
+# Alles läuft in **einer Transaktion**: Geht unterwegs etwas schief (falsches Passwort, Verbindung weg,
+# eine Regel verletzt), wird alles zurückgerollt und die bisherigen Daten bleiben unverändert. Mit gleichem
+# Seed entstehen exakt dieselben Daten, nach einem zweiten Lauf sieht die Datenbank also genauso aus wie vorher.
+#
+# ⚠️ Daten, die ihr **von Hand** in diese Tabellen eintragt, sind nach dem nächsten Lauf weg.
+#
+# **Passwort:** In Colab links auf das Schlüssel-Symbol („Secrets") klicken, einen Eintrag
+# `SUPABASE_PASSWORT` anlegen und den Notebook-Zugriff erlauben. Sonst fragt das Skript bei jedem Lauf danach.
+# Das Passwort steht nie im Code.
+
+# %%
+LADEN = True
+DB_HOST = "aws-0-eu-west-2.pooler.supabase.com"   # Supabase -> Connect -> Session pooler
+DB_PORT = 5432
+DB_USER = "postgres.qwvcnqkiyzcuxhmxakez"
+
+def supabase_passwort() -> str:
+    try:
+        from google.colab import userdata
+        wert = userdata.get("SUPABASE_PASSWORT")
+        if wert:
+            return wert
+    except Exception:
+        pass                                          # nicht in Colab oder kein Secret hinterlegt
+    import getpass
+    return getpass.getpass("Supabase-Passwort: ")
+
+if LADEN:
+    try:
+        import psycopg2
+    except ImportError:
+        import subprocess, sys
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "psycopg2-binary"])
+        import psycopg2
+
+    conn = psycopg2.connect(host=DB_HOST, port=DB_PORT, dbname="postgres", user=DB_USER,
+                            password=supabase_passwort(), sslmode="require", connect_timeout=15)
+    try:
+        with conn:                                    # eine Transaktion: COMMIT am Ende, ROLLBACK bei Fehler
+            with conn.cursor() as cur:
+                cur.execute("SET LOCAL lock_timeout = '15s'")   # nicht ewig warten, falls jemand die Tabellen sperrt
+                cur.execute("SELECT kuerzel, klasse_id FROM fahrschule.ausbildungsklasse")
+                assert dict(cur.fetchall()) == KLASSE_ID, "Klassen-IDs in der DB passen nicht zu KLASSE_ID"
+                cur.execute("SELECT bezeichnung, stundenart_id FROM fahrschule.stundenart")
+                assert dict(cur.fetchall()) == STUNDENART_ID, "Stundenart-IDs in der DB passen nicht zu STUNDENART_ID"
+
+                cur.execute("TRUNCATE " + ", ".join(f"fahrschule.{t}" for t in LADEREIHENFOLGE) + " RESTART IDENTITY")
+                for name in LADEREIHENFOLGE:
+                    spalten = ", ".join(tab[name].columns)
+                    with open(OUT / f"{name}.csv", encoding="utf-8") as f:
+                        cur.copy_expert(f"COPY fahrschule.{name} ({spalten}) FROM STDIN WITH (FORMAT csv, HEADER true)", f)
+                    id_spalte = tab[name].columns[0]
+                    if name != "fahrlehrer_berechtigung":
+                        cur.execute(f"SELECT setval(pg_get_serial_sequence('fahrschule.{name}', '{id_spalte}'), "
+                                    f"(SELECT max({id_spalte}) FROM fahrschule.{name}))")
+                    print(f"geladen: {name} ({len(tab[name])} Zeilen)")
+        print("Fertig: Musterdaten in Supabase ersetzt.")
+    finally:
+        conn.close()                                  # Verbindung immer schließen (der Pooler hat nur 15 Plätze)
