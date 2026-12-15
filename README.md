@@ -23,9 +23,9 @@ flowchart LR
 | Schritt | Dokument | Was drinsteht | ca. Lesezeit |
 |---|---|---|---|
 | 1. Fachliche Vorüberlegungen | [docs/01_vorueberlegungen.md](docs/01_vorueberlegungen.md) | Miniwelt, was wir bewusst weglassen, was die Datenbank leisten muss, **offene Punkte fürs Team** | 8 min |
-| 2. ER-Modell | [docs/02_er_modell.md](docs/02_er_modell.md) | ER-Diagramm, Kardinalitäten, Entwurfsentscheidungen, die Knacknuss „Ausbildungsstand“ | 7 min |
+| 2. ER-Modell | [docs/02_er_modell.md](docs/02_er_modell.md) | ER-Modell in Chen-Notation (Entitäten, Beziehungen, Attribute), Kardinalitäten, Entwurfsentscheidungen, die Knacknuss „Ausbildungsstand“ | 7 min |
 | 3. Normalisierung | [docs/03_normalisierung.md](docs/03_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform, was wir speichern und was wir berechnen | 10 min |
-| 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom 3NF-Ergebnis zum fertigen Schema, alle Tabellen und Attribute | 7 min |
+| 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom ER-Modell und 3NF-Ergebnis zu den Tabellen, Diagramm des relationalen Modells, alle Tabellen und Attribute | 7 min |
 | 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R20, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
 | 6. Musterdaten | [musterdaten/README.md](musterdaten/README.md) | Wie die Musterdaten entstehen, welche Muster und Fehler eingebaut sind, wie man sie nach Supabase lädt | 5 min |
 | 7. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
@@ -91,9 +91,11 @@ DABA-BINT/
 ├── docs/
 │   ├── 01_vorueberlegungen.md
 │   ├── 02_er_modell.md
-│   ├── er_diagramm.svg        ← ER-Diagramm, eingebunden in 02
+│   ├── er_modell_chen.svg     ← ER-Modell in Chen-Notation, eingebunden in 02
+│   ├── er_modell_attribute.svg  ← Attribute in Chen-Notation, eingebunden in 02
 │   ├── 03_normalisierung.md
 │   ├── 04_relationales_modell.md
+│   ├── relationales_modell.svg  ← Tabellendiagramm, eingebunden in 04
 │   ├── 05_physisches_modell.md
 │   └── ki_transparenz.md
 ├── sql/

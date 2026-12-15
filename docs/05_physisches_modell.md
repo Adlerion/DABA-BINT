@@ -36,7 +36,7 @@ R8 funktioniert anders: Fahrstunden darf es nur zwischen `beginn_am` und dem Abb
 
 ## 5.2 Ausbildungsstand in der Datenbank
 
-Warum wir den Stand speichern und trotzdem für jeden Stichtag berechnen können, steht in Schritt 2, Abschnitt 2.4. In der Datenbank gehören drei Teile zusammen:
+Warum wir den Stand speichern und trotzdem für jeden Stichtag berechnen können, steht in Schritt 2, Abschnitt 2.6. In der Datenbank gehören drei Teile zusammen:
 
 - Die Funktion `fahrschule.ausbildungsstand_am(stichtag)` berechnet den Stand zu einem beliebigen Stichtag. Sie zählt alle durchgeführten Fahrstunden und alle Prüfungsversuche davor.
 - Die Tabelle `fahrschule.ausbildungsstand` speichert den heutigen Stand, eine Zeile je begonnener Ausbildung. Dazu kommt die Spalte `aktualisiert_am`.

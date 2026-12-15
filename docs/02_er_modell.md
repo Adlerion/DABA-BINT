@@ -1,16 +1,39 @@
-# Schritt 2: Konzeptioneller Entwurf, das ER-Modell
+# Schritt 2: Konzeptioneller Entwurf, das ER-Modell (Chen-Notation)
 
-> **Worum es geht:** Aus der Miniwelt ([Schritt 1](01_vorueberlegungen.md)) werden Entitäten, Beziehungen und Kardinalitäten. Wie daraus Tabellen werden, zeigen Schritt 3 und 4.
+> **Worum es geht:** Aus der Miniwelt ([Schritt 1](01_vorueberlegungen.md)) werden Entitäten, Beziehungen, Attribute und Kardinalitäten, noch ganz ohne Tabellen und Fremdschlüssel. Wie daraus Tabellen werden, zeigen Schritt 3 und 4.
 
-## 2.1 ER-Diagramm
+## 2.1 Die Bausteine der Chen-Notation
 
-Die Zahl an einem Linienende gibt an, mit wie vielen Datensätzen dieser Tabelle ein Datensatz der Gegenseite verbunden ist (1, 0..1, 1..n oder 0..n).
+| Symbol | Bedeutung | Beispiel |
+|---|---|---|
+| Rechteck | Entität: ein Ding der Miniwelt | FAHRSCHUELER, FAHRZEUG |
+| Doppeltes Rechteck | Schwache Entität: gibt es nur zusammen mit einer anderen | AUSBILDUNGSSTAND (gehört zu genau einer Ausbildung) |
+| Raute | Beziehung zwischen Entitäten | *absolviert*, *gezogen in* |
+| Doppelte Raute | Identifizierende Beziehung einer schwachen Entität | *hat Stand* |
+| Ellipse | Attribut | vorname, kennzeichen |
+| Unterstrichen | Schlüsselattribut, identifiziert eine Entität eindeutig | <u>schueler_id</u> |
+| Gestrichelte Ellipse | Abgeleitetes Attribut, lässt sich aus anderen Daten berechnen | alter, versuch_nr |
+| 1, n, m an der Linie | Kardinalität: wie viele Entitäten auf dieser Seite an der Beziehung beteiligt sein können | 1:n, n:m |
 
-![ER-Diagramm der Fahrschule](er_diagramm.svg)
+## 2.2 Entitäten und Beziehungen im Überblick
 
-## 2.2 Kardinalitäten in (min,max)-Notation
+Aus der Miniwelt ergeben sich neunzehn Entitäten und dreiunddreißig Beziehungen. Damit das Bild lesbar bleibt, zeigt der Überblick nur Entitäten, Beziehungen und Kardinalitäten. Die Attribute der Entitäten folgen in Abschnitt 2.3.
 
-Die (min,max)-Notation liest man andersherum als das Diagramm: Bei jeder Entität steht, wie oft sie selbst an der Beziehung teilnimmt.
+![ER-Modell in Chen-Notation: Entitäten und Beziehungen](er_modell_chen.svg)
+
+**Lesart:** *Ein* Fahrschüler absolviert *n* Ausbildungen (1:n). *n* Ausbildungen nehmen an *m* Theoriestunden teil (n:m). Zwischen FAHRZEUG und FAHRSTUNDE gibt es drei Beziehungen, weil ein Fahrzeug in einer Fahrstunde drei Rollen haben kann: das Fahrzeug des Schülers, der Anhänger bei BE und das Begleitfahrzeug des Fahrlehrers bei den Zweirädern. Bei PRUEFUNG ist es genauso.
+
+Die n:m-Beziehungen bleiben im ER-Modell Rauten. Zu eigenen Tabellen werden sie erst im relationalen Modell (Schritt 4). Einige Beziehungen haben eigene Attribute, zum Beispiel *besitzt* das Datum, seit dem ein Fahrlehrer eine Lehrberechtigung hat.
+
+## 2.3 Attribute
+
+Im ER-Modell stehen bei jeder Entität nur ihre eigenen Eigenschaften. Fremdschlüssel wie `ort_id` beim Fahrschüler gibt es hier noch nicht, diese Verbindung ist die Beziehung *wohnt in*. Gestrichelt sind abgeleitete Attribute: das Alter eines Schülers, das Ende einer Fahrstunde, die Versuchsnummer einer Prüfung, das Ablaufdatum eines Nachweises und die Werte des Ausbildungsstands. Was davon wir speichern und was wir berechnen, steht in Schritt 3, Abschnitt 3.5.
+
+![ER-Modell in Chen-Notation: Attribute](er_modell_attribute.svg)
+
+## 2.4 Kardinalitäten in (min,max)-Notation
+
+Im Chen-Diagramm stehen nur 1, n und m. Genauer ist die (min,max)-Notation: Bei jeder Entität steht, wie oft sie selbst an der Beziehung teilnimmt.
 
 | Entität A | (min,max) A | Beziehung | (min,max) B | Entität B |
 |---|---|---|---|---|
@@ -61,7 +84,7 @@ Die wichtigsten Kardinalitäten begründen wir so:
 - Nachweise hängen am Schüler, nicht an der Ausbildung, weil sie für alle seine Ausbildungen gelten. Ein Schüler kann null Nachweise haben (gerade angemeldet, oder nur BE) oder mehrere, etwa einen zweiten Sehtest, wenn der erste abgelaufen ist.
 - Begleitpersonen hängen an der Ausbildung, weil sie für genau dieses begleitete Fahren eingetragen werden. Fährt ein Elternteil zwei Geschwister, steht er deshalb zweimal in der Tabelle. Diese kleine Redundanz nehmen wir in Kauf, statt eine weitere n:m-Tabelle anzulegen.
 
-## 2.3 Entwurfsentscheidungen
+## 2.5 Entwurfsentscheidungen
 
 ### Ausbildungsklasse und Fahrerlaubnisklasse
 
@@ -71,7 +94,7 @@ Wir trennen bewusst zwischen Ausbildungsklasse und Fahrerlaubnisklasse. Die Ausb
 
 Fahrlehrer und Ausbildungsklassen sind nur noch indirekt über die Lehrberechtigung verbunden: Jede Klasse verlangt genau eine Lehrberechtigung (Fremdschlüssel in AUSBILDUNGSKLASSE). Ob ein Fahrlehrer eine Klasse ausbilden darf, ergibt sich aus beiden Tabellen zusammen.
 
-## 2.4 Ausbildungsstand: speichern oder ableiten?
+## 2.6 Ausbildungsstand: speichern oder ableiten?
 
 Die Aufgabe fragt:
 

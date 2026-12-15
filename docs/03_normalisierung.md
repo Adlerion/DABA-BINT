@@ -160,9 +160,9 @@ Gut sieht man das Problem beim Stammlehrer: Aus der Ausbildung ergibt sich die S
 
 PRUEFUNG_1NF ist schon in 3NF. Sie enthält nur die Nummer des Fahrlehrers und die Kennzeichen, aber keine Attribute, die davon abhängen.
 
-Beim Preis auf der Karte gibt es ebenfalls eine Abhängigkeit über Nichtschlüsselattribute: Er ergibt sich aus Klasse, Stundenart (bzw. Prüfungsart) und dem Datum, nämlich aus dem Preis, der an diesem Tag galt. Genau genommen ist der Preis damit ein abgeleiteter Wert. Wir streichen ihn aus FAHRSTUNDE und PRUEFUNG und halten stattdessen die Preisliste fest (Schritt 4, Abschnitt 4.1).
+Beim Preis auf der Karte gibt es ebenfalls eine Abhängigkeit über Nichtschlüsselattribute: Er ergibt sich aus Klasse, Stundenart (bzw. Prüfungsart) und dem Datum, nämlich aus dem Preis, der an diesem Tag galt. Genau genommen ist der Preis damit ein abgeleiteter Wert. Wir streichen ihn aus FAHRSTUNDE und PRUEFUNG und halten stattdessen die Preisliste fest (Schritt 4, Abschnitt 4.2).
 
-FAHRSCHUELER_2NF ist ebenfalls schon in 3NF. Man könnte hier SchuelerNr → PLZ → Ort vermuten. Diese Abhängigkeit gibt es in Deutschland aber nicht: Eine PLZ kann mehrere Orte abdecken und eine Stadt hat oft viele PLZ. Die PLZ bestimmt den Ort also nicht und die 3NF verlangt hier nichts. Warum wir trotzdem eine Tabelle ORT anlegen, steht in Schritt 4, Abschnitt 4.1.
+FAHRSCHUELER_2NF ist ebenfalls schon in 3NF. Man könnte hier SchuelerNr → PLZ → Ort vermuten. Diese Abhängigkeit gibt es in Deutschland aber nicht: Eine PLZ kann mehrere Orte abdecken und eine Stadt hat oft viele PLZ. Die PLZ bestimmt den Ort also nicht und die 3NF verlangt hier nichts. Warum wir trotzdem eine Tabelle ORT anlegen, steht in Schritt 4, Abschnitt 4.2.
 
 ## 3.4 Ergebnis
 
@@ -193,7 +193,7 @@ ANWESENHEIT_3NF   ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit )
 
 Einiges ließe sich speichern, wäre dann aber redundant. Die Versuchsnummer einer Prüfung (Sicht `v_pruefung_versuch`) und das Ende einer Fahrstunde (Beginn plus Dauer) berechnen wir deshalb bei Bedarf. Auch das Alter eines Schülers speichern wir nicht, es ergibt sich aus Geburtsdatum und Stichtag. Ebenso wenig speichern wir, bis wann ein Sehtest gilt (Datum plus Gültigkeit aus NACHWEISART, Sicht `v_nachweis`), was eine Fahrstunde gekostet hat oder wie viel noch offen ist. Beides berechnet die Sicht `v_kontostand` aus PREIS und ZAHLUNG.
 
-Eine Ausnahme machen wir beim Ausbildungsstand. Ihn speichern wir in der Tabelle AUSBILDUNGSSTAND, obwohl er sich aus Fahrstunden, Prüfungen, Anwesenheit und Nachweisen ausrechnen lässt. Die Redundanz nehmen wir bewusst in Kauf. Damit daraus keine Änderungsanomalie wird, schreibt niemand von Hand in diese Tabelle: Nach jeder Änderung an den Ausgangsdaten rechnen Trigger den Stand neu aus. Die Begründung steht in Schritt 2, Abschnitt 2.4.
+Eine Ausnahme machen wir beim Ausbildungsstand. Ihn speichern wir in der Tabelle AUSBILDUNGSSTAND, obwohl er sich aus Fahrstunden, Prüfungen, Anwesenheit und Nachweisen ausrechnen lässt. Die Redundanz nehmen wir bewusst in Kauf. Damit daraus keine Änderungsanomalie wird, schreibt niemand von Hand in diese Tabelle: Nach jeder Änderung an den Ausgangsdaten rechnen Trigger den Stand neu aus. Die Begründung steht in Schritt 2, Abschnitt 2.6.
 
 Das Geschlecht der Schüler haben wir ganz gestrichen. Es wird für keine Auswertung gebraucht und nach dem Grundsatz der Datensparsamkeit speichern wir nur, was wir brauchen.
 

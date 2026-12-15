@@ -1,8 +1,25 @@
 # Schritt 4: Logischer Entwurf, das relationale Modell
 
-> **Worum es geht:** Aus den fünfzehn Relationen der 3NF ([Schritt 3](03_normalisierung.md)) und dem ER-Modell ([Schritt 2](02_er_modell.md)) wird das fertige Schema mit allen Tabellen, Schlüsseln und Fremdschlüsseln.
+> **Worum es geht:** Aus dem ER-Modell ([Schritt 2](02_er_modell.md)) und den fünfzehn Relationen der 3NF ([Schritt 3](03_normalisierung.md)) wird das fertige Schema mit allen Tabellen, Schlüsseln und Fremdschlüsseln.
 
-## 4.1 Vom 3NF-Ergebnis zum fertigen Schema
+## 4.1 Vom ER-Modell zu Tabellen
+
+Das ER-Modell wird nach festen Regeln in Tabellen übersetzt:
+
+| ER-Modell | wird im relationalen Modell zu | Beispiel |
+|---|---|---|
+| Entität | eigene Tabelle, das Schlüsselattribut wird Primärschlüssel | FAHRSCHUELER mit schueler_id |
+| Attribut | Spalte | vorname, kennzeichen |
+| 1:n-Beziehung | Fremdschlüssel auf der n-Seite | *wohnt in* wird zu FAHRSCHUELER.ort_id |
+| Mehrere Beziehungen zwischen denselben Entitäten | je Beziehung ein eigener Fremdschlüssel | FAHRSTUNDE.fahrzeug_id, anhaenger_id und begleitfahrzeug_id |
+| n:m-Beziehung | eigene Tabelle mit beiden Fremdschlüsseln als gemeinsamem Primärschlüssel, Attribute der Beziehung werden Spalten | *besitzt* wird zu FAHRLEHRER_BERECHTIGUNG mit erteilt_am |
+| Schwache Entität mit 1:1-Beziehung | Tabelle, deren Primärschlüssel zugleich Fremdschlüssel ist | AUSBILDUNGSSTAND.ausbildung_id |
+| Attribut einer 1:n-Beziehung | Spalte auf der n-Seite | *setzt voraus* mit voraussetzung_monate wird zu AUSBILDUNGSKLASSE.voraussetzung_monate |
+| Abgeleitetes Attribut | keine Spalte, wird berechnet (Ausnahme: der Ausbildungsstand) | alter, versuch_nr |
+
+Die fünf n:m-Beziehungen *besitzt*, *zugelassen für*, *fordert*, *bringt mit* und *nimmt teil* werden so zu den Tabellen FAHRLEHRER_BERECHTIGUNG, FAHRZEUG_KLASSE, PFLICHTSTUNDEN, VORBESITZ und ANWESENHEIT.
+
+## 4.2 Vom 3NF-Ergebnis zum fertigen Schema
 
 Die fünfzehn Relationen aus Schritt 3 sind normalisiert, aber noch nicht unser Datenbankschema. Sechs Dinge ändern wir noch. Keines davon ist eine Folge der Normalisierung, es sind bewusste Designentscheidungen.
 
@@ -65,15 +82,21 @@ Die natürlichen Schlüssel von der Karte, etwa (SchuelerNr, Datum, Uhrzeit) ode
 | BEGLEITPERSON | kein UNIQUE | Den natürlichen Schlüssel (Ausbildung, Vor- und Nachname) sichern wir nicht ab, weil Namen sich ändern oder falsch geschrieben sein können. |
 | ZAHLUNG | kein UNIQUE | Die Annahme „höchstens eine Zahlung je Ausbildung und Tag" lassen wir in der Datenbank offen, weil z. B. eine Barzahlung und eine Lastschrift auf denselben Tag fallen können. |
 
-## 4.2 Tabellen und Attribute
+## 4.3 Das relationale Modell als Diagramm
 
-Fast alle Primärschlüssel sind künstliche Ganzzahl-IDs (siehe oben). Nur die n:m-Tabellen und AUSBILDUNGSSTAND verwenden die Fremdschlüssel selbst als Primärschlüssel.
+Im Diagramm ist jede Tabelle ein Kasten mit ihren Spalten, Primär- und Fremdschlüssel sind markiert. Die Zahl an einem Linienende gibt an, mit wie vielen Datensätzen dieser Tabelle ein Datensatz der Gegenseite verbunden ist (1, 0..1, 1..n oder 0..n). Anders als im Chen-Diagramm gibt es keine Rauten mehr: Die n:m-Beziehungen sind eigene Tabellen geworden, die übrigen Beziehungen stecken in den Fremdschlüsseln.
+
+![Relationales Modell der Fahrschule](relationales_modell.svg)
+
+## 4.4 Tabellen und Attribute
+
+Fast alle Primärschlüssel sind künstliche Ganzzahl-IDs (siehe Abschnitt 4.2). Nur die n:m-Tabellen und AUSBILDUNGSSTAND verwenden die Fremdschlüssel selbst als Primärschlüssel.
 
 ### Entitäten
 
 | Tabelle | PK | Weitere Attribute | Hinweise |
 |---|---|---|---|
-| ORT | ort_id | plz, ortsname | Das Paar (plz, ortsname) ist eindeutig, siehe Abschnitt 4.1 |
+| ORT | ort_id | plz, ortsname | Das Paar (plz, ortsname) ist eindeutig, siehe Abschnitt 4.2 |
 | FAHRSCHUELER | schueler_id | vorname, nachname, geburtsdatum, ort_id (FK), telefon, email, angemeldet_am, iban, kontoinhaber | iban nur bei Lastschriftmandat; kontoinhaber leer heißt: der Schüler selbst |
 | FAHRLEHRER | fahrlehrer_id | vorname, nachname, eintritt_am, austritt_am | austritt_am leer heißt: noch aktiv |
 | LEHRBERECHTIGUNG | lehrberechtigung_id | kuerzel, bezeichnung | A (Zweiräder) oder B (Pkw, auch mit Anhänger) |
@@ -119,7 +142,7 @@ Die stundenart_id ist ein künstlicher Schlüssel ohne eigene Bedeutung. Die Dat
 
 In FAHRSTUNDE steht deshalb zum Beispiel stundenart_id = 3 für eine Autobahnfahrt. Lesbar wird das erst mit einem Join auf STUNDENART. Dasselbe gilt für klasse_id (1 = B, 2 = BE, 3 = A2, 4 = A, 5 = AM, 6 = A1, 7 = B197, 8 = B78, 9 = A2-Aufstieg, 10 = A-Aufstieg, 11 = A80), lehrberechtigung_id (1 = A, 2 = B) und fahrerlaubnisklasse_id (1 = AM, 2 = A1, 3 = A2, 4 = A, 5 = B, 6 = BE).
 
-## 4.3 Fertiges Schema
+## 4.5 Fertiges Schema
 
 ```
 ORT                 ( ort_id, plz, ortsname )

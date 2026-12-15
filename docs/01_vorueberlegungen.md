@@ -83,7 +83,7 @@ Zwei Fragen geben die Richtung vor. Die erste steht in der Aufgabe:
 > Der Ausbildungsstand je Schüler muss zu jedem Zeitpunkt ablesbar sein. Speichern oder ableiten –
 > und was passiert, wenn ein Schüler die Prüfung wiederholt?
 
-Unsere Antwort steht in Schritt 2, Abschnitt 2.4.
+Unsere Antwort steht in Schritt 2, Abschnitt 2.6.
 
 Die zweite kommt aus BINT. Dort wollen wir die Frage beantworten: *„Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen Prüfung?"*
 
@@ -110,9 +110,9 @@ flowchart LR
 | Schritt | Dokument |
 |---|---|
 | 1. Fachliche Vorüberlegungen: Miniwelt, Abgrenzung, Anforderungen | dieses Dokument |
-| 2. Konzeptioneller Entwurf: ER-Modell und Kardinalitäten | [02_er_modell.md](02_er_modell.md) |
+| 2. Konzeptioneller Entwurf: ER-Modell in Chen-Notation und Kardinalitäten | [02_er_modell.md](02_er_modell.md) |
 | 3. Normalisierung: von der Ausbildungskarte zur 3NF | [03_normalisierung.md](03_normalisierung.md) |
-| 4. Logischer Entwurf: relationales Modell, alle Tabellen | [04_relationales_modell.md](04_relationales_modell.md) |
+| 4. Logischer Entwurf: relationales Modell mit Diagramm, alle Tabellen | [04_relationales_modell.md](04_relationales_modell.md) |
 | 5. Physischer Entwurf: PostgreSQL, Geschäftsregeln, Ausbildungsstand | [05_physisches_modell.md](05_physisches_modell.md) und [`sql/01_schema.sql`](../sql/01_schema.sql) |
 | 6. Musterdaten | [musterdaten/README.md](../musterdaten/README.md) |
 | 7. Auswertung (BINT) | [bi/](../bi/) |
@@ -127,6 +127,6 @@ Wie wir die KI eingesetzt haben, steht in [ki_transparenz.md](ki_transparenz.md)
 4. Die Regeln für A80 (ab 21, bis 24 nur Maschinen bis 35 kW, danach ohne Prüfung alle) stammen aus Ratgeberseiten. Vor der Abgabe sollten wir sie mit der Fahrerlaubnis-Verordnung (Anlage 9, Schlüsselzahlen) abgleichen. Die Beschränkung bis 24 bilden wir nicht ab, weil sie nur das Fahren nach der Prüfung betrifft.
 5. Themen und Umfang des Theorieunterrichts (12 Doppelstunden Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2) hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt. Die Themennamen sind gekürzt und die Zahlen nicht im Wortlaut geprüft; vor der Abgabe mit der Verordnung abgleichen.
 
-Schon entschieden sind die Klassen: B, B197, B78, BE, A2, A, A1 und AM. In den Musterdaten macht B trotzdem den Großteil aus, etwa 60 % der Ausbildungen. Ebenfalls entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `04_relationales_modell.md`, Abschnitt 4.1.
+Schon entschieden sind die Klassen: B, B197, B78, BE, A2, A, A1 und AM. In den Musterdaten macht B trotzdem den Großteil aus, etwa 60 % der Ausbildungen. Ebenfalls entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `04_relationales_modell.md`, Abschnitt 4.2.
 
 **Weiter:** [Schritt 2: ER-Modell](02_er_modell.md)
