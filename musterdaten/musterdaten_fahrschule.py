@@ -17,7 +17,7 @@
 # | 5 | Fahrstunden, Prüfungen und Zahlungen simulieren |
 # | 6 | Unsauberkeiten einbauen |
 # | 7 | Export als CSV und Bericht |
-# | 8 | Prüfung: alle Regeln R1–R16 und Musternachweis |
+# | 8 | Prüfung: alle Regeln R1–R19 und Musternachweis |
 # | 9 | Laden nach Supabase (optional) |
 #
 # ⚠️ **Die Annahmen in Teil 1 hat Claude vorgeschlagen.** Bewertet wird laut Kurs vor allem die Herleitung.
@@ -335,6 +335,33 @@ def gewichtete_wahl(werte: list, gewichte: list):
     g = np.array(gewichte, dtype=float)
     return werte[int(rng.choice(len(werte), p=g / g.sum()))]
 
+# --- Theorieunterricht: fester Wochenplan im einzigen Schulungsraum, jeweils 18:15–19:45 (Doppelstunde)
+#     Mo und Mi Grundstoff (12 Themen reihum), Di Zusatzstoff Zweirad (4 Themen), Do Zusatzstoff Pkw (2 Themen).
+#     Der unterrichtende Fahrlehrer ist in dieser Zeit für Fahrstunden blockiert (R18).
+GRUNDSTOFF = list(range(1, 13))                              # thema_id wie in fahrschule.thema
+ZUSATZSTOFF = {"B": [13, 14], "A": [15, 16, 17, 18]}       # nach Lehrberechtigung: Pkw bzw. Zweirad
+THEORIE_PFLICHT = {k: (12, 2 if LEHRBERECHTIGUNG[k] == "B" or k == "AM" else 4) for k in THEORIE_NOETIG}
+THEORIE_SLOTS = [15, 16]                                     # Rasterplätze 18:15 und 19:00
+THEORIEPLAN = {0: "Grundstoff", 2: "Grundstoff", 1: "A", 3: "B"}   # Wochentag -> Stoff
+ANTEIL_THEORIE_VERPASST = 0.15                               # Schüler verpasst eine Stunde (Schule, Arbeit, krank)
+
+theoriestunden = []   # (id, thema_id, fahrlehrer_id, datum)
+_zaehler = {"Grundstoff": 0, "A": 0, "B": 0}
+_tag = START
+while _tag <= ENDE:
+    stoff = THEORIEPLAN.get(_tag.weekday())
+    if stoff:
+        themen = GRUNDSTOFF if stoff == "Grundstoff" else ZUSATZSTOFF[stoff]
+        thema = themen[_zaehler[stoff] % len(themen)]
+        _zaehler[stoff] += 1
+        lehrer = [l[0] for l in FAHRLEHRER if aktiv(l[3], l[4], _tag) and (stoff == "Grundstoff" or stoff in l[5])]
+        l = int(rng.choice(lehrer))
+        kalender.belegen(("l", l), _tag, THEORIE_SLOTS)
+        theoriestunden.append((len(theoriestunden) + 1, thema, l, _tag))
+    _tag += timedelta(days=1)
+THEORIE_DATUM = {t[0]: t[3] for t in theoriestunden}
+print(f"{len(theoriestunden)} Theoriestunden im Plan")
+
 # %% [markdown]
 # ## Teil 4 · Schüler und Ausbildungen
 
@@ -354,6 +381,7 @@ class Ausbildung:
     praxis_bestanden_am: date | None = None
     stunden: list = field(default_factory=list)
     pruefungen: list = field(default_factory=list)
+    anwesenheit: list = field(default_factory=list)   # theoriestunde_id der besuchten Theoriestunden
 
 schueler: list[dict] = []
 ausbildungen: list[Ausbildung] = []
@@ -545,9 +573,31 @@ def absagequote(tag: date) -> float:
 
 def simuliere(a: Ausbildung) -> None:
     # --- Theorie: Versuche bis bestanden (R3), mindestens 14 Tage Abstand nach Durchfall (R9)
+    # --- Theorieunterricht: Pflichtthemen besuchen (R17), nicht zugleich mit einer Fahrstunde (Kalender, R19)
+    theorie_fertig, komplett = a.beginn, True
+    if a.klasse in THEORIE_NOETIG:
+        _, n_zusatz = THEORIE_PFLICHT[a.klasse]
+        zusatz_pool = set(ZUSATZSTOFF[LEHRBERECHTIGUNG[a.klasse]])
+        offen_grund, zusatz = set(GRUNDSTOFF), set()
+        for tid, thema, _, ttag in theoriestunden:
+            if not offen_grund and len(zusatz) >= n_zusatz:
+                break
+            noetig = thema in offen_grund or (thema in zusatz_pool and thema not in zusatz and len(zusatz) < n_zusatz)
+            if ttag < a.beginn or not noetig or rng.random() < ANTEIL_THEORIE_VERPASST \
+                    or not kalender.frei(("s", a.schueler_id), ttag, THEORIE_SLOTS):
+                continue
+            kalender.belegen(("s", a.schueler_id), ttag, THEORIE_SLOTS)
+            a.anwesenheit.append(tid)
+            offen_grund.discard(thema)
+            if thema in zusatz_pool:
+                zusatz.add(thema)
+            theorie_fertig = ttag
+        komplett = not offen_grund and len(zusatz) >= n_zusatz
+
     theorie_am = None if a.klasse in THEORIE_NOETIG else a.beginn        # BE und Aufstieg: nur praktische Prüfung
-    tag = max(a.beginn + timedelta(days=int(rng.integers(*THEORIE_NACH_TAGEN))), frueheste_pruefung(a, "Theorie"))
-    while theorie_am is None:
+    tag = max(a.beginn + timedelta(days=int(rng.integers(*THEORIE_NACH_TAGEN))), frueheste_pruefung(a, "Theorie"),
+              theorie_fertig + timedelta(days=1))
+    while theorie_am is None and komplett:
         t = termin_suchen(a, tag, 1, pruefung=True, mit_fahrzeug=False)
         if t is None:
             break
@@ -569,7 +619,8 @@ def simuliere(a: Ausbildung) -> None:
     letzte_praxis = None
     while True:
         if a.abbruch_bei is not None and geleistet >= a.abbruch_bei * a.bedarf:
-            zuletzt = max([a.beginn] + [s["beginn"].date() for s in a.stunden] + [p["datum"] for p in a.pruefungen])
+            zuletzt = max([a.beginn] + [s["beginn"].date() for s in a.stunden] + [p["datum"] for p in a.pruefungen]
+                          + [THEORIE_DATUM[t] for t in a.anwesenheit])
             ende = zuletzt + timedelta(days=int(rng.integers(7, 30)))
             a.abbruch_am = ende if ende <= ENDE else None
             return
@@ -855,6 +906,11 @@ tab["ausbildung"] = pd.DataFrame([dict(ausbildung_id=a.id, schueler_id=a.schuele
                                        begleitetes_fahren=a.bf17)
                                   for a in ausbildungen])
 tab["begleitperson"] = pd.DataFrame([dict(begleitperson_id=i + 1, **b) for i, b in enumerate(begleitpersonen)])
+tab["theoriestunde"] = pd.DataFrame([dict(theoriestunde_id=t[0], thema_id=t[1], fahrlehrer_id=t[2],
+                                          beginn=datetime.combine(t[3], SLOTS[THEORIE_SLOTS[0]]), dauer_min=90)
+                                     for t in theoriestunden])
+tab["anwesenheit"] = pd.DataFrame([dict(ausbildung_id=a.id, theoriestunde_id=t) for a in ausbildungen
+                                   for t in sorted(a.anwesenheit)])
 stunden = [dict(ausbildung_id=a.id, **s) for a in ausbildungen for s in a.stunden]
 stunden.sort(key=lambda s: s["beginn"])
 tab["fahrstunde"] = pd.DataFrame([dict(fahrstunde_id=i + 1, **s) for i, s in enumerate(stunden)])
@@ -870,7 +926,8 @@ tab["fahrstunde"]["anhaenger_id"] = tab["fahrstunde"]["anhaenger_id"].astype("In
 tab["fahrzeug"]["getriebe"] = tab["fahrzeug"]["getriebe"].astype("object")
 
 LADEREIHENFOLGE = ["ort", "fahrschueler", "nachweis", "vorbesitz", "fahrlehrer", "fahrzeug", "fahrzeug_klasse",
-                   "fahrlehrer_berechtigung", "ausbildung", "begleitperson", "fahrstunde", "pruefung", "zahlung"]
+                   "fahrlehrer_berechtigung", "theoriestunde", "ausbildung", "begleitperson", "anwesenheit",
+                   "fahrstunde", "pruefung", "zahlung"]
 for name in LADEREIHENFOLGE:
     tab[name].to_csv(OUT / f"{name}.csv", index=False)
 
@@ -951,6 +1008,34 @@ def nachweise_ok(sid: int, tag: date) -> bool:
     return bool(eh and st)
 r13 = sum(not nachweise_ok(p["schueler_id"], p["datum"]) for _, p in pr.iterrows()
           if _klasse_name[p["klasse_id"]] not in VORAUSSETZUNG)
+# R17–R19: Theorieunterricht
+_ts = tab["theoriestunde"].set_index("theoriestunde_id")
+_thema_lb = {t: ("B" if t in ZUSATZSTOFF["B"] else "A" if t in ZUSATZSTOFF["A"] else None) for t in range(1, 19)}
+_anw = tab["anwesenheit"].join(_ts, on="theoriestunde_id").merge(tab["ausbildung"], on="ausbildung_id")
+_anw["klasse"] = _anw["klasse_id"].map(_klasse_name)
+_anw["tag"] = _anw["beginn"].dt.date
+r17 = 0
+for _, p in pr[pr["art"] == "Theorie"].iterrows():
+    k = _klasse_name[p["klasse_id"]]
+    vorher = _anw[(_anw["ausbildung_id"] == p["ausbildung_id"]) & (_anw["tag"] < p["datum"])]
+    grund = vorher.loc[vorher["thema_id"].isin(GRUNDSTOFF), "thema_id"].nunique()
+    zusatz = vorher.loc[~vorher["thema_id"].isin(GRUNDSTOFF), "thema_id"].nunique()
+    r17 += grund < THEORIE_PFLICHT[k][0] or zusatz < THEORIE_PFLICHT[k][1]
+_ts_ende = _ts["beginn"] + pd.to_timedelta(_ts["dauer_min"], unit="m")
+_b, _e = np.sort(_ts["beginn"].values), np.sort(_ts_ende.values)
+r18 = (int((_b[1:] < _e[:-1]).sum())                                                           # ein Raum
+       + sum(_thema_lb[t] is not None and (l, LEHRBERECHTIGUNG_ID[_thema_lb[t]]) not in berechtigt
+             for t, l in zip(_ts["thema_id"], _ts["fahrlehrer_id"]))
+       + sum(((fs["fahrlehrer_id"] == l) & (fs["status"] != "abgesagt") & (fs["beginn"] < e) & (fs["ende"] > b)).any()
+             for l, b, e in zip(_ts["fahrlehrer_id"], _ts["beginn"], _ts_ende)))
+r19 = (int((~_anw["klasse"].isin(THEORIE_NOETIG)).sum())
+       + int((_anw["tag"] < _anw["beginn_am"]).sum())
+       + int(sum(pd.notna(ab) and t > ab for t, ab in zip(_anw["tag"], _anw["abbruch_am"])))
+       + int(sum(_thema_lb[t] is not None and _thema_lb[t] != LEHRBERECHTIGUNG[k]
+                 for t, k in zip(_anw["thema_id"], _anw["klasse"])))
+       + sum(((fs["schueler_id"] == s_) & (fs["status"] != "abgesagt") & (fs["beginn"] < b + pd.Timedelta(minutes=90))
+              & (fs["ende"] > b)).any() for s_, b in zip(_anw["schueler_id"], _anw["beginn"])))
+
 # R16: Praxis bei Klassen mit Voraussetzung erst, wenn die Fahrerlaubnis lange genug besteht
 _vb = {(v["schueler_id"], v["fahrerlaubnisklasse_id"]): v["erteilt_am"] for _, v in tab["vorbesitz"].iterrows()}
 _fe_id = {k: FAHRERLAUBNISKLASSE_ID[v] for k, v in FAHRERLAUBNIS.items()}
@@ -995,6 +1080,9 @@ regeln = {
         and (p["ausbildung_id"] not in theorie_ok or not theorie_ok[p["ausbildung_id"]].date() < p["datum"]))
         + sum(1 for _, p in pr.iterrows() if p["art"] == "Theorie" and _klasse_name[p["klasse_id"]] not in THEORIE_NOETIG)),
     "R16 vorausgesetzte Fahrerlaubnis lange genug vorhanden": r16,
+    "R17 Theorieprüfung erst nach dem Pflichtunterricht": int(r17),
+    "R18 Theoriestunden: ein Raum, Lehrer berechtigt, keine Fahrstunde zugleich": int(r18),
+    "R19 Anwesenheit passt zur Ausbildung, keine Fahrstunde zugleich": int(r19),
     "R3 kein Versuch nach Bestehen": int(nach_bestehen.sum()),
     "R4 Fahrlehrer hat die Lehrberechtigung (Fahrstunden, Praxisprüfungen)": fs_r4 + pr_r4,
     "R5 Fahrzeug für die Klasse zugelassen (Fahrstunden, Praxisprüfungen)": fs_r5 + pr_r5,
@@ -1065,8 +1153,8 @@ print(f"\nFahrstunden von Schülern des ausgetretenen Fahrlehrers {AUSTRETENDER_
 # Mit `LADEN = True` schreibt das Skript die Daten am Ende direkt in die Supabase-Datenbank.
 #
 # **Mehrfach ausführen ist kein Problem.** Jeder Lauf ersetzt die Musterdaten komplett:
-# 1. Alle Tabellen mit Musterdaten werden geleert (Klassen, Fahrerlaubnisklassen, Lehrberechtigungen, Nachweisarten, Stundenarten, Pflichtstunden und Preise bleiben).
-# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R16.
+# 1. Alle Tabellen mit Musterdaten werden geleert (Klassen, Fahrerlaubnisklassen, Lehrberechtigungen, Themen, Nachweisarten, Stundenarten, Pflichtstunden und Preise bleiben).
+# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R19.
 # 3. Die ID-Zähler werden hinter die geladenen IDs gesetzt.
 #
 # Alles läuft in **einer Transaktion**: Geht unterwegs etwas schief (falsches Passwort, Verbindung weg,
@@ -1120,6 +1208,8 @@ if LADEN:
                 assert dict(cur.fetchall()) == NACHWEISART_ID, "Nachweisart-IDs passen nicht"
                 cur.execute("SELECT kuerzel, fahrerlaubnisklasse_id FROM fahrschule.fahrerlaubnisklasse")
                 assert dict(cur.fetchall()) == FAHRERLAUBNISKLASSE_ID, "Fahrerlaubnisklassen-IDs passen nicht"
+                cur.execute("SELECT thema_id, nummer FROM fahrschule.thema")
+                assert dict(cur.fetchall()) == {i: i for i in range(1, 19)}, "Themen-IDs passen nicht"
 
                 cur.execute("TRUNCATE " + ", ".join(f"fahrschule.{t}" for t in LADEREIHENFOLGE) + " RESTART IDENTITY")
                 for name in LADEREIHENFOLGE:
@@ -1127,7 +1217,7 @@ if LADEN:
                     with open(OUT / f"{name}.csv", encoding="utf-8") as f:
                         cur.copy_expert(f"COPY fahrschule.{name} ({spalten}) FROM STDIN WITH (FORMAT csv, HEADER true)", f)
                     id_spalte = tab[name].columns[0]
-                    if name not in ("fahrlehrer_berechtigung", "fahrzeug_klasse", "vorbesitz"):   # ohne eigene ID-Spalte
+                    if name not in ("fahrlehrer_berechtigung", "fahrzeug_klasse", "vorbesitz", "anwesenheit"):   # ohne eigene ID-Spalte
                         cur.execute(f"SELECT setval(pg_get_serial_sequence('fahrschule.{name}', '{id_spalte}'), "
                                     f"(SELECT max({id_spalte}) FROM fahrschule.{name}))")
                     print(f"geladen: {name} ({len(tab[name])} Zeilen)")

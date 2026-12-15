@@ -68,7 +68,10 @@ CREATE TABLE ausbildungsklasse (
     voraussetzung_id     integer      REFERENCES fahrerlaubnisklasse,         -- Fahrerlaubnis, die man schon haben muss (R16)
     voraussetzung_monate smallint     NOT NULL DEFAULT 0 CHECK (voraussetzung_monate >= 0),  -- wie lange schon (Aufstieg: 24)
     theorie_noetig       boolean      NOT NULL DEFAULT true,                  -- false: nur praktische Prüfung (BE, Aufstieg)
-    CHECK (voraussetzung_id IS NOT NULL OR voraussetzung_monate = 0)
+    theorie_grundstoff   smallint     NOT NULL DEFAULT 0 CHECK (theorie_grundstoff >= 0),    -- Pflicht-Doppelstunden Grundstoff
+    theorie_zusatzstoff  smallint     NOT NULL DEFAULT 0 CHECK (theorie_zusatzstoff >= 0),   -- Pflicht-Doppelstunden Zusatzstoff
+    CHECK (voraussetzung_id IS NOT NULL OR voraussetzung_monate = 0),
+    CHECK (theorie_noetig OR (theorie_grundstoff = 0 AND theorie_zusatzstoff = 0))
 );
 
 -- Arten von Nachweisen, die man vor der Prüfung braucht, und wie lange sie gelten
@@ -106,6 +109,16 @@ CREATE TABLE stundenart (
     stundenart_id    integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     bezeichnung      varchar(40)  NOT NULL UNIQUE,
     ist_sonderfahrt  boolean      NOT NULL
+);
+
+-- Themen des Theorieunterrichts (je 90 Minuten). Grundstoff gilt für alle, Zusatzstoff für Pkw (B) oder Zweirad (A).
+CREATE TABLE thema (
+    thema_id             integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nummer               smallint     NOT NULL UNIQUE,
+    bezeichnung          varchar(80)  NOT NULL,
+    stoff                varchar(12)  NOT NULL CHECK (stoff IN ('Grundstoff', 'Zusatzstoff')),
+    lehrberechtigung_id  integer      REFERENCES lehrberechtigung,             -- nur bei Zusatzstoff
+    CHECK ((stoff = 'Zusatzstoff') = (lehrberechtigung_id IS NOT NULL))
 );
 
 -- n:m Fahrlehrer <-> Lehrberechtigung (A, B)
@@ -224,6 +237,23 @@ CREATE TABLE pruefung (
            OR (art = 'Praxis'  AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL))
 );
 
+-- Theorieunterricht: eine Doppelstunde im Schulungsraum. Es gibt nur einen Raum, also nie zwei Stunden gleichzeitig.
+CREATE TABLE theoriestunde (
+    theoriestunde_id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    thema_id          integer    NOT NULL REFERENCES thema,
+    fahrlehrer_id     integer    NOT NULL REFERENCES fahrlehrer,
+    beginn            timestamp  NOT NULL,
+    dauer_min         smallint   NOT NULL DEFAULT 90 CHECK (dauer_min = 90),
+    EXCLUDE USING gist (tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)       -- R18: ein Raum
+);
+
+-- n:m Ausbildung <-> Theoriestunde: wer an welcher Theoriestunde teilgenommen hat
+CREATE TABLE anwesenheit (
+    ausbildung_id     integer  NOT NULL REFERENCES ausbildung,
+    theoriestunde_id  integer  NOT NULL REFERENCES theoriestunde,
+    PRIMARY KEY (ausbildung_id, theoriestunde_id)
+);
+
 -- Begleitpersonen beim begleiteten Fahren ab 17 (BF17). Sie stehen in der Prüfungsbescheinigung,
 -- deshalb hängen sie an der Ausbildung. Bedingungen siehe R15.
 CREATE TABLE begleitperson (
@@ -259,6 +289,8 @@ CREATE INDEX ON ausbildung (schueler_id);   -- für R10 (Überschneidung je Sch�
 CREATE INDEX ON zahlung (ausbildung_id);
 CREATE INDEX ON nachweis (schueler_id, nachweisart_id, datum);
 CREATE INDEX ON begleitperson (ausbildung_id);
+CREATE INDEX ON theoriestunde (fahrlehrer_id, beginn);
+CREATE INDEX ON anwesenheit (theoriestunde_id);
 
 -- ---------------------------------------------------------------------
 -- Geschäftsregeln als Trigger
@@ -423,6 +455,18 @@ BEGIN
         RAISE EXCEPTION 'R10: Schüler % hat zur selben Zeit schon eine Fahrstunde', v_schueler;
     END IF;
 
+    -- R18/R19: Fahrlehrer unterrichtet nicht gerade Theorie, Schüler sitzt nicht gerade im Theorieunterricht
+    IF NEW.status <> 'abgesagt' AND EXISTS (
+           SELECT 1
+           FROM fahrschule.theoriestunde t
+           LEFT JOIN fahrschule.anwesenheit an ON an.theoriestunde_id = t.theoriestunde_id
+           LEFT JOIN fahrschule.ausbildung a   ON a.ausbildung_id = an.ausbildung_id
+           WHERE (t.fahrlehrer_id = NEW.fahrlehrer_id OR a.schueler_id = v_schueler)
+             AND tsrange(t.beginn, t.beginn + t.dauer_min * interval '1 minute')
+              && tsrange(NEW.beginn, NEW.beginn + NEW.dauer_min * interval '1 minute')) THEN
+        RAISE EXCEPTION 'R18/R19: Fahrlehrer oder Schüler ist zur selben Zeit im Theorieunterricht';
+    END IF;
+
     PERFORM fahrschule.einsatz_pruefen(v_klasse, NEW.fahrlehrer_id, NEW.fahrzeug_id,
                                        NEW.anhaenger_id, NEW.stundenart_id);
 
@@ -432,6 +476,79 @@ END $$;
 CREATE TRIGGER fahrstunde_pruefen
     BEFORE INSERT OR UPDATE ON fahrstunde
     FOR EACH ROW EXECUTE FUNCTION fahrstunde_pruefen();
+
+-- R18: Zusatzstoff unterrichtet nur, wer die passende Lehrberechtigung hat; der Fahrlehrer hat zur selben Zeit
+--      keine Fahrstunde (den Raum gibt es nur einmal, das sichert der Exclusion-Constraint)
+CREATE FUNCTION theoriestunde_pruefen() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM fahrschule.thema th
+               WHERE th.thema_id = NEW.thema_id AND th.lehrberechtigung_id IS NOT NULL
+                 AND NOT EXISTS (SELECT 1 FROM fahrschule.fahrlehrer_berechtigung b
+                                 WHERE b.fahrlehrer_id = NEW.fahrlehrer_id
+                                   AND b.lehrberechtigung_id = th.lehrberechtigung_id)) THEN
+        RAISE EXCEPTION 'R18: Fahrlehrer % darf diesen Zusatzstoff nicht unterrichten', NEW.fahrlehrer_id;
+    END IF;
+    IF EXISTS (SELECT 1 FROM fahrschule.fahrstunde f
+               WHERE f.fahrlehrer_id = NEW.fahrlehrer_id AND f.status <> 'abgesagt'
+                 AND tsrange(f.beginn, f.beginn + f.dauer_min * interval '1 minute')
+                  && tsrange(NEW.beginn, NEW.beginn + NEW.dauer_min * interval '1 minute')) THEN
+        RAISE EXCEPTION 'R18: Fahrlehrer % hat zur selben Zeit eine Fahrstunde', NEW.fahrlehrer_id;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER theoriestunde_pruefen
+    BEFORE INSERT OR UPDATE ON theoriestunde
+    FOR EACH ROW EXECUTE FUNCTION theoriestunde_pruefen();
+
+-- R19: Anwesenheit nur in Ausbildungen mit Theorie, während der Ausbildung, beim Zusatzstoff nur das passende
+--      (Pkw oder Zweirad), und nicht während einer eigenen Fahrstunde
+CREATE FUNCTION anwesenheit_pruefen() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_a  record;
+    v_t  record;
+BEGIN
+    SELECT a.schueler_id, a.beginn_am, a.abbruch_am, k.theorie_noetig, k.lehrberechtigung_id INTO v_a
+    FROM fahrschule.ausbildung a JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+    WHERE a.ausbildung_id = NEW.ausbildung_id;
+    SELECT t.beginn, t.dauer_min, th.lehrberechtigung_id INTO v_t
+    FROM fahrschule.theoriestunde t JOIN fahrschule.thema th ON th.thema_id = t.thema_id
+    WHERE t.theoriestunde_id = NEW.theoriestunde_id;
+
+    IF NOT v_a.theorie_noetig THEN
+        RAISE EXCEPTION 'R19: Ausbildung % hat keinen Theorieunterricht', NEW.ausbildung_id;
+    END IF;
+    IF v_t.beginn::date < v_a.beginn_am OR v_t.beginn::date > v_a.abbruch_am THEN
+        RAISE EXCEPTION 'R19: Theoriestunde liegt außerhalb der Ausbildung %', NEW.ausbildung_id;
+    END IF;
+    IF v_t.lehrberechtigung_id IS NOT NULL AND v_t.lehrberechtigung_id <> v_a.lehrberechtigung_id THEN
+        RAISE EXCEPTION 'R19: Zusatzstoff passt nicht zur Klasse der Ausbildung %', NEW.ausbildung_id;
+    END IF;
+    IF EXISTS (SELECT 1 FROM fahrschule.fahrstunde f
+               JOIN fahrschule.ausbildung a ON a.ausbildung_id = f.ausbildung_id
+               WHERE a.schueler_id = v_a.schueler_id AND f.status <> 'abgesagt'
+                 AND tsrange(f.beginn, f.beginn + f.dauer_min * interval '1 minute')
+                  && tsrange(v_t.beginn, v_t.beginn + v_t.dauer_min * interval '1 minute')) THEN
+        RAISE EXCEPTION 'R19: Schüler hat zur selben Zeit eine Fahrstunde';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER anwesenheit_pruefen
+    BEFORE INSERT OR UPDATE ON anwesenheit
+    FOR EACH ROW EXECUTE FUNCTION anwesenheit_pruefen();
+
+-- Wie viele verschiedene Themen hat eine Ausbildung bis zu einem Tag besucht? (Grundstoff bzw. passender Zusatzstoff)
+CREATE FUNCTION themen_besucht(p_ausbildung integer, p_tag date, p_stoff varchar) RETURNS bigint
+LANGUAGE sql STABLE AS $$
+    SELECT count(DISTINCT t.thema_id)
+    FROM fahrschule.anwesenheit an
+    JOIN fahrschule.theoriestunde t ON t.theoriestunde_id = an.theoriestunde_id
+    JOIN fahrschule.thema th        ON th.thema_id = t.thema_id
+    WHERE an.ausbildung_id = p_ausbildung AND th.stoff = p_stoff AND t.beginn::date < p_tag
+$$;
 
 -- R2 + R3 (Teil 2) + R9 Wiederholungsfrist; bei Praxis R4, R5, R11 (über einsatz_pruefen)
 -- R10: ein Schüler hat keine zwei Prüfungen zur selben Zeit (natürlicher Schlüssel SchuelerNr, Datum, Uhrzeit)
@@ -498,6 +615,17 @@ BEGIN
                  AND p.bestanden AND p.pruefung_id <> NEW.pruefung_id
                  AND (p.datum, p.uhrzeit) < (NEW.datum, NEW.uhrzeit)) THEN
         RAISE EXCEPTION 'R3: % ist für Ausbildung % bereits bestanden', NEW.art, NEW.ausbildung_id;
+    END IF;
+
+    -- R17: zur Theorieprüfung nur, wer den Pflichtunterricht besucht hat (verschiedene Themen Grund- und Zusatzstoff)
+    IF NEW.art = 'Theorie' AND EXISTS (
+           SELECT 1
+           FROM fahrschule.ausbildung a
+           JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+           WHERE a.ausbildung_id = NEW.ausbildung_id
+             AND (fahrschule.themen_besucht(NEW.ausbildung_id, NEW.datum, 'Grundstoff')  < k.theorie_grundstoff
+               OR fahrschule.themen_besucht(NEW.ausbildung_id, NEW.datum, 'Zusatzstoff') < k.theorie_zusatzstoff)) THEN
+        RAISE EXCEPTION 'R17: Pflicht-Theorieunterricht noch nicht vollständig (Ausbildung %)', NEW.ausbildung_id;
     END IF;
 
     -- R2: Theorie gibt es nur, wo sie verlangt ist; Praxis nur nach bestandener Theorie (falls verlangt)
@@ -573,6 +701,7 @@ RETURNS TABLE (
     theorie_bestanden     boolean,
     praxis_bestanden      boolean,
     praxis_versuche       bigint,
+    theoriestunden        bigint,
     nachweise_ok          boolean,
     phase                 text
 )
@@ -615,6 +744,9 @@ LANGUAGE sql STABLE AS $$
            COALESCE(pr.theorie_bestanden, false),
            COALESCE(pr.praxis_bestanden, false),
            COALESCE(pr.praxis_versuche, 0),
+           (SELECT count(*) FROM fahrschule.anwesenheit an
+            JOIN fahrschule.theoriestunde t ON t.theoriestunde_id = an.theoriestunde_id
+            WHERE an.ausbildung_id = a.ausbildung_id AND t.beginn < p_stichtag),
            k.voraussetzung_id IS NOT NULL OR fahrschule.nachweise_gueltig(a.schueler_id, p_stichtag::date),
            CASE
                WHEN COALESCE(pr.praxis_bestanden, false)               THEN 'abgeschlossen'
@@ -722,6 +854,32 @@ INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter, lehrberechtig
     ('A2-Aufstieg', 'Motorrad bis 35 kW, Aufstieg nach 2 Jahren A1',  18, 1, false, false, 3, 2,    24, false),  -- 9
     ('A-Aufstieg',  'Motorrad unbeschränkt, Aufstieg nach 2 Jahren A2', 20, 1, false, false, 4, 3,  24, false),  -- 10
     ('A80',  'Motorrad, Klasse A mit Schlüsselzahl 80 (ab 21)',      21, 1, false, false, 4, NULL, 0,  true);   -- 11
+
+-- Pflicht-Theorieunterricht in Doppelstunden: 12 Grundstoff für alle Klassen mit Theorie,
+-- Zusatzstoff Pkw 2, Motorrad 4, Roller (AM) 2. BE und Aufstieg ohne Theorieunterricht.
+UPDATE ausbildungsklasse SET theorie_grundstoff = 12,
+                             theorie_zusatzstoff = CASE WHEN kuerzel = 'AM' OR lehrberechtigung_id = 2 THEN 2 ELSE 4 END
+WHERE theorie_noetig;
+
+INSERT INTO thema (nummer, bezeichnung, stoff, lehrberechtigung_id) VALUES
+    ( 1, 'Persönliche Voraussetzungen, Risikofaktor Mensch',     'Grundstoff', NULL),   -- thema_id 1
+    ( 2, 'Rechtliche Rahmenbedingungen',                         'Grundstoff', NULL),
+    ( 3, 'Straße, Straßenverkehr und Verkehrsteilnehmer',        'Grundstoff', NULL),
+    ( 4, 'Vorfahrt und Verkehrsregelungen',                      'Grundstoff', NULL),
+    ( 5, 'Verkehrszeichen und Verkehrseinrichtungen',            'Grundstoff', NULL),
+    ( 6, 'Andere Verkehrsteilnehmer',                            'Grundstoff', NULL),
+    ( 7, 'Geschwindigkeit und Abstand',                          'Grundstoff', NULL),
+    ( 8, 'Verkehrsbeobachtung und Fahrmanöver',                  'Grundstoff', NULL),
+    ( 9, 'Ruhender Verkehr',                                     'Grundstoff', NULL),
+    (10, 'Verhalten in besonderen Situationen',                  'Grundstoff', NULL),
+    (11, 'Umweltschonende Fahrweise',                            'Grundstoff', NULL),
+    (12, 'Folgen von Verstößen',                                 'Grundstoff', NULL),   -- 12
+    (13, 'Pkw: Technik und Fahrphysik',                          'Zusatzstoff', 2),     -- 13
+    (14, 'Pkw: Personen und Ladung',                             'Zusatzstoff', 2),     -- 14
+    (15, 'Zweirad: Technik und Fahrphysik',                      'Zusatzstoff', 1),     -- 15
+    (16, 'Zweirad: Schutzkleidung und Sicherheit',               'Zusatzstoff', 1),
+    (17, 'Zweirad: Kurvenfahren und Fahren in der Gruppe',       'Zusatzstoff', 1),
+    (18, 'Zweirad: besondere Gefahren',                          'Zusatzstoff', 1);     -- 18
 
 -- Sehtest: Die Bescheinigung darf höchstens 2 Jahre alt sein. Erste-Hilfe-Kurs: unbegrenzt gültig.
 INSERT INTO nachweisart (bezeichnung, gueltig_monate) VALUES
