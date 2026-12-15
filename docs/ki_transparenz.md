@@ -1,3 +1,4 @@
+| 12 | Korrektur unseres Satzes „Wer sich anmeldet, beginnt eine Ausbildung …“ mit „man kann auch mit AM etc. anfangen, und A hat auch noch andere Voraussetzungen“, dazu „baue auch noch den A80-Führerschein ein“, „mehr Automatik als Schaltgetriebe“ und „bei Motorrad und Roller auch das Getriebe“ | Neue Tabellen FAHRERLAUBNISKLASSE und VORBESITZ, Ausbildungsklassen A2-Aufstieg, A-Aufstieg und A80, Regel R16, BE und Aufstieg nur mit Praxisprüfung (offener Punkt zu BE damit erledigt), Fuhrpark 6 Automatik zu 4 Schaltwagen. Die Regeln für A80 stammen aus einer Websuche auf Ratgeberseiten und stehen als offener Punkt zur Prüfung in 01 · Abschnitt 8. Nur lokal getestet. |
 # Transparenz im Umgang mit KI
 
 Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-Kurs.
@@ -19,12 +20,9 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | PGlite (PostgreSQL im Arbeitsspeicher, keine KI) | lokaler Test des SQL-Skripts, bevor es nach Supabase ging | 14.12.2026 |
 | Pyodide (Python im Arbeitsspeicher, keine KI) | lokaler Testlauf des Musterdaten-Skripts  | 14.12.2026 |
 | Claude Code | BI-Aufbereitung der Musterdaten (`bi/bi_daten_vorbereiten.py`: drei flache Tabellen mit abgeleiteten Kennzahlen) und Bau des Dashboards in Data Studio über den Browser (vier Seiten, Diagramme, Titel, Design, Klassenfilter) | 14.12.2026 |
-| Claude Code | Definitionen der Kennzahlen; Erklärung des Sternschemas in einem eigenen Chat | 14.12.2026 |
-| Google Data Studio (ehemals Looker Studio) und Google Sheets (keine KI) | Dashboard; die BI-Tabellen liegen in Google Sheets, weil der CSV-Upload in Data Studio nicht funktionierte | 14.12.2026 |
-| Claude Code | Power-BI-Fassung im Browser (Power BI Service): Rohabfragen auf eingebettete CSV-Daten umgestellt, Sternschema in Power Query (Dimensionen Datum, Uhrzeit, Klasse, Stundenart, Fahrlehrer, Fahrzeug, Fahrschüler; Fakten Fahrstunde, Prüfung, Ausbildung), 17 DAX-Kennzahlen und Beziehungen per TMDL, eigenes Berichtsdesign (`bi/powerbi_design_fahrschule.json`), Bericht mit vier Seiten | 14.–15.12.2026 |
 | Claude Code | Überarbeitung des Modells nach unseren Notizen (Geschlecht entfernt, Preise und Gebühren, Klassen AM/A1/B197/B78, Lehrberechtigung A/B, Kontoinformationen, Anhänger als eigenes Fahrzeug): SQL-Schema mit neuen Tabellen und Regeln R11/R12, Tests in PGlite, Anpassung von Musterdaten-Skript, BI-Skript, Miniwelt, Normalisierung und ER-Diagramm | 15.12.2026 |
 | Claude Code | Sehtest und Erste-Hilfe-Kurs als Nachweise mit Gültigkeit (Regel R13), Mindestalter (R14) und begleitetes Fahren ab 17 mit Begleitpersonen (R15): Schema, Tests, Musterdaten, Texte, ER-Diagramm | 15.12.2026 |
-| Claude Code (eigene Sitzung) | Vorschlag für den Ablauf der Präsentation mit Demo und erwartbaren Prüferfragen (`docs/praesentation_plan.md`, nur lokal, nicht im Repo) | 15.12.2026 |
+| Claude Code | Voraussetzungen der Klassen: Fahrerlaubnisklasse und mitgebrachte Fahrerlaubnisse (VORBESITZ), Aufstieg A1→A2 und A2→A, A80, BE und Aufstieg ohne Theorieprüfung (Regeln R2, R16); mehr Automatik-Pkw und Automatik-Schüler; Getriebe auch bei Motorrädern und Rollern | 15.12.2026 |
 | Microsoft Power BI Service (keine KI) | Semantikmodell „BINT" und Bericht „Fahrschule – Dashboard (Power BI)" | 14.–15.12.2026 |
 | ✍️ Herkunft von `docs/er_diagramm.svg` eintragen (selbst gezeichnet)  | | |
  | | |

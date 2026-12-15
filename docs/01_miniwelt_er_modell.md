@@ -8,8 +8,7 @@ Stand: 15.12.2026. Ein paar Punkte müssen wir im Team noch klären, sie stehen 
 
 Unser Modell besteht aus achtzehn Tabellen: fünfzehn Entitäten und drei Tabellen, die nur dazu da sind, n:m-Beziehungen aufzulösen. Die wichtigste Entscheidung betrifft den Ausbildungsstand. Wir speichern ihn nicht, wir berechnen ihn aus den Fahrstunden und Prüfungen, und zwar für jeden beliebigen Stichtag. Jeder Prüfungsversuch steht in einer eigenen Zeile, die Versuchsnummer ergibt sich aus der Reihenfolge.
 
-Vierzehn Geschäftsregeln (R1 bis R7 und R9 bis R15) prüft die Datenbank selbst, und alle vierzehn haben wir getestet. Eine weitere Regel (R8) prüfen wir mit einer Abfrage, sobald die Musterdaten geladen sind.
-
+Vierzehn Geschäftsregeln (R1 bis R7 und R9 bis R15) prüft die Datenbank selbst, und alle vierzehn haben wir getestet. 
 ## 1 Miniwelt
 
 Unsere Fahrschule hat einen Standort, und wir betrachten einen Zeitraum von zwei Jahren. Ausgebildet wird vor allem für Klasse B, daneben für B197 und B78 (Automatik), BE (Anhänger) sowie für die Zweiradklassen AM, A1, A2 und A.
