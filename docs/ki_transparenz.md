@@ -45,6 +45,7 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | 13 | „Baue auch noch die Theorieprüfung und Anwesenheit ein“, dazu beim Satz zum Erste-Hilfe-Kurs „Bau hier auch noch AM ein“ | Theorieunterricht als Doppelstunden zu festen Themen (12 Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2), Anwesenheit je Ausbildung, Theorieprüfung erst nach allen Pflichtthemen (R17), ein Schulungsraum und berechtigte Lehrer (R18), Anwesenheit passend zur Ausbildung (R19). Themen und Stundenzahlen hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt, aber nicht im Wortlaut geprüft: steht als offener Punkt in 01 · Abschnitt 8. Lokal getestet, am 15.12.2026 in Supabase eingespielt. |
 | 14 | „Baue auch noch den Ausbildungsstand ein, damit man wirklich verfolgen kann, wie weit ein Fahrschüler ist und wie viele und welche Stunden er noch braucht“ | Checkliste je Ausbildung mit Soll, Ist und offenen Punkten (Nachweise, Themen, Sonderfahrten, Prüfungen) und nächster Schritt. Weiter nur abgeleitet, nichts zusätzlich gespeichert. Lokal mit den Musterdaten geprüft, danach in Supabase angelegt. |
 | 15 | „Kann ich dann zu jedem Schüler auch gleich sehen, wie viele Fahrstunden mit allen Sonderstunden, Theoriestunden abgelegt hat?“ | Übersicht mit einer Zeile je Schüler und Ausbildung, Pflicht jeweils daneben. Summen lokal gegen `ausbildungsstand` geprüft. |
+| 16 | „Mind. AM ist 15 und bei AM gibt es keine Sonderfahrten“ | Mindestalter der Klasse AM auf 15 gesetzt (Schema und Musterdaten). Sonderfahrten waren bei AM schon keine Pflicht, die Datenbank lehnt sie jetzt auch ab (R5). Im Musterdaten-Lauf ändern sich nur die Geburtsdaten der 14 AM-Schüler. Lokal getestet. |
 
 
 
@@ -66,9 +67,10 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | 12 | Auf der Seite „Prüfungen" zeigte ein Diagramm „Bestehensquote nach Altersgruppe" für jede Altersgruppe denselben Wert. Im Modell gibt es keine Beziehung von Prüfung zu Fahrschüler, der Filter wirkte also gar nicht. | Claude beim Ansehen des fertigen Diagramms | Diagramm auf „Bestehensquote nach Fahrlehrer" umgestellt (Beziehung über den Stammfahrlehrer vorhanden, Werte unterscheiden sich) |
 | 13 | Im ersten Entwurf des überarbeiteten Schemas stand im Kommentar, ein Automatik-Pkw diene auch für Klasse B. Wer die Prüfung im Automatik ablegt, bekommt aber B78, deshalb ist ein Automatik-Pkw nur für B78 und B197 zugelassen. | Claude beim Anpassen des Musterdaten-Skripts | Kommentar korrigiert; in den Musterdaten fährt Klasse B nur Schaltwagen |
 | 14 | Im Prüfungs-Trigger für R14 stand ein CASE-Ausdruck ohne Klammern direkt in der IF-Bedingung. PL/pgSQL konnte die Funktion deshalb nicht anlegen, das ganze Schema-Skript brach ab. | Claude beim lokalen Test | Ausdruck geklammert, Schema neu getestet |
+| 15 | Claude hatte für die Klasse AM ein Mindestalter von 16 Jahren eingetragen, richtig sind 15. Außerdem konnte man in AM eine Sonderfahrt eintragen, obwohl es dort keine gibt. | **Wir** beim Lesen der Miniwelt | Mindestalter 15 in Schema und Musterdaten, R5 lehnt Sonderfahrten in AM ab |
 | ✍️ | **Weitere Fehler, die wir selbst gefunden haben** (z. B. beim Prüfen der Pflicht-Sonderfahrten, der Kardinalitäten oder der Musterdaten) | | |
 
-Hinweis: Fehler 1–4 und 6–14 hat die KI selbst gefunden, Fehler 5 wir. Für die Abgabe zählen vor allem Fehler, die **wir** entdeckt
+Hinweis: Fehler 1–4 und 6–14 hat die KI selbst gefunden, Fehler 5 und 15 wir. Für die Abgabe zählen vor allem Fehler, die **wir** entdeckt
 haben. Deshalb die Zeile ✍️.
 
 ---

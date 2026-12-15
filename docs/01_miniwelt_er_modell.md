@@ -16,7 +16,7 @@ Unsere Fahrschule hat einen Standort und wir betrachten einen Zeitraum von zwei 
 
 ### Schüler und Ausbildungen
 
-Wer sich anmeldet, beginnt eine Ausbildung in einer bestimmten Klasse. Das muss nicht der Pkw-Führerschein sein: Viele fangen mit 16 mit dem Roller (AM) oder dem Leichtkraftrad (A1) an. Dabei muss es auch nicht bleiben: Wer erst den Pkw-Führerschein (B) macht, hängt vielleicht ein Jahr später BE oder A2 an. In unserem Modell sind das dann zwei Ausbildungen desselben Schülers.
+Wer sich anmeldet, beginnt eine Ausbildung in einer bestimmten Klasse. Das muss nicht der Pkw-Führerschein sein: Viele fangen mit 15 mit dem Roller (AM) oder mit 16 mit dem Leichtkraftrad (A1) an. Dabei muss es auch nicht bleiben: Wer erst den Pkw-Führerschein (B) macht, hängt vielleicht ein Jahr später BE oder A2 an. In unserem Modell sind das dann zwei Ausbildungen desselben Schülers.
 
 Manche Klassen setzen eine Fahrerlaubnis voraus. BE geht nur, wenn man B schon hat. Beim Motorrad gibt es den Stufenführerschein: Wer A1 seit zwei Jahren hat, kann auf A2 aufsteigen und wer A2 seit zwei Jahren hat und mindestens 20 ist, auf A. Bei BE und beim Aufstieg gibt es nur eine praktische Prüfung, keine Theorie. Den unbeschränkten Motorradführerschein A bekommt man außerdem auf zwei weiteren Wegen: als Direkteinstieg ab 24 oder ab 21 mit der Schlüsselzahl 80 (A80). Mit A80 fährt man bis zum 24. Geburtstag nur Maschinen bis 35 kW, danach ohne weitere Prüfung alle. Die vorausgesetzte Fahrerlaubnis kann der Schüler bei uns erworben haben oder von woanders mitbringen.
 
@@ -38,7 +38,7 @@ B197 und B78 sind eigentlich Schlüsselzahlen im Führerschein, wir führen sie 
 
 Eine Fahrstunde hat einen festen Termin. Beteiligt sind immer genau eine Ausbildung, ein Fahrlehrer und ein Fahrzeug. Eine Stunde dauert entweder 45 Minuten (Einzelstunde) oder 90 Minuten (Doppelstunde).
 
-Die meisten Stunden sind normale Übungsfahrten. Dazu kommen die Sonderfahrten über Land, auf der Autobahn und bei Dämmerung oder Nacht. Wie viele Sonderfahrten mindestens nötig sind, hängt von der Klasse ab. Bei Klasse B sind es zum Beispiel 5 Überland-, 4 Autobahn- und 3 Nachtfahrten zu je 45 Minuten. Bei B197 kommen 10 Pflichtstunden im Schaltwagen dazu, bei AM gibt es keine Sonderfahrten.
+Die meisten Stunden sind normale Übungsfahrten. Dazu kommen die Sonderfahrten über Land, auf der Autobahn und bei Dämmerung oder Nacht. Wie viele Sonderfahrten mindestens nötig sind, hängt von der Klasse ab. Bei Klasse B sind es zum Beispiel 5 Überland-, 4 Autobahn- und 3 Nachtfahrten zu je 45 Minuten. Bei B197 kommen 10 Pflichtstunden im Schaltwagen dazu, bei AM gibt es gar keine Sonderfahrten. Ein Roller fährt höchstens 45 km/h und darf nicht auf die Autobahn.
 
 Nicht jede geplante Stunde findet auch statt. Wir halten deshalb fest, wenn eine Stunde abgesagt wird oder der Schüler nicht erscheint.
 
@@ -283,7 +283,7 @@ Manche Regeln lassen sich im ER-Diagramm nicht ausdrücken. Achtzehn davon prüf
 | R2 | Eine Theorieprüfung gibt es nur in Klassen, die sie verlangen (nicht bei BE und beim Aufstieg); die Praxisprüfung erst nach bestandener Theorie, falls es eine gibt. | Trigger `pruefung_pruefen` |
 | R3 | Nach einem bestandenen Versuch keine weitere Prüfung derselben Art | partieller Unique-Index `pruefung_einmal_bestanden` und Trigger `pruefung_pruefen` |
 | R4 | Der Fahrlehrer hat die Lehrberechtigung, die die Klasse der Ausbildung verlangt (Fahrstunde und Praxisprüfung). | Funktion `einsatz_pruefen`, aufgerufen von den Triggern `fahrstunde_pruefen` und `pruefung_pruefen` |
-| R5 | Das Fahrzeug ist für die Klasse zugelassen (FAHRZEUG_KLASSE) und kein Anhänger. Schaltwagen-Stunden finden im Schaltwagen statt. | Funktion `einsatz_pruefen` |
+| R5 | Das Fahrzeug ist für die Klasse zugelassen (FAHRZEUG_KLASSE) und kein Anhänger. Schaltwagen-Stunden finden im Schaltwagen statt. In Klasse AM gibt es keine Sonderfahrten. | Funktion `einsatz_pruefen` |
 | R6 | Ein Fahrlehrer, Fahrzeug oder Anhänger hat keine zwei Fahrstunden zur selben Zeit (abgesagte zählen nicht). | Exclusion-Constraint mit `tsrange` (Erweiterung `btree_gist`) |
 | R7 | dauer_min ist 45 oder 90, status stammt aus einer festen Liste. | CHECK auf FAHRSTUNDE |
 | R9 | Wiederholungsfrist: frühestens 14 Tage nach einem nicht bestandenen Versuch | Trigger `pruefung_pruefen` |

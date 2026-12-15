@@ -195,7 +195,7 @@ UNSAUBER = {
 # %%
 KLASSE_ID = {"B": 1, "BE": 2, "A2": 3, "A": 4, "AM": 5, "A1": 6, "B197": 7, "B78": 8,
              "A2-Aufstieg": 9, "A-Aufstieg": 10, "A80": 11}
-MINDESTALTER = {"B": 18, "BE": 18, "A2": 18, "A": 24, "AM": 16, "A1": 16, "B197": 18, "B78": 18,
+MINDESTALTER = {"B": 18, "BE": 18, "A2": 18, "A": 24, "AM": 15, "A1": 16, "B197": 18, "B78": 18,
                 "A2-Aufstieg": 18, "A-Aufstieg": 20, "A80": 21}
 FAHRERLAUBNISKLASSE_ID = {"AM": 1, "A1": 2, "A2": 3, "A": 4, "B": 5, "BE": 6}
 FAHRERLAUBNIS = {"B": "B", "B197": "B", "B78": "B", "BE": "BE", "AM": "AM", "A1": "A1", "A2": "A2",   # was im Führerschein steht
@@ -970,12 +970,14 @@ berechtigt = set(zip(tab["fahrlehrer_berechtigung"]["fahrlehrer_id"], tab["fahrl
 mit_anhaenger_ids = {KLASSE_ID[k] for k in MIT_ANHAENGER}
 
 def einsatz_verstoesse(df: pd.DataFrame) -> tuple[int, int, int]:
-    """Zählt Verstöße gegen R4, R5 und R11 in Fahrstunden oder Praxisprüfungen."""
+    """Zählt Verstöße gegen R4, R5 und R11 in Fahrstunden oder Praxisprüfungen (R5 bei Fahrstunden mit Stundenart)."""
     r4 = sum((l, lb_der_klasse[k]) not in berechtigt for l, k in zip(df["fahrlehrer_id"], df["klasse_id"]))
     r5 = sum((fz, k) not in zugelassen or fz_art[fz] == "Anhänger" for fz, k in zip(df["fahrzeug_id"], df["klasse_id"]))
     if "stundenart_id" in df:
         r5 += int(((df["stundenart_id"] == STUNDENART_ID["Schaltwagen"])
                    & (df["fahrzeug_id"].map(fz_getriebe) != "Schaltgetriebe")).sum())
+        r5 += int(((df["klasse_id"] == KLASSE_ID["AM"])                     # AM: keine Sonderfahrten
+                   & (df["stundenart_id"] != STUNDENART_ID["Übungsfahrt"])).sum())
     r11 = sum((pd.isna(anh) or fz_art[anh] != "Anhänger" or (anh, k) not in zugelassen) if k in mit_anhaenger_ids
               else pd.notna(anh) for anh, k in zip(df["anhaenger_id"], df["klasse_id"]))
     return int(r4), int(r5), int(r11)

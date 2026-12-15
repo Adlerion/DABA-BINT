@@ -391,7 +391,7 @@ CREATE TRIGGER begleitperson_pruefen
     BEFORE INSERT OR UPDATE ON begleitperson
     FOR EACH ROW EXECUTE FUNCTION begleitperson_pruefen();
 
--- R4, R5, R11 für Fahrstunden und Praxisprüfungen: Fahrlehrer berechtigt, Fahrzeug und Anhänger passen zur Klasse
+-- R4, R5, R11 für Fahrstunden und Praxisprüfungen: Fahrlehrer berechtigt, Fahrzeug, Anhänger und Stundenart passen zur Klasse
 CREATE FUNCTION einsatz_pruefen(p_klasse integer, p_fahrlehrer integer, p_fahrzeug integer,
                                 p_anhaenger integer, p_stundenart integer DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -407,7 +407,8 @@ BEGIN
         RAISE EXCEPTION 'R4: Fahrlehrer % hat keine Lehrberechtigung für Klasse %', p_fahrlehrer, p_klasse;
     END IF;
 
-    -- R5: Fahrzeug ist für die Klasse zugelassen und kein Anhänger; Schaltwagen-Stunden (B197) im Schaltwagen
+    -- R5: Fahrzeug ist für die Klasse zugelassen und kein Anhänger; Schaltwagen-Stunden (B197) im Schaltwagen;
+    -- bei AM keine Sonderfahrten (der Roller fährt höchstens 45 km/h)
     SELECT fahrzeugart, getriebe INTO v_art, v_getriebe FROM fahrschule.fahrzeug WHERE fahrzeug_id = p_fahrzeug;
     IF v_art = 'Anhänger' OR NOT EXISTS (SELECT 1 FROM fahrschule.fahrzeug_klasse
                                          WHERE fahrzeug_id = p_fahrzeug AND klasse_id = p_klasse) THEN
@@ -417,6 +418,11 @@ BEGIN
        AND (SELECT bezeichnung FROM fahrschule.stundenart WHERE stundenart_id = p_stundenart) = 'Schaltwagen'
        AND v_getriebe IS DISTINCT FROM 'Schaltgetriebe' THEN
         RAISE EXCEPTION 'R5: Schaltwagen-Stunde mit Fahrzeug % ohne Schaltgetriebe', p_fahrzeug;
+    END IF;
+    IF p_stundenart IS NOT NULL
+       AND (SELECT ist_sonderfahrt FROM fahrschule.stundenart WHERE stundenart_id = p_stundenart)
+       AND (SELECT kuerzel FROM fahrschule.ausbildungsklasse WHERE klasse_id = p_klasse) = 'AM' THEN
+        RAISE EXCEPTION 'R5: In Klasse AM gibt es keine Sonderfahrten';
     END IF;
 
     -- R11: Klassen mit Anhänger brauchen genau einen Anhänger, der für die Klasse zugelassen ist, alle anderen keinen
@@ -1072,7 +1078,7 @@ INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter, lehrberechtig
     ('BE',   'Pkw mit Anhänger (Erweiterung von B)',                 18, 2, true,  false, 6, 5,    0,  false),  -- 2
     ('A2',   'Motorrad bis 35 kW (Direkteinstieg)',                  18, 1, false, false, 3, NULL, 0,  true),   -- 3
     ('A',    'Motorrad unbeschränkt (Direkteinstieg)',               24, 1, false, false, 4, NULL, 0,  true),   -- 4
-    ('AM',   'Kleinkraftrad bis 45 km/h',                            16, 1, false, false, 1, NULL, 0,  true),   -- 5
+    ('AM',   'Kleinkraftrad bis 45 km/h',                            15, 1, false, false, 1, NULL, 0,  true),   -- 5
     ('A1',   'Leichtkraftrad bis 125 cm³',                           16, 1, false, false, 2, NULL, 0,  true),   -- 6
     ('B197', 'Pkw, Ausbildung auf Automatik mit Schaltberechtigung', 18, 2, false, true,  5, NULL, 0,  true),   -- 7 (Schlüsselzahl 197)
     ('B78',  'Pkw, beschränkt auf Automatik',                        18, 2, false, true,  5, NULL, 0,  true),   -- 8 (Schlüsselzahl 78)
