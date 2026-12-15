@@ -103,7 +103,8 @@ DABA-BINT/
 ├── musterdaten/
 │   ├── README.md              ← Schritt 6: was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
 │   ├── musterdaten_fahrschule.py
-│   └── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
+│   ├── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
+│   └── sql/                   ← dieselben Daten als SQL für den Supabase-Editor (daten_1 bis daten_3) und das Skript, das sie erzeugt
 └── bi/                        ← Schritt 7: Aufbereitung für die Dashboards
 ```
 

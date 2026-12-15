@@ -84,6 +84,25 @@ Prüft deshalb jede Annahme. Was ihr anders seht, ändert ihr und begründet es 
 - ⚠️ Daten, die ihr von Hand in diese Tabellen eintragt, sind nach dem nächsten Lauf weg.
 - Wer nur Daten erzeugen will, ohne zu laden, setzt `LADEN = False`.
 
+## Ohne Python laden: SQL-Dateien im Ordner `sql/`
+
+Für den SQL-Editor von Supabase liegen die Musterdaten des aktuellen Laufs (Seed 2026) auch als fertige SQL-Dateien vor. So haben wir die Datenbank am 15.12.2026 neu aufgesetzt:
+
+1. [`sql/01_schema.sql`](../sql/01_schema.sql) ausführen. ⚠️ Das löscht das Schema `fahrschule` samt Daten und legt es neu an.
+2. [`sql/daten_1.sql`](sql/daten_1.sql) ausführen: Orte, Schüler, Nachweise, mitgebrachte Fahrerlaubnisse, Fahrlehrer, Fahrzeuge, Theoriestunden, Ausbildungen, Begleitpersonen und Anwesenheit.
+3. [`sql/daten_2.sql`](sql/daten_2.sql) ausführen: alle Fahrstunden.
+4. [`sql/daten_3.sql`](sql/daten_3.sql) ausführen: Prüfungen und Zahlungen.
+
+Jede Datei läuft in einer eigenen Transaktion, die Reihenfolge ist wichtig (Fremdschlüssel). Supabase fragt beim Schema nach Row Level Security, dort „Run without RLS“ wählen. Den gespeicherten Ausbildungsstand füllen die Trigger beim Laden selbst.
+
+Erzeugt werden die Dateien aus den CSV-Dateien des Skripts mit [`sql/csv_zu_sql.mjs`](sql/csv_zu_sql.mjs) (Node.js):
+
+```
+node musterdaten/sql/csv_zu_sql.mjs musterdaten_csv musterdaten/sql
+```
+
+Wer die Annahmen ändert und das Skript neu laufen lässt, muss die SQL-Dateien danach neu erzeugen. Sonst passen sie nicht mehr zu den CSV-Dateien.
+
 ## Begriffe in den Daten
 
 Alle Werte sind deutsch: Status `durchgeführt` / `abgesagt` / `nicht erschienen`, Prüfungsart `Theorie` /
