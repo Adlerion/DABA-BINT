@@ -13,8 +13,8 @@ STICHTAG = pd.Timestamp("2026-06-30")
 lies = lambda n: pd.read_csv(EIN / f"{n}.csv")
 ort, schueler, lehrer, fz, ausb, fs, pr = (lies(n) for n in
     ["ort", "fahrschueler", "fahrlehrer", "fahrzeug", "ausbildung", "fahrstunde", "pruefung"])
-klasse = pd.DataFrame({"klasse_id": [1, 2, 3, 4, 5, 6, 7, 8],
-                       "klasse": ["B", "BE", "A2", "A", "AM", "A1", "B197", "B78"]})
+klasse = pd.DataFrame({"klasse_id": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+                       "klasse": ["B", "BE", "A2", "A", "AM", "A1", "B197", "B78", "A2-Aufstieg", "A-Aufstieg", "A80"]})
 stundenart = pd.DataFrame({"stundenart_id": [1, 2, 3, 4, 5],
                            "stundenart": ["Übungsfahrt", "Überland", "Autobahn", "Dämmerung/Nacht", "Schaltwagen"],
                            "sonderfahrt": ["nein", "ja", "ja", "ja", "nein"]})
