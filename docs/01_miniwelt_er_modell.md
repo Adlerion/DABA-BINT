@@ -46,7 +46,7 @@ Nicht jede geplante Stunde findet auch statt. Wir halten deshalb fest, wenn eine
 
 Zu fast jeder Ausbildung gehören eine theoretische und eine praktische Prüfung, nur bei BE und beim Aufstieg ist es allein die praktische. Wer eine Prüfung nicht besteht, kann sie wiederholen. Zur praktischen Prüfung wird nur zugelassen, wer die Theorie schon bestanden hat (sofern es eine gibt) und, bei BE und beim Aufstieg, die vorausgesetzte Fahrerlaubnis lange genug besitzt. In der Praxisprüfung sitzt ein Fahrlehrer der Fahrschule mit im Auto, und gefahren wird mit einem Fahrzeug der Fahrschule.
 
-Antreten darf außerdem nur, wer einen Sehtest und einen Erste-Hilfe-Kurs nachweist. Der Erste-Hilfe-Kurs gilt unbegrenzt, die Sehtestbescheinigung darf höchstens zwei Jahre alt sein. Zieht sich die Ausbildung länger hin, braucht der Schüler also einen neuen Sehtest. Beide Nachweise gehören zum Schüler und nicht zur Ausbildung: Wer nach B noch A2 macht, legt den alten Erste-Hilfe-Kurs wieder vor. Bei BE und beim Aufstieg hat der Schüler schon einen Führerschein, dort prüfen wir die Nachweise nicht.
+Antreten darf außerdem nur, wer einen Sehtest und einen Erste-Hilfe-Kurs nachweist. Der Erste-Hilfe-Kurs gilt unbegrenzt, die Sehtestbescheinigung darf höchstens zwei Jahre alt sein. Zieht sich die Ausbildung länger hin, braucht der Schüler also einen neuen Sehtest. Beide Nachweise gehören zum Schüler und nicht zur Ausbildung: Wer nach B noch A2 macht oder mit 15 den Roller-Führerschein AM hatte und mit 17 B beginnt, legt den alten Erste-Hilfe-Kurs wieder vor. Der Sehtest von damals ist dann aber meist älter als zwei Jahre und muss neu gemacht werden. Bei BE und beim Aufstieg hat der Schüler schon einen Führerschein, dort prüfen wir die Nachweise nicht.
 
 ### Theorieunterricht
 
@@ -303,5 +303,6 @@ Die Kennzahlen aus dem BINT-Thema lassen sich alle aus dem Modell berechnen:
 2. Wie gehen wir mit dem Richtwert von 400 Prüfungen um? Bei rund 250 Schülern mit Theorie, Praxis und Wiederholungen kommen wir eher auf 400 bis 550 Versuche. Abweichen dürfen wir, wir müssen es nur begründen.
 3. Die Klasse AM ordnen wir der Lehrberechtigung A (Zweiräder) zu. Das sollten wir noch einmal nachprüfen.
 4. Die Regeln für A80 (ab 21, bis 24 nur Maschinen bis 35 kW, danach ohne Prüfung alle) stammen aus Ratgeberseiten. Vor der Abgabe sollten wir sie mit der Fahrerlaubnis-Verordnung (Anlage 9, Schlüsselzahlen) abgleichen. Die Beschränkung bis 24 bilden wir nicht ab, weil sie nur das Fahren nach der Prüfung betrifft.
+5. Themen und Umfang des Theorieunterrichts (12 Doppelstunden Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2) hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt. Die Themennamen sind gekürzt und die Zahlen nicht im Wortlaut geprüft; vor der Abgabe mit der Verordnung abgleichen.
 
 Schon entschieden sind die Klassen: B, B197, B78, BE, A2, A, A1 und AM. In den Musterdaten macht B trotzdem den Großteil aus, etwa 60 % der Ausbildungen. Ebenfalls entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `02_normalisierung.md`.

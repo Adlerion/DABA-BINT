@@ -10,10 +10,10 @@ Für die Normalisierung stellen wir uns vor, wie eine kleine Fahrschule ohne Dat
 | Schritt | Was wir tun | Ergebnis |
 |---|---|---|
 | UNF | Die Karte als eine einzige Zeile mit Wiederholungsgruppen | 1 Relation |
-| 1NF | Fahrstunden, Prüfungen, Zahlungen, Nachweise, mitgebrachte Fahrerlaubnisse und Begleitpersonen in eigene Relationen auslagern | 7 Relationen |
-| 2NF | Schüler- und Klassendaten abspalten, Nachweise und mitgebrachte Fahrerlaubnisse vom Schlüssel der Ausbildung lösen, weil sie nur von einem Teil des Schlüssels abhängen | 9 Relationen |
-| 3NF | Fahrlehrer, Fahrzeug und Stundenart abspalten, weil sie transitiv abhängen | 12 Relationen |
-| Schema | Tabellen ORT, LEHRBERECHTIGUNG und FAHRERLAUBNISKLASSE, fünf Regeltabellen, ergänzte Attribute, künstliche Schlüssel | 20 Tabellen |
+| 1NF | Fahrstunden, Prüfungen, Zahlungen, Nachweise, mitgebrachte Fahrerlaubnisse, Begleitpersonen und besuchte Theoriestunden in eigene Relationen auslagern | 8 Relationen |
+| 2NF | Schüler- und Klassendaten abspalten, Nachweise und mitgebrachte Fahrerlaubnisse vom Schlüssel der Ausbildung lösen, weil sie nur von einem Teil des Schlüssels abhängen, Theoriestunde von der Anwesenheit trennen | 11 Relationen |
+| 3NF | Fahrlehrer, Fahrzeug, Stundenart und Thema abspalten, weil sie transitiv abhängen | 15 Relationen |
+| Schema | Tabellen ORT, LEHRBERECHTIGUNG und FAHRERLAUBNISKLASSE, fünf Regeltabellen, ergänzte Attribute, künstliche Schlüssel | 23 Tabellen |
 
 ## 0 Unnormalisierte Form (UNF)
 
@@ -27,6 +27,7 @@ AUSBILDUNGSKARTE (
   Klasse, Klassenbezeichnung, Mindestalter, Lehrberechtigung, Fahrerlaubnisklasse, Beginn, Abbruch, BegleitetesFahren,
   StammlehrerNr, StammlehrerName,
   { BegleitVorname, BegleitNachname, BegleitGeburtsdatum, BegleitFuehrerscheinSeit },
+  { Theoriedatum, Theoriezeit, Thema, Themenbezeichnung, Stoff, ThemaLehrberechtigung, TheorieLehrerNr, TheorieLehrerName },
   { Datum, Uhrzeit, Dauer, Stundenart, IstSonderfahrt, Status, Preis,
     LehrerNr, LehrerName, Kennzeichen, Fahrzeugart, Marke, Modell, Getriebe,
     AnhaengerKennzeichen, AnhaengerMarke, AnhaengerModell },
@@ -38,6 +39,8 @@ AUSBILDUNGSKARTE (
 
 Die Nachweise und die Fahrerlaubnisse, die der Schüler von woanders mitbringt (etwa B bei einer BE-Ausbildung), gehören zum Schüler. Sie stehen deshalb auf jeder Karte dieses Schülers, bei einer zweiten Ausbildung also noch einmal. Die Klasse auf der Karte ist der Ausbildungsweg (etwa A-Aufstieg), die Fahrerlaubnisklasse das, was danach im Führerschein steht (A). Die Begleitpersonen gibt es nur beim begleiteten Fahren ab 17.
 
+Auf der Rückseite der Karte hakt die Fahrschule jede besuchte Theoriestunde ab: wann sie war, welches Thema dran war und wer unterrichtet hat.
+
 Den Anhänger tragen wir wie ein eigenes Fahrzeug mit eigenem Kennzeichen ein, nicht als „Pkw mit Anhänger". Die Anhänger-Felder bleiben leer, außer bei BE. Beim Preis steht, was die Fahrstunde oder der Prüfungsversuch laut Preisliste gekostet hat.
 
 Mit so einer Karte kann man arbeiten, sie hat aber Schwächen. Die Wiederholungsgruppen sind nicht atomar. Die Daten der Fahrlehrer und Fahrzeuge stehen auf Hunderten von Karten, und wenn sich das Kennzeichen eines Fahrzeugs ändert, muss man jede einzelne davon anfassen (Änderungsanomalie). Einen neuen Fahrlehrer kann man erst eintragen, wenn er seine erste Stunde gegeben hat, denn vorher gibt es keine Karte, auf der er stehen könnte (Einfügeanomalie).
@@ -46,7 +49,7 @@ Mit so einer Karte kann man arbeiten, sie hat aber Schwächen. Die Wiederholungs
 
 > Alle Attribute sind atomar, es gibt keine Wiederholungsgruppen.
 
-Wir ziehen die sechs Wiederholungsgruppen in eigene Relationen heraus. Jede Fahrstunde, jede Prüfung, jede Zahlung, jeder Nachweis, jede mitgebrachte Fahrerlaubnis und jede Begleitperson wird so zu einer eigenen Zeile.
+Wir ziehen die sieben Wiederholungsgruppen in eigene Relationen heraus. Jede Fahrstunde, jede Prüfung, jede Zahlung, jeder Nachweis, jede mitgebrachte Fahrerlaubnis, jede Begleitperson und jede besuchte Theoriestunde wird so zu einer eigenen Zeile.
 
 Zuerst brauchen wir den Schlüssel einer Karte. Eine Karte gehört zu einer Ausbildung, also liegt (SchuelerNr, Klasse) nahe. Das reicht aber nicht. Wer eine Ausbildung abbricht und dieselbe Klasse später neu beginnt, bekommt eine zweite Karte, und die beiden Karten unterscheiden sich nur im Beginn. Der Schlüssel einer Karte ist deshalb (SchuelerNr, Klasse, Beginn).
 
@@ -54,7 +57,7 @@ Für Fahrstunden und Prüfungen reicht weniger. Ein Schüler kann nicht zwei Fah
 
 Eine Zahlung gehört dagegen zur Ausbildung, nicht zu einem Termin. Ihr Schlüssel ist der Schlüssel der Karte plus das Zahlungsdatum. Wir nehmen dabei an, dass für eine Ausbildung an einem Tag höchstens eine Zahlung eingeht.
 
-Bei Nachweisen und Begleitpersonen gehen wir genauso vor: Schlüssel der Karte plus das, was die Zeile innerhalb der Karte unterscheidet. Ein Nachweis ist durch Art und Datum bestimmt (an einem Tag macht niemand zwei Sehtests), eine mitgebrachte Fahrerlaubnis durch ihre Klasse und eine Begleitperson durch Vor- und Nachname.
+Bei Nachweisen und Begleitpersonen gehen wir genauso vor: Schlüssel der Karte plus das, was die Zeile innerhalb der Karte unterscheidet. Ein Nachweis ist durch Art und Datum bestimmt (an einem Tag macht niemand zwei Sehtests), eine mitgebrachte Fahrerlaubnis durch ihre Klasse und eine Begleitperson durch Vor- und Nachname. Für die Anwesenheit reichen Datum und Uhrzeit der Theoriestunde, denn es gibt nur einen Schulungsraum und damit nie zwei Theoriestunden gleichzeitig.
 
 ```
 AUSBILDUNG_1NF ( SchuelerNr, Klasse, Beginn, BegleitetesFahren,
@@ -78,6 +81,9 @@ VORBESITZ_1NF  ( SchuelerNr, Klasse, Beginn, MitgebrachteKlasse, ErteiltAm )
 
 BEGLEITPERSON_1NF ( SchuelerNr, Klasse, Beginn, BegleitVorname, BegleitNachname,
                     BegleitGeburtsdatum, BegleitFuehrerscheinSeit )
+
+ANWESENHEIT_1NF ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit, Thema, Themenbezeichnung, Stoff,
+                  ThemaLehrberechtigung, TheorieLehrerNr, TheorieLehrerName )
 ```
 
 | Relation | Schlüssel |
@@ -89,6 +95,7 @@ BEGLEITPERSON_1NF ( SchuelerNr, Klasse, Beginn, BegleitVorname, BegleitNachname,
 | NACHWEIS_1NF | (SchuelerNr, Klasse, Beginn, Nachweisart, Nachweisdatum) |
 | VORBESITZ_1NF | (SchuelerNr, Klasse, Beginn, MitgebrachteKlasse) |
 | BEGLEITPERSON_1NF | (SchuelerNr, Klasse, Beginn, BegleitVorname, BegleitNachname) |
+| ANWESENHEIT_1NF | (SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit) |
 
 ## 2 Zweite Normalform (2NF)
 
@@ -123,6 +130,14 @@ Damit steht ein Nachweis nur noch einmal in der Datenbank, auch wenn der Schüle
 VORBESITZ_2NF ( SchuelerNr, MitgebrachteKlasse, ErteiltAm )
 ```
 
+Auch bei ANWESENHEIT_1NF hängt fast alles nur an einem Teil des Schlüssels. Thema, Stoff und Lehrer einer Theoriestunde stehen fest, sobald Theoriedatum und Theoriezeit bekannt sind, egal welcher Schüler dabei war. Wir spalten die Theoriestunde ab, übrig bleibt nur der Vermerk, wer da war:
+
+```
+THEORIESTUNDE_2NF ( Theoriedatum, Theoriezeit, Thema, Themenbezeichnung, Stoff, ThemaLehrberechtigung,
+                    TheorieLehrerNr, TheorieLehrerName )
+ANWESENHEIT_2NF   ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit )
+```
+
 Bei FAHRSTUNDE_1NF und PRUEFUNG_1NF gibt es ebenfalls nichts abzuspalten. Ihr Schlüssel besteht aus SchuelerNr, Datum und Uhrzeit, und keines ihrer Attribute lässt sich schon aus einem Teil davon ablesen. Allein aus der SchuelerNr folgt zum Beispiel nicht die Klasse, weil ein Schüler mehrere Ausbildungen haben kann.
 
 ## 3 Dritte Normalform (3NF)
@@ -138,6 +153,8 @@ Gut sieht man das Problem beim Stammlehrer: Aus der Ausbildung ergibt sich die S
 | FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → Kennzeichen → Fahrzeugart, Marke, Modell, Getriebe | eigene Relation FAHRZEUG |
 | FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → AnhaengerKennzeichen → AnhaengerMarke, AnhaengerModell | ebenfalls FAHRZEUG, denn ein Anhänger ist ein Fahrzeug |
 | FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → Stundenart → IstSonderfahrt | eigene Relation STUNDENART |
+| THEORIESTUNDE_2NF | (Theoriedatum, Theoriezeit) → Thema → Themenbezeichnung, Stoff, ThemaLehrberechtigung | eigene Relation THEMA |
+| THEORIESTUNDE_2NF | (Theoriedatum, Theoriezeit) → TheorieLehrerNr → TheorieLehrerName | ebenfalls FAHRLEHRER |
 
 PRUEFUNG_1NF ist schon in 3NF. Sie enthält nur die Nummer des Fahrlehrers und die Kennzeichen, aber keine Attribute, die davon abhängen.
 
@@ -163,11 +180,14 @@ NACHWEIS_3NF      ( SchuelerNr, Nachweisart, Nachweisdatum, AusgestelltVon )
 VORBESITZ_3NF     ( SchuelerNr, MitgebrachteKlasse, ErteiltAm )
 BEGLEITPERSON_3NF ( SchuelerNr, Klasse, Beginn, BegleitVorname, BegleitNachname,
                     BegleitGeburtsdatum, BegleitFuehrerscheinSeit )
+THEMA             ( Thema, Themenbezeichnung, Stoff, ThemaLehrberechtigung )
+THEORIESTUNDE_3NF ( Theoriedatum, Theoriezeit, Thema, TheorieLehrerNr )
+ANWESENHEIT_3NF   ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit )
 ```
 
 ## 4 Vom 3NF-Ergebnis zum fertigen Schema
 
-Diese zwölf Relationen sind normalisiert, aber noch nicht unser Datenbankschema. Fünf Dinge ändern wir noch. Keines davon ist eine Folge der Normalisierung, es sind bewusste Designentscheidungen.
+Diese fünfzehn Relationen sind normalisiert, aber noch nicht unser Datenbankschema. Fünf Dinge ändern wir noch. Keines davon ist eine Folge der Normalisierung, es sind bewusste Designentscheidungen.
 
 ### Tabelle ORT
 
@@ -185,7 +205,7 @@ FAHRLEHRER_BERECHTIGUNG, FAHRZEUG_KLASSE, PFLICHTSTUNDEN, PREIS und NACHWEISART 
 
 ### Ergänzte und umbenannte Attribute
 
-Neun Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildung betreffen, sondern den Fahrlehrer, das Fahrzeug oder die Klasse selbst. Die ersten vier haben wir ergänzt, weil wir über zwei Jahre wissen müssen, wer und was wann im Einsatz war, die fünf Klassenmerkmale für die Regeln R2, R11, R13, R15 und R16:
+Elf Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildung betreffen, sondern den Fahrlehrer, das Fahrzeug oder die Klasse selbst. Die ersten vier haben wir ergänzt, weil wir über zwei Jahre wissen müssen, wer und was wann im Einsatz war, die sieben Klassenmerkmale für die Regeln R2, R11, R13, R15, R16 und R17:
 
 | Tabelle | Ergänzt | Bedeutung |
 |---|---|---|
@@ -194,6 +214,7 @@ Neun Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildun
 | AUSBILDUNGSKLASSE | mit_anhaenger | ob Fahrstunden und Praxisprüfung mit Anhänger stattfinden (nur BE) |
 | AUSBILDUNGSKLASSE | voraussetzung_id, voraussetzung_monate | welche Fahrerlaubnis man seit wie vielen Monaten schon haben muss (BE: B; Aufstieg: A1 bzw. A2 seit 24 Monaten); dann liegen auch Sehtest und Erste Hilfe schon vor |
 | AUSBILDUNGSKLASSE | theorie_noetig | ob es eine Theorieprüfung gibt (nicht bei BE und beim Aufstieg) |
+| AUSBILDUNGSKLASSE | theorie_grundstoff, theorie_zusatzstoff | wie viele verschiedene Themen Grund- und Zusatzstoff vor der Theorieprüfung besucht sein müssen (12 und 2 bzw. 4) |
 | AUSBILDUNGSKLASSE | bf17_moeglich | ob begleitetes Fahren ab 17 möglich ist (B, B197, B78) |
 
 Außerdem heißen einige Attribute im Schema anders als auf der Karte. LehrerName teilen wir in vorname und nachname auf, aus Datum und Uhrzeit einer Fahrstunde wird ein gemeinsamer Zeitstempel beginn, Dauer heißt dauer_min, Klasse heißt kuerzel, und Klassenbezeichnung heißt bezeichnung. Die übrigen Unterschiede sind nur Schreibweise, etwa Pruefungsart → art oder Beginn → beginn_am.
@@ -215,6 +236,9 @@ Die natürlichen Schlüssel von der Karte, etwa (SchuelerNr, Datum, Uhrzeit) ode
 | FAHRSTUNDE | kein UNIQUE | Ein Exclusion-Constraint verhindert Überschneidungen je Fahrlehrer und je Fahrzeug. Den natürlichen Schlüssel (Schüler, Zeit) sichert Regel R10 per Trigger ab, weil die schueler_id nicht in FAHRSTUNDE steht. |
 | PRUEFUNG | (ausbildung_id, art, datum, uhrzeit) | Den natürlichen Schlüssel (Schüler, Datum, Uhrzeit) sichert zusätzlich Regel R10 per Trigger ab. |
 | NACHWEIS | (schueler_id, nachweisart_id, datum) | |
+| THEMA | nummer | |
+| THEORIESTUNDE | beginn | Ein Exclusion-Constraint verhindert, dass sich zwei Theoriestunden überschneiden (ein Raum). |
+| ANWESENHEIT | (ausbildung_id, theoriestunde_id) | natürlicher Schlüssel als Primärschlüssel |
 | BEGLEITPERSON | kein UNIQUE | Den natürlichen Schlüssel (Ausbildung, Vor- und Nachname) sichern wir nicht ab, weil Namen sich ändern oder falsch geschrieben sein können. |
 | ZAHLUNG | kein UNIQUE | Die Annahme „höchstens eine Zahlung je Ausbildung und Tag" lassen wir in der Datenbank offen, weil z. B. eine Barzahlung und eine Lastschrift auf denselben Tag fallen können. |
 
@@ -228,7 +252,7 @@ LEHRBERECHTIGUNG    ( lehrberechtigung_id, kuerzel, bezeichnung )
 FAHRERLAUBNISKLASSE ( fahrerlaubnisklasse_id, kuerzel, bezeichnung )
 AUSBILDUNGSKLASSE   ( klasse_id, kuerzel, bezeichnung, mindestalter, lehrberechtigung_id→LEHRBERECHTIGUNG, mit_anhaenger,
                       bf17_moeglich, fahrerlaubnisklasse_id→FAHRERLAUBNISKLASSE, voraussetzung_id→FAHRERLAUBNISKLASSE,
-                      voraussetzung_monate, theorie_noetig )
+                      voraussetzung_monate, theorie_noetig, theorie_grundstoff, theorie_zusatzstoff )
 FAHRLEHRER          ( fahrlehrer_id, vorname, nachname, eintritt_am, austritt_am )
 FAHRZEUG            ( fahrzeug_id, kennzeichen, fahrzeugart, marke, modell, getriebe, in_betrieb_ab, in_betrieb_bis )
 STUNDENART          ( stundenart_id, bezeichnung, ist_sonderfahrt )
@@ -243,6 +267,9 @@ NACHWEISART         ( nachweisart_id, bezeichnung, gueltig_monate )
 NACHWEIS            ( nachweis_id, schueler_id→FAHRSCHUELER, nachweisart_id→NACHWEISART, datum, ausgestellt_von )
 VORBESITZ           ( schueler_id→FAHRSCHUELER, fahrerlaubnisklasse_id→FAHRERLAUBNISKLASSE, erteilt_am )
 BEGLEITPERSON       ( begleitperson_id, ausbildung_id→AUSBILDUNG, vorname, nachname, geburtsdatum, fuehrerschein_b_seit )
+THEMA               ( thema_id, nummer, bezeichnung, stoff, lehrberechtigung_id→LEHRBERECHTIGUNG )
+THEORIESTUNDE       ( theoriestunde_id, thema_id→THEMA, fahrlehrer_id→FAHRLEHRER, beginn, dauer_min )
+ANWESENHEIT         ( ausbildung_id→AUSBILDUNG, theoriestunde_id→THEORIESTUNDE )
 FAHRLEHRER_BERECHTIGUNG ( fahrlehrer_id→FAHRLEHRER, lehrberechtigung_id→LEHRBERECHTIGUNG, erteilt_am )
 FAHRZEUG_KLASSE     ( fahrzeug_id→FAHRZEUG, klasse_id→AUSBILDUNGSKLASSE )
 PFLICHTSTUNDEN      ( klasse_id→AUSBILDUNGSKLASSE, stundenart_id→STUNDENART, mindest_einheiten )
