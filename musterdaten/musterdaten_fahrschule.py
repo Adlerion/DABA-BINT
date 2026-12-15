@@ -21,7 +21,7 @@
 # | 9 | Laden nach Supabase (optional) |
 #
 # ⚠️ **Die Annahmen in Teil 1 hat Claude vorgeschlagen.** Bewertet wird laut Kurs vor allem die Herleitung.
-# Prüft deshalb jede Zahl, ändert, was ihr anders seht, und begründet sie in eigenen Worten.
+# Prüft deshalb jede Zahl. Was ihr anders seht, ändert ihr und begründet es in eigenen Worten.
 
 # %%
 # Nur in Colab nötig (in PyCharm einmal im Terminal: pip install faker==40.69.0)
@@ -136,7 +136,7 @@ SAMSTAG_STUNDEN = range(8, 14)   # samstags nur vormittags
 SAISON_ANMELDUNG = {1: 0.8, 2: 0.9, 3: 1.2, 4: 1.2, 5: 1.1, 6: 1.0,
                     7: 1.4, 8: 1.4, 9: 1.2, 10: 1.0, 11: 0.8, 12: 0.5}   # Frühjahr und nach Schulabschluss/Ferien
 
-# ---------------------------------------------------------------- Muster für BINT (Leitfrage: welcher Fahrlehrer braucht die meisten Stunden, und warum?)
+# ---------------------------------------------------------------- Muster für BINT (Leitfrage: welcher Fahrlehrer braucht die meisten Stunden und warum?)
 # Wer welche Rolle bekommt, wie stark die Effekte sind und wann etwas passiert, wird per Zufall gezogen
 # (mit Seed, also reproduzierbar). Fest sind nur die Bereiche, aus denen gezogen wird.
 
@@ -806,7 +806,7 @@ bericht["unsauberkeiten"] = dict(UNSAUBER, dubletten_paare=dubletten)
 # %% [markdown]
 # ### Nachweise und Begleitpersonen
 #
-# Zur Prüfung braucht man einen Sehtest, der höchstens 2 Jahre alt ist, und einen Erste-Hilfe-Kurs (unbegrenzt
+# Zur Prüfung braucht man einen höchstens 2 Jahre alten Sehtest und einen Erste-Hilfe-Kurs (unbegrenzt
 # gültig, R13). Wer eine Erweiterung (BE) macht, hat beides schon für den ersten Führerschein vorgelegt. Die meisten
 # erledigen die Nachweise kurz vor oder nach der Anmeldung. Liegen die Prüfungen mehr als 2 Jahre nach dem Sehtest,
 # braucht der Schüler einen neuen. Wer noch keine Prüfung hatte, hat manchmal noch nicht alles eingereicht.

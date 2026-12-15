@@ -6,19 +6,19 @@ Stand: 15.12.2026. Ein paar Punkte müssen wir im Team noch klären, sie stehen 
 
 ## Kurz zusammengefasst
 
-Unser Modell besteht aus dreiundzwanzig Tabellen: achtzehn Entitäten und fünf Tabellen, die nur dazu da sind, n:m-Beziehungen aufzulösen. Die wichtigste Entscheidung betrifft den Ausbildungsstand. Wir speichern ihn nicht, wir berechnen ihn aus den Fahrstunden und Prüfungen, und zwar für jeden beliebigen Stichtag. Jeder Prüfungsversuch steht in einer eigenen Zeile, die Versuchsnummer ergibt sich aus der Reihenfolge.
+Unser Modell besteht aus dreiundzwanzig Tabellen: achtzehn Entitäten und fünf Tabellen, die nur dazu da sind, n:m-Beziehungen aufzulösen. Die wichtigste Entscheidung betrifft den Ausbildungsstand. Wir speichern ihn nicht, wir berechnen ihn aus den Fahrstunden und Prüfungen und zwar für jeden beliebigen Stichtag. Jeder Prüfungsversuch steht in einer eigenen Zeile, die Versuchsnummer ergibt sich aus der Reihenfolge.
 
-Achtzehn Geschäftsregeln (R1 bis R7 und R9 bis R19) prüft die Datenbank selbst, und alle achtzehn haben wir getestet.
+Achtzehn Geschäftsregeln (R1 bis R7 und R9 bis R19) prüft die Datenbank selbst und alle achtzehn haben wir getestet.
 
 ## 1 Miniwelt
 
-Unsere Fahrschule hat einen Standort, und wir betrachten einen Zeitraum von zwei Jahren. Ausgebildet wird vor allem für Klasse B, daneben für B197 und B78 (Automatik), BE (Anhänger) sowie für die Zweiradklassen AM, A1, A2 und A, beim Motorrad auch für den Aufstieg und für A80.
+Unsere Fahrschule hat einen Standort und wir betrachten einen Zeitraum von zwei Jahren. Ausgebildet wird vor allem für Klasse B, daneben für B197 und B78 (Automatik), BE (Anhänger) sowie für die Zweiradklassen AM, A1, A2 und A, beim Motorrad auch für den Aufstieg und für A80.
 
 ### Schüler und Ausbildungen
 
 Wer sich anmeldet, beginnt eine Ausbildung in einer bestimmten Klasse. Das muss nicht der Pkw-Führerschein sein: Viele fangen mit 16 mit dem Roller (AM) oder dem Leichtkraftrad (A1) an. Dabei muss es auch nicht bleiben: Wer erst den Pkw-Führerschein (B) macht, hängt vielleicht ein Jahr später BE oder A2 an. In unserem Modell sind das dann zwei Ausbildungen desselben Schülers.
 
-Manche Klassen setzen eine Fahrerlaubnis voraus. BE geht nur, wenn man B schon hat. Beim Motorrad gibt es den Stufenführerschein: Wer A1 seit zwei Jahren hat, kann auf A2 aufsteigen, und wer A2 seit zwei Jahren hat und mindestens 20 ist, auf A. Bei BE und beim Aufstieg gibt es nur eine praktische Prüfung, keine Theorie. Den unbeschränkten Motorradführerschein A bekommt man außerdem auf zwei weiteren Wegen: als Direkteinstieg ab 24 oder ab 21 mit der Schlüsselzahl 80 (A80). Mit A80 fährt man bis zum 24. Geburtstag nur Maschinen bis 35 kW, danach ohne weitere Prüfung alle. Die vorausgesetzte Fahrerlaubnis kann der Schüler bei uns erworben haben oder von woanders mitbringen.
+Manche Klassen setzen eine Fahrerlaubnis voraus. BE geht nur, wenn man B schon hat. Beim Motorrad gibt es den Stufenführerschein: Wer A1 seit zwei Jahren hat, kann auf A2 aufsteigen und wer A2 seit zwei Jahren hat und mindestens 20 ist, auf A. Bei BE und beim Aufstieg gibt es nur eine praktische Prüfung, keine Theorie. Den unbeschränkten Motorradführerschein A bekommt man außerdem auf zwei weiteren Wegen: als Direkteinstieg ab 24 oder ab 21 mit der Schlüsselzahl 80 (A80). Mit A80 fährt man bis zum 24. Geburtstag nur Maschinen bis 35 kW, danach ohne weitere Prüfung alle. Die vorausgesetzte Fahrerlaubnis kann der Schüler bei uns erworben haben oder von woanders mitbringen.
 
 Jede Ausbildung hat einen Stammfahrlehrer. Fällt er wegen Urlaub oder Krankheit aus, übernimmt ein Kollege einzelne Stunden.
 
@@ -44,13 +44,13 @@ Nicht jede geplante Stunde findet auch statt. Wir halten deshalb fest, wenn eine
 
 ### Prüfungen
 
-Zu fast jeder Ausbildung gehören eine theoretische und eine praktische Prüfung, nur bei BE und beim Aufstieg ist es allein die praktische. Wer eine Prüfung nicht besteht, kann sie wiederholen. Zur praktischen Prüfung wird nur zugelassen, wer die Theorie schon bestanden hat (sofern es eine gibt) und, bei BE und beim Aufstieg, die vorausgesetzte Fahrerlaubnis lange genug besitzt. In der Praxisprüfung sitzt ein Fahrlehrer der Fahrschule mit im Auto, und gefahren wird mit einem Fahrzeug der Fahrschule.
+Zu fast jeder Ausbildung gehören eine theoretische und eine praktische Prüfung, nur bei BE und beim Aufstieg ist es allein die praktische. Wer eine Prüfung nicht besteht, kann sie wiederholen. Zur praktischen Prüfung wird nur zugelassen, wer die Theorie schon bestanden hat (sofern es eine gibt) und, bei BE und beim Aufstieg, die vorausgesetzte Fahrerlaubnis lange genug besitzt. In der Praxisprüfung sitzt ein Fahrlehrer der Fahrschule mit im Auto und gefahren wird mit einem Fahrzeug der Fahrschule.
 
 Antreten darf außerdem nur, wer einen Sehtest und einen Erste-Hilfe-Kurs nachweist. Der Erste-Hilfe-Kurs gilt unbegrenzt, die Sehtestbescheinigung darf höchstens zwei Jahre alt sein. Zieht sich die Ausbildung länger hin, braucht der Schüler also einen neuen Sehtest. Beide Nachweise gehören zum Schüler und nicht zur Ausbildung: Wer nach B noch A2 macht oder mit 15 den Roller-Führerschein AM hatte und mit 17 B beginnt, legt den alten Erste-Hilfe-Kurs wieder vor. Der Sehtest von damals ist dann aber meist älter als zwei Jahre und muss neu gemacht werden. Bei BE und beim Aufstieg hat der Schüler schon einen Führerschein, dort prüfen wir die Nachweise nicht.
 
 ### Theorieunterricht
 
-Vor der Theorieprüfung steht der Theorieunterricht im Schulungsraum der Fahrschule. Eine Unterrichtseinheit ist eine Doppelstunde (90 Minuten) zu einem Thema, gehalten von einem unserer Fahrlehrer. Es gibt den Grundstoff mit 12 Themen, den alle brauchen, und den Zusatzstoff, der zur Fahrzeugart passt: 2 Themen für den Pkw, 4 für das Motorrad (beim Roller AM reichen 2). Die Themen wiederholen sich laufend, man kann also jederzeit einsteigen. Den Zusatzstoff Pkw oder Motorrad darf nur halten, wer die passende Lehrberechtigung hat.
+Vor der Theorieprüfung steht der Theorieunterricht im Schulungsraum der Fahrschule. Eine Unterrichtseinheit ist eine Doppelstunde (90 Minuten) zu einem Thema, gehalten von einem unserer Fahrlehrer. Es gibt den Grundstoff mit 12 Themen für alle und den Zusatzstoff, der zur Fahrzeugart passt: 2 Themen für den Pkw, 4 für das Motorrad (beim Roller AM reichen 2). Die Themen wiederholen sich laufend, man kann also jederzeit einsteigen. Den Zusatzstoff Pkw oder Motorrad darf nur halten, wer die passende Lehrberechtigung hat.
 
 Wir halten fest, wer an welcher Stunde teilgenommen hat. Zur Theorieprüfung wird nur zugelassen, wer jedes Pflichtthema mindestens einmal besucht hat. Verpasst jemand ein Thema, holt er es beim nächsten Durchlauf nach. Der Raum ist einmal vorhanden, also gibt es nie zwei Theoriestunden gleichzeitig. Wer gerade unterrichtet oder im Unterricht sitzt, kann zur selben Zeit keine Fahrstunde haben. Bei BE und beim Aufstieg gibt es keinen Theorieunterricht, weil es auch keine Theorieprüfung gibt.
 
@@ -58,7 +58,7 @@ Wir halten fest, wer an welcher Stunde teilgenommen hat. Zur Theorieprüfung wir
 
 Die Fahrschule hat eine Preisliste je Klasse: einen Grundbetrag bei der Anmeldung, einen Preis je Fahrstunde (Sonderfahrten sind teurer als Übungsfahrten) und einen Betrag für die Vorstellung zur Theorie- und zur Praxisprüfung. Dazu kommen die Prüfgebühren von TÜV bzw. DEKRA, die die Fahrschule weiterberechnet. Preise ändern sich, zum 01.01.2026 erhöht die Fahrschule zum Beispiel ihre eigenen Preise. Jeder Preis hat deshalb ein Gültigkeitsdatum.
 
-Abgerechnet wird, was stattgefunden hat: der Grundbetrag, durchgeführte Fahrstunden, Fahrstunden, zu denen der Schüler nicht erschienen ist, und jeder Prüfungsversuch. Abgesagte Stunden kosten nichts. Der Schüler zahlt per Überweisung, bar, mit Karte oder per Lastschrift. Für die Lastschrift hinterlegt er seine Kontoinformationen (IBAN und gegebenenfalls einen abweichenden Kontoinhaber, zum Beispiel die Eltern).
+Abgerechnet wird, was stattgefunden hat: der Grundbetrag, durchgeführte Fahrstunden, versäumte Fahrstunden (Schüler nicht erschienen) und jeder Prüfungsversuch. Abgesagte Stunden kosten nichts. Der Schüler zahlt per Überweisung, bar, mit Karte oder per Lastschrift. Für die Lastschrift hinterlegt er seine Kontoinformationen (IBAN und gegebenenfalls einen abweichenden Kontoinhaber, zum Beispiel die Eltern).
 
 ### Was wir bewusst weglassen
 
@@ -111,7 +111,7 @@ Alle Primärschlüssel sind künstliche Ganzzahl-IDs. Warum wir die natürlichen
 | VORBESITZ | Fahrschüler und Fahrerlaubnisklasse | schueler_id, fahrerlaubnisklasse_id | erteilt_am (mitgebrachte, woanders erworbene Fahrerlaubnis) |
 | PFLICHTSTUNDEN | Ausbildungsklasse und Stundenart | klasse_id, stundenart_id | mindest_einheiten (in 45-Minuten-Einheiten) |
 
-Im Modell gibt es sechs n:m-Beziehungen, und alle sechs sind über eigene Tabellen aufgelöst. Für fünf davon reicht eine schlanke Beziehungstabelle: Fahrlehrer und Lehrberechtigung (FAHRLEHRER_BERECHTIGUNG), Fahrzeug und Klasse (FAHRZEUG_KLASSE), Klasse und Stundenart (PFLICHTSTUNDEN), Schüler und mitgebrachte Fahrerlaubnis (VORBESITZ) sowie Ausbildung und Theoriestunde (ANWESENHEIT). Die sechste, zwischen Fahrschüler und Ausbildungsklasse, lösen wir über die Entität AUSBILDUNG auf. Eine Ausbildung hat eigene Attribute und eine Zeitachse und ist damit mehr als eine reine Verbindung.
+Im Modell gibt es sechs n:m-Beziehungen und alle sechs sind über eigene Tabellen aufgelöst. Für fünf davon reicht eine schlanke Beziehungstabelle: Fahrlehrer und Lehrberechtigung (FAHRLEHRER_BERECHTIGUNG), Fahrzeug und Klasse (FAHRZEUG_KLASSE), Klasse und Stundenart (PFLICHTSTUNDEN), Schüler und mitgebrachte Fahrerlaubnis (VORBESITZ) sowie Ausbildung und Theoriestunde (ANWESENHEIT). Die sechste, zwischen Fahrschüler und Ausbildungsklasse, lösen wir über die Entität AUSBILDUNG auf. Eine Ausbildung hat eigene Attribute und eine Zeitachse und ist damit mehr als eine reine Verbindung.
 
 Wir trennen bewusst zwischen Ausbildungsklasse und Fahrerlaubnisklasse. Die Ausbildungsklasse ist der Weg (zum Beispiel A-Aufstieg oder A80), die Fahrerlaubnisklasse das Ergebnis (A). Drei Ausbildungswege führen zu A, drei zu B. Nur so lässt sich sagen, dass ein Aufstieg zu A2 dieselbe Fahrerlaubnis voraussetzt, die eine A2-Ausbildung erteilt. Seit wann ein Schüler eine Fahrerlaubnis hat, speichern wir nur, wenn er sie mitbringt (VORBESITZ). Hat er sie bei uns gemacht, ergibt sich das Datum aus der bestandenen Praxisprüfung (Funktion `fahrerlaubnis_seit`).
 
@@ -150,7 +150,7 @@ Außerdem ist die Datenmenge klein. Rund 9.000 Fahrstunden rechnet PostgreSQL oh
 
 Gespeichert wird nur, was sich nicht ausrechnen lässt, nämlich `beginn_am` und `abbruch_am`.
 
-Genauso halten wir es beim Geld. Was eine Ausbildung bisher gekostet hat, speichern wir nicht. Die Sicht `v_kontostand` rechnet es aus den Leistungen und dem Preis aus, der am Tag der Leistung galt, und zieht die Zahlungen ab. So bleibt auch eine Preiserhöhung richtig berücksichtigt: Eine Fahrstunde aus 2025 kostet weiter den alten Preis. Einen Abbruch sieht man den Fahrstunden nicht an. Wenn ein Schüler wochenlang nicht fährt, ist er vielleicht einfach im Urlaub.
+Genauso halten wir es beim Geld. Was eine Ausbildung bisher gekostet hat, speichern wir nicht. Die Sicht `v_kontostand` rechnet es aus den Leistungen und dem am Tag der Leistung gültigen Preis aus und zieht die Zahlungen ab. So bleibt auch eine Preiserhöhung richtig berücksichtigt: Eine Fahrstunde aus 2025 kostet weiter den alten Preis. Einen Abbruch sieht man den Fahrstunden nicht an. Wenn ein Schüler wochenlang nicht fährt, ist er vielleicht einfach im Urlaub.
 
 ### Was passiert bei einer Wiederholung?
 
@@ -166,7 +166,7 @@ Drei Regeln für Wiederholungen sichert die Datenbank über Constraints und Trig
 - Die Praxisprüfung ist erst möglich, wenn die Theorie bestanden ist.
 - Zwischen zwei Versuchen liegen mindestens 14 Tage (Wiederholungsfrist).
 
-Eine vierte Annahme ist keine Datenbankregel, sie gilt nur für unsere Musterdaten: Zwischen zwei Praxisversuchen nimmt der Schüler in der Regel weitere Fahrstunden. Die zählen ganz normal zur Ausbildung. Wer durchfällt, braucht also mehr Stunden bis zur bestandenen Prüfung, und das soll man in den Auswertungen später auch sehen.
+Eine vierte Annahme ist keine Datenbankregel, sie gilt nur für unsere Musterdaten: Zwischen zwei Praxisversuchen nimmt der Schüler in der Regel weitere Fahrstunden. Die zählen ganz normal zur Ausbildung. Wer durchfällt, braucht also mehr Stunden bis zur bestandenen Prüfung und das soll man in den Auswertungen später auch sehen.
 
 ### Umsetzung in der Datenbank
 
@@ -179,8 +179,14 @@ Die Funktion `fahrschule.ausbildungsstand(stichtag)` in [`sql/01_schema.sql`](..
 | theorie_bestanden, praxis_bestanden | ob die jeweilige Prüfung bis zum Stichtag bestanden war |
 | praxis_versuche | Zahl der Praxisversuche bis zum Stichtag |
 | theoriestunden | besuchte Theoriestunden bis zum Stichtag |
+| theorie_themen_offen | Pflichtthemen im Theorieunterricht, die noch fehlen |
 | nachweise_ok | ob der Schüler am Stichtag einen gültigen Sehtest und einen Erste-Hilfe-Kurs hat (bei Klassen mit Voraussetzung immer ja) |
 | phase | Grundausbildung, praktische Ausbildung, abgeschlossen oder abgebrochen |
+| naechster_schritt | was als Nächstes ansteht, in der Reihenfolge der Regeln: Nachweise, Theorieunterricht, Theorieprüfung, Sonderfahrten, Praxisprüfung |
+
+Wie viele und welche Stunden einem Schüler noch fehlen, zeigt die Funktion `fahrschule.ausbildungsfortschritt(stichtag)`. Sie liefert für jede Ausbildung eine Checkliste mit einer Zeile je Anforderung: die beiden Nachweise, Grund- und Zusatzstoff im Theorieunterricht, die Theorieprüfung, die Begleitperson bei BF17, die Übungsfahrten, jede Pflicht-Stundenart und die Praxisprüfung. Jede Zeile hat `soll`, `ist`, `offen` und `erledigt`. In `fehlt` steht, was genau noch fehlt, beim Theorieunterricht etwa „4 Vorfahrt und Verkehrsregelungen, 6 Andere Verkehrsteilnehmer“. Für Übungsfahrten gibt es keine Mindestzahl: Wann ein Schüler reif für die Prüfung ist, entscheidet der Fahrlehrer. Die Nachweise zählen bis zur bestandenen Praxisprüfung; läuft der Sehtest danach ab, bleibt die Ausbildung trotzdem vollständig. Die Sicht `v_offene_anforderungen` zeigt für alle laufenden Ausbildungen nur die Punkte, die heute noch offen sind.
+
+Auch hier speichern wir nichts zusätzlich. Die Checkliste rechnet alles aus Anwesenheiten, Fahrstunden, Prüfungen und Nachweisen aus und passt deshalb zu jedem Stichtag.
 
 ```sql
 -- Wie weit waren alle Schüler am 30.06.2026?
@@ -188,6 +194,15 @@ SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');
 
 -- Heutiger Stand
 SELECT * FROM fahrschule.v_ausbildungsstand_heute;
+
+-- Checkliste einer Ausbildung: was ist erledigt, was fehlt noch?
+SELECT schritt, bereich, anforderung, soll, ist, offen, fehlt
+FROM fahrschule.ausbildungsfortschritt('2026-06-30')
+WHERE ausbildung_id = 42
+ORDER BY schritt;
+
+-- Was fehlt allen laufenden Ausbildungen heute noch?
+SELECT * FROM fahrschule.v_offene_anforderungen ORDER BY ausbildung_id, schritt;
 
 -- Versuchsnummer je Prüfung (für die BINT-Kennzahl „Bestehensquote im ersten Versuch")
 SELECT * FROM fahrschule.v_pruefung_versuch WHERE versuch_nr = 1;
@@ -275,10 +290,10 @@ Manche Regeln lassen sich im ER-Diagramm nicht ausdrücken. Achtzehn davon prüf
 | R15 | Begleitetes Fahren nur in B, B197 und B78; eine Begleitperson ist mindestens 30 Jahre alt und hat seit mindestens 5 Jahren den Führerschein B; vor der Praxisprüfung ist mindestens eine eingetragen. | Trigger `ausbildung_pruefen`, `begleitperson_pruefen` und `pruefung_pruefen` |
 | R16 | Zur Praxisprüfung in BE oder beim Aufstieg hat der Schüler die vorausgesetzte Fahrerlaubnis (B, A1 bzw. A2) schon lange genug, beim Aufstieg seit mindestens 24 Monaten. Mitgebracht (VORBESITZ) oder bei uns bestanden. | Funktion `fahrerlaubnis_seit`, Trigger `pruefung_pruefen` |
 | R17 | Zur Theorieprüfung nur, wer vorher alle Pflichtthemen besucht hat: die 12 Themen des Grundstoffs und die nötige Zahl passender Zusatzstoff-Themen (Pkw 2, Motorrad 4, Roller 2). | Funktion `themen_besucht`, Trigger `pruefung_pruefen` |
-| R18 | Es gibt nur einen Schulungsraum, also nie zwei Theoriestunden gleichzeitig. Zusatzstoff hält nur ein Fahrlehrer mit der passenden Lehrberechtigung, und wer unterrichtet, hat zur selben Zeit keine Fahrstunde. | Exclusion-Constraint, Trigger `theoriestunde_pruefen` und `fahrstunde_pruefen` |
-| R19 | Anwesenheit nur in Ausbildungen mit Theorie, nur zwischen Beginn und Abbruch, beim Zusatzstoff nur das passende Thema, und nicht während einer eigenen Fahrstunde. | Trigger `anwesenheit_pruefen` und `fahrstunde_pruefen` |
+| R18 | Es gibt nur einen Schulungsraum, also nie zwei Theoriestunden gleichzeitig. Zusatzstoff hält nur ein Fahrlehrer mit der passenden Lehrberechtigung und wer unterrichtet, hat zur selben Zeit keine Fahrstunde. | Exclusion-Constraint, Trigger `theoriestunde_pruefen` und `fahrstunde_pruefen` |
+| R19 | Anwesenheit nur in Ausbildungen mit Theorie, nur zwischen Beginn und Abbruch, beim Zusatzstoff nur das passende Thema und nicht während einer eigenen Fahrstunde. | Trigger `anwesenheit_pruefen` und `fahrstunde_pruefen` |
 
-Alle achtzehn Regeln haben wir getestet. Für jede haben wir absichtlich einen falschen Datensatz eingefügt, und die Datenbank hat ihn jedes Mal abgelehnt. Getestet haben wir lokal mit PGlite, R2, R5 und R6 zusätzlich in Supabase. Die Testdaten haben wir danach wieder gelöscht. Die überarbeitete Fassung (Lehrberechtigung, Fahrzeug je Klasse, Anhänger, Preise und Kontostand, Nachweise, begleitetes Fahren, R11 bis R15) haben wir lokal getestet und am 15.12.2026 mit den neuen Musterdaten in Supabase angelegt. Die Fahrerlaubnisklassen, den Aufstieg, A80, den Theorieunterricht und R16 bis R19 haben wir danach ergänzt und bisher nur lokal getestet.
+Alle achtzehn Regeln haben wir getestet. Für jede haben wir absichtlich einen falschen Datensatz eingefügt und die Datenbank hat ihn jedes Mal abgelehnt. Getestet haben wir lokal mit PGlite, R2, R5 und R6 zusätzlich in Supabase. Die Testdaten haben wir danach wieder gelöscht. Die überarbeitete Fassung (Lehrberechtigung, Fahrzeug je Klasse, Anhänger, Preise und Kontostand, Nachweise, begleitetes Fahren, R11 bis R15) haben wir lokal getestet und am 15.12.2026 mit den neuen Musterdaten in Supabase angelegt. Die Fahrerlaubnisklassen, den Aufstieg, A80, den Theorieunterricht und R16 bis R19 haben wir danach ergänzt, lokal getestet und ebenfalls am 15.12.2026 in Supabase eingespielt.
 
 R8 funktioniert anders: Fahrstunden darf es nur zwischen `beginn_am` und dem Abbruch bzw. der bestandenen Praxisprüfung geben. Das prüft die Datenbank nicht beim Einfügen. Stattdessen lassen wir eine Prüfabfrage laufen, nachdem die Musterdaten geladen sind. Diese Abfrage steht noch aus.
 
@@ -286,7 +301,7 @@ R8 funktioniert anders: Fahrstunden darf es nur zwischen `beginn_am` und dem Abb
 
 In BINT wollen wir die Frage beantworten: *„Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen Prüfung?"*
 
-Dafür brauchen wir den Stammfahrlehrer in AUSBILDUNG. Ohne ihn wäre unklar, welchem Fahrlehrer wir eine Ausbildung zurechnen, wenn mehrere daran beteiligt waren. Das hat allerdings eine Grenze, die wir in BINT offen ansprechen sollten: Vertretungsstunden rechnen wir trotzdem dem Stammfahrlehrer zu, und das verwässert die Zurechnung.
+Dafür brauchen wir den Stammfahrlehrer in AUSBILDUNG. Ohne ihn wäre unklar, welchem Fahrlehrer wir eine Ausbildung zurechnen, wenn mehrere daran beteiligt waren. Das hat allerdings eine Grenze, die wir in BINT offen ansprechen sollten: Vertretungsstunden rechnen wir trotzdem dem Stammfahrlehrer zu und das verwässert die Zurechnung.
 
 Die Kennzahlen aus dem BINT-Thema lassen sich alle aus dem Modell berechnen:
 

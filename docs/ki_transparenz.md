@@ -23,6 +23,7 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | Claude Code | Sehtest und Erste-Hilfe-Kurs als Nachweise mit Gültigkeit (Regel R13), Mindestalter (R14) und begleitetes Fahren ab 17 mit Begleitpersonen (R15): Schema, Tests, Musterdaten, Texte, ER-Diagramm | 15.12.2026 |
 | Claude Code | Voraussetzungen der Klassen: Fahrerlaubnisklasse und mitgebrachte Fahrerlaubnisse (VORBESITZ), Aufstieg A1→A2 und A2→A, A80, BE und Aufstieg ohne Theorieprüfung (Regeln R2, R16); mehr Automatik-Pkw und Automatik-Schüler; Getriebe auch bei Motorrädern und Rollern | 15.12.2026 |
 | Claude Code | Theorieunterricht mit Anwesenheit: Tabellen THEMA, THEORIESTUNDE und ANWESENHEIT, Pflichtunterricht je Klasse, Regeln R17 bis R19, Unterrichtsplan in den Musterdaten, Normalisierung und ER-Diagramm ergänzt | 15.12.2026 |
+| Claude Code | Ausbildungsstand im Detail: Funktion `ausbildungsfortschritt` (Checkliste je Ausbildung), Sicht `v_offene_anforderungen`, `ausbildungsstand` um offene Themen und nächsten Schritt erweitert | 15.12.2026 |
 | Microsoft Power BI Service (keine KI) | Semantikmodell „BINT" und Bericht „Fahrschule – Dashboard (Power BI)" | 14.–15.12.2026 |
 | ✍️ Herkunft von `docs/er_diagramm.svg` eintragen (selbst gezeichnet)  | | |
  | | |
@@ -39,12 +40,13 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | 6 | „Bereite bitte auch den Code für die Datenerstellung vor" | Zuerst ein Gerüst mit neutralen Platzhaltern. |
 | 9 | Unsere Notizen „Geschlecht weg, Preise und Gebühren, A1 und AM, B197, B78, Fahrlehrer: Lehrberechtigung A und B, Fahrschüler: Kontoinformationen?, Was sind die einzelnen Zahlen bei stundenart_id, Anhänger als extra Fahrzeug" mit der Bitte „Überarbeite diese Punkte bitte nochmal auch im ERM" | Neue Tabellen LEHRBERECHTIGUNG, FAHRZEUG_KLASSE, PREIS, ZAHLUNG; Anhänger über `anhaenger_id`; Sicht `v_kontostand`; Regeln R11 (Anhänger) und R12 (Lastschrift nur mit IBAN); Erklärung der stundenart_id in 01 · Abschnitt 2; neues ER-Diagramm. Schema und neue Musterdaten nur lokal getestet, Supabase noch nicht geändert. |
 | 10 | „Baue noch Erste-Hilfe-Kurs und Sehtest ein, wegen Gültigkeit etc., ob man überhaupt antreten kann" und „baue auch noch begleitetes Fahren und B197 ein" | Tabellen NACHWEISART (Sehtest 24 Monate, Erste Hilfe unbegrenzt), NACHWEIS und BEGLEITPERSON; Regeln R13 (Nachweise vor jeder Prüfung, außer bei BE), R14 (Mindestalter für Beginn und Prüfungen, BF17: 17) und R15 (Begleitperson mind. 30 Jahre, 5 Jahre Führerschein); B197 war schon seit Prompt 9 enthalten. Lokal getestet, auf unsere Anweisung am 15.12.2026 mit den neuen Musterdaten in Supabase eingespielt (über den SQL-Editor im Browser). |
-| 12 | Korrektur unseres Satzes „Wer sich anmeldet, beginnt eine Ausbildung …“ mit „man kann auch mit AM etc. anfangen, und A hat auch noch andere Voraussetzungen“, dazu „baue auch noch den A80-Führerschein ein“, „mehr Automatik als Schaltgetriebe“ und „bei Motorrad und Roller auch das Getriebe“ | Neue Tabellen FAHRERLAUBNISKLASSE und VORBESITZ, Ausbildungsklassen A2-Aufstieg, A-Aufstieg und A80, Regel R16, BE und Aufstieg nur mit Praxisprüfung (offener Punkt zu BE damit erledigt), Fuhrpark 6 Automatik zu 4 Schaltwagen. Die Regeln für A80 stammen aus einer Websuche auf Ratgeberseiten und stehen als offener Punkt zur Prüfung in 01 · Abschnitt 8. Nur lokal getestet. |
-| 13 | „Baue auch noch die Theorieprüfung und Anwesenheit ein“, dazu beim Satz zum Erste-Hilfe-Kurs „bau hier auch noch AM ein“ | Theorieunterricht als Doppelstunden zu festen Themen (12 Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2), Anwesenheit je Ausbildung, Theorieprüfung erst nach allen Pflichtthemen (R17), ein Schulungsraum und berechtigte Lehrer (R18), Anwesenheit passend zur Ausbildung (R19). Themen und Stundenzahlen hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt, aber nicht im Wortlaut geprüft: steht als offener Punkt in 01 · Abschnitt 8. Nur lokal getestet. |
+| 12 | Korrektur unseres Satzes „Wer sich anmeldet, beginnt eine Ausbildung …“ mit „man kann auch mit AM etc. anfangen und A hat auch noch andere Voraussetzungen“, dazu „baue auch noch den A80-Führerschein ein“, „mehr Automatik als Schaltgetriebe“ und „bei Motorrad und Roller auch das Getriebe“ | Neue Tabellen FAHRERLAUBNISKLASSE und VORBESITZ, Ausbildungsklassen A2-Aufstieg, A-Aufstieg und A80, Regel R16, BE und Aufstieg nur mit Praxisprüfung (offener Punkt zu BE damit erledigt), Fuhrpark 6 Automatik zu 4 Schaltwagen. Die Regeln für A80 stammen aus einer Websuche auf Ratgeberseiten und stehen als offener Punkt zur Prüfung in 01 · Abschnitt 8. Lokal getestet, am 15.12.2026 in Supabase eingespielt. |
+| 13 | „Baue auch noch die Theorieprüfung und Anwesenheit ein“, dazu beim Satz zum Erste-Hilfe-Kurs „bau hier auch noch AM ein“ | Theorieunterricht als Doppelstunden zu festen Themen (12 Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2), Anwesenheit je Ausbildung, Theorieprüfung erst nach allen Pflichtthemen (R17), ein Schulungsraum und berechtigte Lehrer (R18), Anwesenheit passend zur Ausbildung (R19). Themen und Stundenzahlen hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt, aber nicht im Wortlaut geprüft: steht als offener Punkt in 01 · Abschnitt 8. Lokal getestet, am 15.12.2026 in Supabase eingespielt. |
+| 14 | „Baue auch noch den Ausbildungsstand ein, damit man wirklich verfolgen kann, wie weit ein Fahrschüler ist und wie viele und welche Stunden er noch braucht“ | Checkliste je Ausbildung mit Soll, Ist und offenen Punkten (Nachweise, Themen, Sonderfahrten, Prüfungen) und nächster Schritt. Weiter nur abgeleitet, nichts zusätzlich gespeichert. Lokal mit den Musterdaten geprüft, danach in Supabase angelegt. |
 
 
 
-## 3 · Wo die KI falsch lag, und die Korrektur
+## 3 · Wo die KI falsch lag und die Korrektur
 
 | # | Fehler | Wie bemerkt | Korrektur |
 |---|---|---|---|
@@ -69,7 +71,7 @@ haben. Deshalb die Zeile ✍️.
 
 ---
 
-## 4 · Eigenanteil: was wir bewusst ohne KI gemacht haben, und warum ✍️
+## 4 · Eigenanteil: was wir bewusst ohne KI gemacht haben und warum ✍️
 
 - **Miniwelt und ER-Modell (`01_miniwelt_er_modell.md`):** Den Text hat Alexander Adler weitgehend selbst neu
   geschrieben. Inhaltlich (Modell, Tabellen, Kardinalitäten, Entscheidung „ableiten statt speichern", Regeln)
@@ -107,6 +109,6 @@ Jede Zeile Code und jedes Ergebnis in einem Satz erklären können. Vor der Abga
 - [ ] Funktion `ausbildungsstand` (CTEs, `BOOL_OR`, `FILTER`, `GREATEST`)
 - [ ] Sicht `v_pruefung_versuch` (`ROW_NUMBER() OVER (PARTITION BY …)`)
 
-## 7 · Ausblick: wie KI diese Tätigkeit verändert, und welche Fähigkeiten wir ausbauen ✍️
+## 7 · Ausblick: wie KI diese Tätigkeit verändert und welche Fähigkeiten wir ausbauen ✍️
 
 -

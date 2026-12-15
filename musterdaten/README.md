@@ -22,7 +22,7 @@ ebenso stimmigen Datenbestand.
 | Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in elf Ausbildungsklassen (B, B197, B78, BE, AM, A1, A2, A, A80 und die Aufstiege A1→A2, A2→A); mehr Pkw-Schüler lernen auf Automatik (B197, B78) als auf Schaltwagen; rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R19 ein |
 | Mitgebrachte Fahrerlaubnisse | wer BE oder einen Aufstieg ohne passende Ausbildung bei uns beginnt, bringt B, A1 bzw. A2 mit (beim Aufstieg seit mindestens 2 Jahren) |
 | Nachweise | Sehtest und Erste-Hilfe-Kurs je Schüler, meist kurz vor oder nach der Anmeldung; ein neuer Sehtest, wenn der alte bei einer Prüfung älter als 2 Jahre wäre; bei BE keine |
-| Theorieunterricht | fester Wochenplan im einzigen Schulungsraum, 18:15–19:45: Mo und Mi Grundstoff (12 Themen reihum), Di Zusatzstoff Zweirad, Do Zusatzstoff Pkw; Lehrer zufällig unter den passend berechtigten; Schüler besuchen die Themen, die ihnen noch fehlen, und verpassen 15 % der Termine; die Theorieprüfung erst nach dem letzten Pflichtthema |
+| Theorieunterricht | fester Wochenplan im einzigen Schulungsraum, 18:15–19:45: Mo und Mi Grundstoff (12 Themen reihum), Di Zusatzstoff Zweirad, Do Zusatzstoff Pkw; Lehrer zufällig unter den passend berechtigten; Schüler besuchen die noch fehlenden Themen und verpassen 15 % der Termine; die Theorieprüfung erst nach dem letzten Pflichtthema |
 | Begleitpersonen | ein oder zwei Elternteile je BF17-Ausbildung, 38–56 Jahre alt, Führerschein seit dem 18.–25. Lebensjahr |
 | Zahlungen | monatliche Abrechnung nach der Preisliste in `sql/01_schema.sql`; säumige Zahler hinterlassen offene Posten |
 | Muster und Auffälligkeiten | **welcher** Fahrlehrer welche Rolle hat, **wie stark** der Effekt ist und **wann** etwas passiert, wird gezogen |
@@ -67,7 +67,7 @@ Gezogene Rollen und Ereignisse in diesem Lauf (stehen auch in `bericht.json`):
 ## Annahmen prüfen
 
 ⚠️ **Die Bereiche und Quoten in Teil 1 hat Claude vorgeschlagen.** Bewertet wird laut Kurs die Herleitung.
-Prüft deshalb jede Annahme, ändert, was ihr anders seht, und begründet sie in eigenen Worten.
+Prüft deshalb jede Annahme. Was ihr anders seht, ändert ihr und begründet es in eigenen Worten.
 
 ## Direkt nach Supabase laden (Teil 9)
 

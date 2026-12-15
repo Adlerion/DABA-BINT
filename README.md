@@ -7,7 +7,7 @@ Prüfungsleistungen an der THWS bei Prof. Butscher, WS 26/27, jeweils Thema 01 �
 | **Team** | Alexander Adler, Marie Müller, Loris Starkmann |
 | **Abgabe** | 19.01.2027 im Moodle (beide Fächer) · Themenwechsel möglich bis 06.01.2027 |
 | **DABA** (Datenbanken) | Wir bauen die Datenbank einer Fahrschule: von der Miniwelt bis zur laufenden DB mit Daten |
-| **BINT** (Business Intelligence) | Wir werten dieselbe Datenbank aus. Leitfrage: *Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen Prüfung, und woran könnte das liegen?* |
+| **BINT** (Business Intelligence) | Wir werten dieselbe Datenbank aus. Leitfrage: *Welcher Fahrlehrer braucht im Schnitt die meisten Stunden bis zur bestandenen Prüfung und woran könnte das liegen?* |
 
 ---
 
@@ -34,7 +34,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | 1 | Miniwelt, was bewusst nicht abgebildet wird | ✅ Entwurf, im Team abstimmen | 01 · Abschnitt 1 |
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
-| 4 | Relationales Modell und angelegte Datenbank | ✅ überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; 🟡 Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit und R16–R19 (ebenfalls 15.12.2026) bisher nur lokal | sql/01_schema.sql |
+| 4 | Relationales Modell und angelegte Datenbank | ✅ überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt | sql/01_schema.sql |
 | 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
 | 6 | Abfragen, die fachliche Fragen beantworten | ⏳ erste Bausteine vorhanden | 01 · Abschnitt 3 |
 | – | KI-Transparenz | 🟡 begonnen, Team muss ergänzen | ki_transparenz.md |
@@ -58,15 +58,16 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 - **Zugang in PyCharm:** Database-Fenster (Zylinder rechts) → globale Verbindung über den Session Pooler
 - **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
-- **Inhalt aktuell (Supabase, seit 15.12.2026):** überarbeitetes Schema mit den neuen Musterdaten (Seed 2026):
-  253 Schüler, 255 Ausbildungen, davon 66 mit begleitetem Fahren, 7.299 Fahrstunden, 711 Prüfungen, 474 Nachweise,
-  109 Begleitpersonen, 1.289 Zahlungen, 17 Fahrzeuge. Alle Regeln R1–R15 eingehalten.
+- **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht und Ausbildungsstand, dazu die Musterdaten (Seed 2026):
+  252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden, 620 Prüfungen, 418 Theoriestunden
+  mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R19 eingehalten.
 
 ```sql
 -- Zum Ausprobieren
 SELECT * FROM fahrschule.ausbildungsklasse;
 SELECT * FROM fahrschule.pflichtstunden;
 SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- Stand aller Ausbildungen zum Stichtag
+SELECT * FROM fahrschule.v_offene_anforderungen;            -- was laufenden Ausbildungen noch fehlt (Stunden, Themen, Prüfungen)
 SELECT * FROM fahrschule.v_kontostand WHERE offen > 0;      -- offene Beträge
 ```
 

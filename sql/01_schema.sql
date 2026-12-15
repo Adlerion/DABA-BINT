@@ -74,7 +74,7 @@ CREATE TABLE ausbildungsklasse (
     CHECK (theorie_noetig OR (theorie_grundstoff = 0 AND theorie_zusatzstoff = 0))
 );
 
--- Arten von Nachweisen, die man vor der Prüfung braucht, und wie lange sie gelten
+-- Arten von Nachweisen für die Prüfung und wie lange sie gelten
 CREATE TABLE nachweisart (
     nachweisart_id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     bezeichnung     varchar(40)  NOT NULL UNIQUE,
@@ -310,7 +310,7 @@ LANGUAGE sql STABLE AS $$
            AND p.art = 'Praxis' AND p.bestanden))
 $$;
 
--- Hat ein Schüler an einem Tag alle Nachweise, und sind sie noch gültig?
+-- Hat ein Schüler an einem Tag alle Nachweise und sind sie noch gültig?
 -- Ein Nachweis zählt, wenn er vor dem Tag liegt und (falls befristet) am Tag noch nicht abgelaufen ist.
 CREATE FUNCTION nachweise_gueltig(p_schueler integer, p_tag date) RETURNS boolean
 LANGUAGE sql STABLE AS $$
@@ -503,7 +503,7 @@ CREATE TRIGGER theoriestunde_pruefen
     FOR EACH ROW EXECUTE FUNCTION theoriestunde_pruefen();
 
 -- R19: Anwesenheit nur in Ausbildungen mit Theorie, während der Ausbildung, beim Zusatzstoff nur das passende
---      (Pkw oder Zweirad), und nicht während einer eigenen Fahrstunde
+--      (Pkw oder Zweirad) und nicht während einer eigenen Fahrstunde
 CREATE FUNCTION anwesenheit_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -702,8 +702,10 @@ RETURNS TABLE (
     praxis_bestanden      boolean,
     praxis_versuche       bigint,
     theoriestunden        bigint,
+    theorie_themen_offen  bigint,
     nachweise_ok          boolean,
-    phase                 text
+    phase                 text,
+    naechster_schritt     text
 )
 LANGUAGE sql STABLE AS $$
     WITH st AS (
@@ -735,36 +737,197 @@ LANGUAGE sql STABLE AS $$
         FROM fahrschule.pruefung p
         WHERE p.datum + p.uhrzeit < p_stichtag
         GROUP BY p.ausbildung_id
-    )
+    ),
+    tu AS (   -- Theorieunterricht: besuchte Stunden und verschiedene Themen je Stoff
+        SELECT an.ausbildung_id,
+               COUNT(*)                                                       AS stunden,
+               COUNT(DISTINCT t.thema_id) FILTER (WHERE th.stoff = 'Grundstoff')  AS grund,
+               COUNT(DISTINCT t.thema_id) FILTER (WHERE th.stoff = 'Zusatzstoff') AS zusatz
+        FROM fahrschule.anwesenheit an
+        JOIN fahrschule.theoriestunde t ON t.theoriestunde_id = an.theoriestunde_id
+        JOIN fahrschule.thema th        ON th.thema_id = t.thema_id
+        WHERE t.beginn < p_stichtag
+        GROUP BY an.ausbildung_id
+    ),
+    x AS (
     SELECT a.ausbildung_id,
            a.schueler_id,
            k.kuerzel,
-           COALESCE(g.einheiten, 0),
-           COALESCE(o.pflichtstunden_offen, 0),
-           COALESCE(pr.theorie_bestanden, false),
-           COALESCE(pr.praxis_bestanden, false),
-           COALESCE(pr.praxis_versuche, 0),
-           (SELECT count(*) FROM fahrschule.anwesenheit an
-            JOIN fahrschule.theoriestunde t ON t.theoriestunde_id = an.theoriestunde_id
-            WHERE an.ausbildung_id = a.ausbildung_id AND t.beginn < p_stichtag),
-           k.voraussetzung_id IS NOT NULL OR fahrschule.nachweise_gueltig(a.schueler_id, p_stichtag::date),
+           COALESCE(g.einheiten, 0)                AS einheiten_gesamt,
+           COALESCE(o.pflichtstunden_offen, 0)     AS pflichtstunden_offen,
+           COALESCE(pr.theorie_bestanden, false)   AS theorie_bestanden,
+           COALESCE(pr.praxis_bestanden, false)    AS praxis_bestanden,
+           COALESCE(pr.praxis_versuche, 0)         AS praxis_versuche,
+           COALESCE(tu.stunden, 0)                 AS theoriestunden,
+           GREATEST(k.theorie_grundstoff - COALESCE(tu.grund, 0), 0)
+             + GREATEST(k.theorie_zusatzstoff - COALESCE(tu.zusatz, 0), 0) AS theorie_themen_offen,
+           k.voraussetzung_id IS NOT NULL OR fahrschule.nachweise_gueltig(a.schueler_id, p_stichtag::date) AS nachweise_ok,
            CASE
                WHEN COALESCE(pr.praxis_bestanden, false)               THEN 'abgeschlossen'
                WHEN a.abbruch_am IS NOT NULL AND a.abbruch_am < p_stichtag THEN 'abgebrochen'
                WHEN COALESCE(pr.theorie_bestanden, false) OR NOT k.theorie_noetig THEN 'praktische Ausbildung'
                ELSE 'Grundausbildung'
-           END
+           END AS phase,
+           k.theorie_noetig
     FROM fahrschule.ausbildung a
     JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
     LEFT JOIN gesamt g ON g.ausbildung_id = a.ausbildung_id
     LEFT JOIN offen  o ON o.ausbildung_id = a.ausbildung_id
     LEFT JOIN pr        ON pr.ausbildung_id = a.ausbildung_id
+    LEFT JOIN tu        ON tu.ausbildung_id = a.ausbildung_id
     WHERE a.beginn_am < p_stichtag
+    )
+    -- Was als Nächstes ansteht, in der Reihenfolge, in der die Regeln es verlangen
+    SELECT x.ausbildung_id, x.schueler_id, x.kuerzel, x.einheiten_gesamt, x.pflichtstunden_offen,
+           x.theorie_bestanden, x.praxis_bestanden, x.praxis_versuche, x.theoriestunden, x.theorie_themen_offen,
+           x.nachweise_ok, x.phase,
+           CASE
+               WHEN x.phase IN ('abgeschlossen', 'abgebrochen') THEN NULL
+               WHEN NOT x.nachweise_ok THEN 'Sehtest bzw. Erste-Hilfe-Kurs nachweisen'
+               WHEN x.theorie_noetig AND NOT x.theorie_bestanden AND x.theorie_themen_offen > 0
+                   THEN 'Theorieunterricht: noch ' || x.theorie_themen_offen || ' Themen'
+               WHEN x.theorie_noetig AND NOT x.theorie_bestanden THEN 'Theorieprüfung'
+               WHEN x.pflichtstunden_offen > 0
+                   THEN 'Sonderfahrten: noch ' || x.pflichtstunden_offen || ' Einheiten'
+               ELSE 'Praxisprüfung'
+           END
+    FROM x
+$$;
+
+-- Ausbildungsstand im Detail: eine Zeile je Anforderung einer Ausbildung (Checkliste).
+-- soll/ist/offen zählen Nachweise, Themen, 45-Minuten-Einheiten bzw. Prüfungen; fehlt nennt, was noch fehlt.
+-- Beispiel: SELECT * FROM fahrschule.ausbildungsfortschritt('2026-06-30') WHERE ausbildung_id = 42 ORDER BY schritt;
+CREATE FUNCTION ausbildungsfortschritt(p_stichtag timestamp DEFAULT now()::timestamp)
+RETURNS TABLE (
+    ausbildung_id  integer,
+    schueler_id    integer,
+    klasse         varchar,
+    schritt        integer,
+    bereich        text,
+    anforderung    text,
+    soll           integer,
+    ist            integer,
+    offen          integer,
+    erledigt       boolean,
+    fehlt          text
+)
+LANGUAGE sql STABLE AS $$
+    WITH a AS (
+        SELECT a.ausbildung_id, a.schueler_id, a.begleitetes_fahren, k.klasse_id, k.kuerzel, k.lehrberechtigung_id,
+               k.voraussetzung_id, k.theorie_noetig, k.theorie_grundstoff, k.theorie_zusatzstoff
+        FROM fahrschule.ausbildung a
+        JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+        WHERE a.beginn_am < p_stichtag
+    ),
+    besucht AS (
+        SELECT DISTINCT an.ausbildung_id, t.thema_id
+        FROM fahrschule.anwesenheit an
+        JOIN fahrschule.theoriestunde t ON t.theoriestunde_id = an.theoriestunde_id
+        WHERE t.beginn < p_stichtag
+    ),
+    theorie AS (   -- je Stoff: Pflichtzahl, besuchte Themen und die noch fehlenden Themen
+        SELECT a.ausbildung_id, th.stoff,
+               MAX(CASE th.stoff WHEN 'Grundstoff' THEN a.theorie_grundstoff ELSE a.theorie_zusatzstoff END) AS soll,
+               COUNT(b.thema_id)::int AS ist,
+               COUNT(*)::int          AS angebot,
+               string_agg(th.nummer || ' ' || th.bezeichnung, ', ' ORDER BY th.nummer)
+                   FILTER (WHERE b.thema_id IS NULL) AS fehlende
+        FROM a
+        JOIN fahrschule.thema th ON th.lehrberechtigung_id IS NULL OR th.lehrberechtigung_id = a.lehrberechtigung_id
+        LEFT JOIN besucht b ON b.ausbildung_id = a.ausbildung_id AND b.thema_id = th.thema_id
+        WHERE a.theorie_noetig
+        GROUP BY a.ausbildung_id, th.stoff
+    ),
+    fahrten AS (
+        SELECT f.ausbildung_id, f.stundenart_id, (SUM(f.dauer_min) / 45)::int AS einheiten
+        FROM fahrschule.fahrstunde f
+        WHERE f.status = 'durchgeführt' AND f.beginn < p_stichtag
+        GROUP BY f.ausbildung_id, f.stundenart_id
+    ),
+    pr AS (
+        SELECT p.ausbildung_id, p.art, BOOL_OR(p.bestanden) AS bestanden, COUNT(*)::int AS versuche
+        FROM fahrschule.pruefung p
+        WHERE p.datum + p.uhrzeit < p_stichtag
+        GROUP BY p.ausbildung_id, p.art
+    ),
+    bis AS (   -- Nachweise zählen bis zur bestandenen Praxisprüfung, danach ist ihr Ablauf egal
+        SELECT a.ausbildung_id,
+               COALESCE((SELECT MIN(p.datum) FROM fahrschule.pruefung p
+                         WHERE p.ausbildung_id = a.ausbildung_id AND p.art = 'Praxis' AND p.bestanden
+                           AND p.datum + p.uhrzeit < p_stichtag), p_stichtag::date) AS tag
+        FROM a
+    ),
+    liste AS (
+        -- 1: Sehtest und Erste-Hilfe-Kurs (nicht bei BE und Aufstieg), gültig am Stichtag bzw. bei der Praxisprüfung
+        SELECT a.ausbildung_id, 1 AS schritt, 'Nachweis' AS bereich, na.bezeichnung::text AS anforderung, 1 AS soll,
+               (EXISTS (SELECT 1 FROM fahrschule.nachweis n
+                        WHERE n.schueler_id = a.schueler_id AND n.nachweisart_id = na.nachweisart_id
+                          AND n.datum < bis.tag
+                          AND (na.gueltig_monate IS NULL
+                               OR n.datum + na.gueltig_monate * interval '1 month' >= bis.tag)))::int AS ist,
+               NULL::text AS fehlt
+        FROM a JOIN bis ON bis.ausbildung_id = a.ausbildung_id CROSS JOIN fahrschule.nachweisart na
+        WHERE a.voraussetzung_id IS NULL
+        UNION ALL
+        -- 2: Theorieunterricht, Grund- und Zusatzstoff
+        SELECT t.ausbildung_id, 2, 'Theorieunterricht', t.stoff, t.soll, t.ist,
+               CASE WHEN t.ist >= t.soll THEN NULL
+                    WHEN t.angebot > t.soll THEN (t.soll - t.ist) || ' aus: ' || t.fehlende
+                    ELSE t.fehlende END
+        FROM theorie t
+        UNION ALL
+        -- 3: Theorieprüfung
+        SELECT a.ausbildung_id, 3, 'Prüfung', 'Theorieprüfung', 1, COALESCE(pr.bestanden, false)::int,
+               CASE WHEN NOT COALESCE(pr.bestanden, false) AND pr.versuche > 0
+                    THEN pr.versuche || ' Versuch(e) nicht bestanden' END
+        FROM a LEFT JOIN pr ON pr.ausbildung_id = a.ausbildung_id AND pr.art = 'Theorie'
+        WHERE a.theorie_noetig
+        UNION ALL
+        -- 4: Begleitperson bei BF17 (vor der Praxisprüfung)
+        SELECT a.ausbildung_id, 4, 'Begleitperson', 'mindestens eine Begleitperson', 1,
+               LEAST((SELECT COUNT(*) FROM fahrschule.begleitperson bp WHERE bp.ausbildung_id = a.ausbildung_id), 1)::int,
+               NULL
+        FROM a WHERE a.begleitetes_fahren
+        UNION ALL
+        -- 5: Übungsfahrten ohne Mindestzahl (über die Prüfungsreife entscheidet der Fahrlehrer)
+        SELECT a.ausbildung_id, 5, 'Fahrstunden', s.bezeichnung::text, NULL, COALESCE(f.einheiten, 0),
+               'keine Mindestzahl, der Fahrlehrer entscheidet über die Prüfungsreife'
+        FROM a
+        JOIN fahrschule.stundenart s ON s.bezeichnung = 'Übungsfahrt'
+        LEFT JOIN fahrten f ON f.ausbildung_id = a.ausbildung_id AND f.stundenart_id = s.stundenart_id
+        UNION ALL
+        -- 6: Pflichtstunden je Stundenart (Sonderfahrten, bei B197 die Schaltwagen-Stunden)
+        SELECT a.ausbildung_id, 6, 'Fahrstunden', s.bezeichnung::text, pf.mindest_einheiten, COALESCE(f.einheiten, 0), NULL
+        FROM a
+        JOIN fahrschule.pflichtstunden pf ON pf.klasse_id = a.klasse_id
+        JOIN fahrschule.stundenart s      ON s.stundenart_id = pf.stundenart_id
+        LEFT JOIN fahrten f ON f.ausbildung_id = a.ausbildung_id AND f.stundenart_id = pf.stundenart_id
+        UNION ALL
+        -- 7: Praxisprüfung
+        SELECT a.ausbildung_id, 7, 'Prüfung', 'Praxisprüfung', 1, COALESCE(pr.bestanden, false)::int,
+               CASE WHEN NOT COALESCE(pr.bestanden, false) AND pr.versuche > 0
+                    THEN pr.versuche || ' Versuch(e) nicht bestanden' END
+        FROM a LEFT JOIN pr ON pr.ausbildung_id = a.ausbildung_id AND pr.art = 'Praxis'
+    )
+    SELECT l.ausbildung_id, a.schueler_id, a.kuerzel, l.schritt, l.bereich, l.anforderung, l.soll, l.ist,
+           CASE WHEN l.soll IS NOT NULL THEN GREATEST(l.soll - l.ist, 0) END,
+           l.ist >= l.soll,
+           l.fehlt
+    FROM liste l
+    JOIN a ON a.ausbildung_id = l.ausbildung_id
 $$;
 
 -- Bequeme Sicht auf den heutigen Stand
 CREATE VIEW v_ausbildungsstand_heute AS
 SELECT * FROM ausbildungsstand();
+
+-- Was laufenden Ausbildungen heute noch fehlt (offene Punkte der Checkliste)
+CREATE VIEW v_offene_anforderungen AS
+SELECT f.*
+FROM ausbildungsfortschritt() f
+JOIN ausbildungsstand() s ON s.ausbildung_id = f.ausbildung_id
+WHERE s.phase IN ('Grundausbildung', 'praktische Ausbildung')
+  AND NOT f.erledigt;
 
 -- Alle Nachweise mit ihrem Ablaufdatum (leer = unbegrenzt gültig)
 CREATE VIEW v_nachweis AS
