@@ -61,9 +61,9 @@
 <text x="925" y="222" font-size="11.5" fill="#888">int</text>
 </g>
 <g transform="translate(0,260)">
-<g fill="none" stroke="#333" stroke-width="1.4"><path d="M 535 550 L 535 640"/><path d="M 660 420 L 760 420"/><path d="M 1150 235 L 1150 300 L 960 300 L 960 330"/><path d="M 1010 350 L 1380 350 L 1380 280 L 1460 280"/><path d="M 1010 450 L 1460 450"/><path d="M 1010 480 L 1060 480 L 1060 580 L 1110 580"/><path d="M 885 517 L 885 860"/><path d="M 1360 130 L 1460 130"/><path d="M 1360 215 L 1405 215 L 1405 272 A 8 8 0 0 1 1405 288 L 1405 420 L 1460 420"/><path d="M 1110 140 L 1010 140"/><path d="M 660 140 L 760 140"/><path d="M 410 170 L 30 170 L 30 1120 L 760 1120"/><path d="M 310 790 L 360 790 L 360 520 L 410 520"/><path d="M 185 1000 L 185 863"/><path d="M 310 1020 L 760 1020"/><path d="M 310 1070 L 760 1070"/><path d="M 310 400 L 410 400"/><path d="M 185 475 L 185 560"/><path d="M 660 830 L 710 830 L 710 500 L 760 500"/><path d="M 1710 255 L 1810 255"/><path d="M 1710 300 L 1810 300" stroke-dasharray="7 5"/><path d="M 1710 385 L 1810 385"/><path d="M 1710 420 L 1810 420" stroke-dasharray="7 5"/><path d="M 1935 438 L 1935 860"/><path d="M 1935 942 L 1935 1230 L 885 1230 L 885 1173"/><path d="M 1010 900 L 1110 900"/><path d="M 1360 900 L 1460 900"/><path d="M 1585 860 L 1585 589"/><path d="M 1010 990 L 1060 990 L 1060 1060 L 1110 1060"/><path d="M 1500 963 L 1500 1090 L 1360 1090"/></g>
-<g font-size="12.5" font-weight="700" fill="#b03a2e"><text x="542" y="567" text-anchor="start">0..n</text><text x="542" y="633" text-anchor="start">0..1</text><text x="666" y="414" text-anchor="start">1</text><text x="754" y="414" text-anchor="end">1..n</text><text x="1157" y="252" text-anchor="start">1</text><text x="967" y="323" text-anchor="start">0..n</text><text x="1016" y="344" text-anchor="start">1</text><text x="1454" y="274" text-anchor="end">0..n</text><text x="1016" y="444" text-anchor="start">1</text><text x="1454" y="444" text-anchor="end">0..n</text><text x="1016" y="474" text-anchor="start">1</text><text x="1104" y="574" text-anchor="end">0..n</text><text x="892" y="534" text-anchor="start">0..n</text><text x="892" y="853" text-anchor="start">1</text><text x="1366" y="124" text-anchor="start">0..1</text><text x="1454" y="124" text-anchor="end">0..n</text><text x="1366" y="209" text-anchor="start">1</text><text x="1454" y="414" text-anchor="end">0..n</text><text x="1104" y="134" text-anchor="end">1</text><text x="1016" y="134" text-anchor="start">1..n</text><text x="666" y="134" text-anchor="start">1</text><text x="754" y="134" text-anchor="end">0..n</text><text x="404" y="164" text-anchor="end">1</text><text x="754" y="1114" text-anchor="end">1..n</text><text x="316" y="784" text-anchor="start">0..n</text><text x="404" y="514" text-anchor="end">1</text><text x="192" y="993" text-anchor="start">1</text><text x="192" y="880" text-anchor="start">0..n</text><text x="316" y="1014" text-anchor="start">1</text><text x="754" y="1014" text-anchor="end">1..n</text><text x="316" y="1064" text-anchor="start">0..1</text><text x="754" y="1064" text-anchor="end">0..n</text><text x="316" y="394" text-anchor="start">0..n</text><text x="404" y="394" text-anchor="end">1</text><text x="192" y="492" text-anchor="start">0..n</text><text x="192" y="553" text-anchor="start">1</text><text x="666" y="824" text-anchor="start">0..n</text><text x="754" y="494" text-anchor="end">1</text><text x="1716" y="249" text-anchor="start">0..n</text><text x="1804" y="249" text-anchor="end">0..1</text><text x="1716" y="294" text-anchor="start">0..n</text><text x="1804" y="294" text-anchor="end">0..1</text><text x="1716" y="379" text-anchor="start">0..n</text><text x="1804" y="379" text-anchor="end">1</text><text x="1716" y="414" text-anchor="start">0..n</text><text x="1804" y="414" text-anchor="end">0..1</text><text x="1942" y="455" text-anchor="start">1</text><text x="1942" y="853" text-anchor="start">1..n</text><text x="1942" y="959" text-anchor="start">0..n</text><text x="892" y="1190" text-anchor="start">1</text><text x="1016" y="894" text-anchor="start">1</text><text x="1104" y="894" text-anchor="end">0..n</text><text x="1366" y="894" text-anchor="start">0..n</text><text x="1454" y="894" text-anchor="end">1</text><text x="1592" y="853" text-anchor="start">1</text><text x="1592" y="606" text-anchor="start">0..n</text><text x="1016" y="984" text-anchor="start">1</text><text x="1104" y="1054" text-anchor="end">1..n</text><text x="1507" y="980" text-anchor="start">0..1</text><text x="1366" y="1084" text-anchor="start">0..n</text></g>
-<g font-size="12" font-style="italic" fill="#444"><text x="527" y="600" text-anchor="end">wohnt in (1:n)</text><text x="710" y="440" text-anchor="middle">absolviert (1:n)</text><text x="1040" y="293" text-anchor="middle">ist Stammfahrlehrer von (1:n)</text><text x="1235" y="343" text-anchor="middle">hat Versuch (1:n)</text><text x="1235" y="468" text-anchor="middle">umfasst (1:n)</text><text x="1052" y="540" text-anchor="end">bezahlt durch (1:n)</text><text x="877" y="690" text-anchor="end">in Klasse (1:n)</text><text x="1410" y="80" text-anchor="middle">begleitet, nur Praxis (1:n)</text><text x="1397" y="400" text-anchor="end">erteilt (1:n)</text><text x="1060" y="160" text-anchor="middle">hat (1:n)</text><text x="710" y="80" text-anchor="middle">erteilt als (1:n)</text><text x="38" y="720" text-anchor="start">erforderlich für (1:n)</text><text x="352" y="700" text-anchor="end">bringt mit (1:n)</text><text x="177" y="940" text-anchor="end">mitgebracht als (1:n)</text><text x="485" y="1012" text-anchor="middle">erteilt durch (1:n)</text><text x="485" y="1090" text-anchor="middle">vorausgesetzt für (1:n)</text><text x="360" y="440" text-anchor="middle">legt vor (1:n)</text><text x="177" y="522" text-anchor="end">ist Art von (1:n)</text><text x="718" y="650" text-anchor="start">begleitet von (1:n)</text><text x="1927" y="650" text-anchor="end">zugelassen für (1:n)</text><text x="1585" y="1248" text-anchor="middle">für Klasse (1:n)</text><text x="1060" y="920" text-anchor="middle">fordert (1:n)</text><text x="1410" y="852" text-anchor="middle">gefordert als (1:n)</text><text x="1577" y="740" text-anchor="end">ist Art von (1:n)</text><text x="1060" y="978" text-anchor="middle">hat Preis (1:n)</text><text x="1508" y="1040" text-anchor="start">bepreist, nur Fahrstunde (1:n)</text><text x="1718" y="205" text-anchor="start">genutzt in, nur Praxis (1:n)</text><text x="1718" y="222" text-anchor="start">gestrichelt: Anhänger, nur BE (1:n)</text><text x="1718" y="462" text-anchor="start">genutzt in (1:n)</text><text x="1718" y="479" text-anchor="start">gestrichelt: Anhänger, nur BE (1:n)</text></g>
+<g fill="none" stroke="#333" stroke-width="1.4"><path d="M 535 550 L 535 640"/><path d="M 660 420 L 760 420"/><path d="M 1150 235 L 1150 300 L 960 300 L 960 330"/><path d="M 1010 350 L 1380 350 L 1380 280 L 1460 280"/><path d="M 1010 450 L 1460 450"/><path d="M 1010 480 L 1060 480 L 1060 580 L 1110 580"/><path d="M 1010 505 L 1035 505 L 1035 875 L 1010 875"/><path d="M 800 517 L 800 556"/><path d="M 1360 130 L 1460 130"/><path d="M 1360 215 L 1405 215 L 1405 272 A 8 8 0 0 1 1405 288 L 1405 420 L 1460 420"/><path d="M 1110 140 L 1010 140"/><path d="M 660 140 L 760 140"/><path d="M 410 170 L 30 170 L 30 1120 L 760 1120"/><path d="M 310 790 L 360 790 L 360 520 L 410 520"/><path d="M 185 1000 L 185 863"/><path d="M 310 1020 L 760 1020"/><path d="M 310 1070 L 760 1070"/><path d="M 310 400 L 410 400"/><path d="M 185 475 L 185 560"/><path d="M 660 830 L 710 830 L 710 500 L 760 500"/><path d="M 1710 255 L 1810 255"/><path d="M 1710 285 L 1810 285" stroke-dasharray="7 5"/><path d="M 1710 315 L 1810 315" stroke-dasharray="2 4"/><path d="M 1710 375 L 1810 375"/><path d="M 1710 400 L 1810 400" stroke-dasharray="7 5"/><path d="M 1710 425 L 1810 425" stroke-dasharray="2 4"/><path d="M 1935 438 L 1935 860"/><path d="M 1935 942 L 1935 1230 L 885 1230 L 885 1194"/><path d="M 1010 900 L 1110 900"/><path d="M 1360 900 L 1460 900"/><path d="M 1585 860 L 1585 610"/><path d="M 1010 990 L 1060 990 L 1060 1060 L 1110 1060"/><path d="M 1500 963 L 1500 1090 L 1360 1090"/></g>
+<g font-size="12.5" font-weight="700" fill="#b03a2e"><text x="542" y="567" text-anchor="start">0..n</text><text x="542" y="633" text-anchor="start">0..1</text><text x="666" y="414" text-anchor="start">1</text><text x="754" y="414" text-anchor="end">1..n</text><text x="1157" y="252" text-anchor="start">1</text><text x="967" y="323" text-anchor="start">0..n</text><text x="1016" y="344" text-anchor="start">1</text><text x="1454" y="274" text-anchor="end">0..n</text><text x="1016" y="444" text-anchor="start">1</text><text x="1454" y="444" text-anchor="end">0..n</text><text x="1016" y="474" text-anchor="start">1</text><text x="1104" y="574" text-anchor="end">0..n</text><text x="1016" y="499" text-anchor="start">0..n</text><text x="1016" y="869" text-anchor="start">1</text><text x="807" y="534" text-anchor="start">1</text><text x="807" y="549" text-anchor="start">0..1</text><text x="1366" y="124" text-anchor="start">0..1</text><text x="1454" y="124" text-anchor="end">0..n</text><text x="1366" y="209" text-anchor="start">1</text><text x="1454" y="414" text-anchor="end">0..n</text><text x="1104" y="134" text-anchor="end">1</text><text x="1016" y="134" text-anchor="start">1..n</text><text x="666" y="134" text-anchor="start">1</text><text x="754" y="134" text-anchor="end">0..n</text><text x="404" y="164" text-anchor="end">1</text><text x="754" y="1114" text-anchor="end">1..n</text><text x="316" y="784" text-anchor="start">0..n</text><text x="404" y="514" text-anchor="end">1</text><text x="192" y="993" text-anchor="start">1</text><text x="192" y="880" text-anchor="start">0..n</text><text x="316" y="1014" text-anchor="start">1</text><text x="754" y="1014" text-anchor="end">1..n</text><text x="316" y="1064" text-anchor="start">0..1</text><text x="754" y="1064" text-anchor="end">0..n</text><text x="316" y="394" text-anchor="start">0..n</text><text x="404" y="394" text-anchor="end">1</text><text x="192" y="492" text-anchor="start">0..n</text><text x="192" y="553" text-anchor="start">1</text><text x="666" y="824" text-anchor="start">0..n</text><text x="754" y="494" text-anchor="end">1</text><text x="1716" y="249" text-anchor="start">0..n</text><text x="1804" y="249" text-anchor="end">0..1</text><text x="1716" y="279" text-anchor="start">0..n</text><text x="1804" y="279" text-anchor="end">0..1</text><text x="1716" y="309" text-anchor="start">0..n</text><text x="1804" y="309" text-anchor="end">0..1</text><text x="1716" y="369" text-anchor="start">0..n</text><text x="1804" y="369" text-anchor="end">1</text><text x="1716" y="394" text-anchor="start">0..n</text><text x="1804" y="394" text-anchor="end">0..1</text><text x="1716" y="419" text-anchor="start">0..n</text><text x="1804" y="419" text-anchor="end">0..1</text><text x="1942" y="455" text-anchor="start">1</text><text x="1942" y="853" text-anchor="start">1..n</text><text x="1942" y="959" text-anchor="start">0..n</text><text x="892" y="1211" text-anchor="start">1</text><text x="1016" y="894" text-anchor="start">1</text><text x="1104" y="894" text-anchor="end">0..n</text><text x="1366" y="894" text-anchor="start">0..n</text><text x="1454" y="894" text-anchor="end">1</text><text x="1592" y="853" text-anchor="start">1</text><text x="1592" y="627" text-anchor="start">0..n</text><text x="1016" y="984" text-anchor="start">1</text><text x="1104" y="1054" text-anchor="end">1..n</text><text x="1507" y="980" text-anchor="start">0..1</text><text x="1366" y="1084" text-anchor="start">0..n</text></g>
+<g font-size="12" font-style="italic" fill="#444"><text x="527" y="600" text-anchor="end">wohnt in (1:n)</text><text x="710" y="440" text-anchor="middle">absolviert (1:n)</text><text x="1040" y="293" text-anchor="middle">ist Stammfahrlehrer von (1:n)</text><text x="1235" y="343" text-anchor="middle">hat Versuch (1:n)</text><text x="1235" y="468" text-anchor="middle">umfasst (1:n)</text><text x="1052" y="540" text-anchor="end">bezahlt durch (1:n)</text><text x="1043" y="700" text-anchor="start">in Klasse (1:n)</text><text x="820" y="541" text-anchor="start">hat Stand (1:1)</text><text x="1410" y="80" text-anchor="middle">begleitet, nur Praxis (1:n)</text><text x="1397" y="400" text-anchor="end">erteilt (1:n)</text><text x="1060" y="160" text-anchor="middle">hat (1:n)</text><text x="710" y="80" text-anchor="middle">erteilt als (1:n)</text><text x="38" y="720" text-anchor="start">erforderlich für (1:n)</text><text x="352" y="700" text-anchor="end">bringt mit (1:n)</text><text x="177" y="940" text-anchor="end">mitgebracht als (1:n)</text><text x="485" y="1012" text-anchor="middle">erteilt durch (1:n)</text><text x="485" y="1090" text-anchor="middle">vorausgesetzt für (1:n)</text><text x="360" y="440" text-anchor="middle">legt vor (1:n)</text><text x="177" y="522" text-anchor="end">ist Art von (1:n)</text><text x="718" y="650" text-anchor="start">begleitet von (1:n)</text><text x="1927" y="650" text-anchor="end">zugelassen für (1:n)</text><text x="1585" y="1248" text-anchor="middle">für Klasse (1:n)</text><text x="1060" y="920" text-anchor="middle">fordert (1:n)</text><text x="1410" y="852" text-anchor="middle">gefordert als (1:n)</text><text x="1577" y="740" text-anchor="end">ist Art von (1:n)</text><text x="1060" y="978" text-anchor="middle">hat Preis (1:n)</text><text x="1508" y="1040" text-anchor="start">bepreist, nur Fahrstunde (1:n)</text><text x="1718" y="188" text-anchor="start">genutzt in, nur Praxis (1:n)</text><text x="1718" y="205" text-anchor="start">gestrichelt: Anhänger, nur BE (1:n)</text><text x="1718" y="222" text-anchor="start">gepunktet: Begleitfahrzeug, nur Zweiräder (1:n)</text><text x="1718" y="462" text-anchor="start">genutzt in (1:n)</text><text x="1718" y="479" text-anchor="start">gestrichelt: Anhänger, nur BE (1:n)</text><text x="1718" y="496" text-anchor="start">gepunktet: Begleitfahrzeug, nur Zweiräder (1:n)</text></g>
 <g>
 <rect x="410" y="90" width="250" height="103" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
 <path d="M 410 122 V 94 Q 410 90 414 90 H 656 Q 660 90 660 94 V 122 Z" fill="#3a5a78"/>
@@ -114,7 +114,7 @@
 <text x="1275" y="222" font-size="11.5" fill="#888">date</text>
 </g>
 <g>
-<rect x="1460" y="90" width="250" height="229" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<rect x="1460" y="90" width="250" height="250" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
 <path d="M 1460 122 V 94 Q 1460 90 1464 90 H 1706 Q 1710 90 1710 94 V 122 Z" fill="#2f6b4f"/>
 <text x="1585" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">PRUEFUNG</text>
 <text x="1470" y="138" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">pruefung_id</text>
@@ -148,6 +148,10 @@
 <text x="1470" y="306" font-size="12.5" fill="#222">anhaenger_id</text>
 <text x="1625" y="306" font-size="11.5" fill="#888">int</text>
 <text x="1700" y="306" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="312" x2="1702" y2="312" stroke="#eee"/>
+<text x="1470" y="327" font-size="12.5" fill="#222">begleitfahrzeug_id</text>
+<text x="1625" y="327" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="327" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
 </g>
 <g>
 <rect x="1810" y="230" width="250" height="208" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
@@ -304,7 +308,7 @@
 <text x="575" y="953" font-size="11.5" fill="#888">date</text>
 </g>
 <g>
-<rect x="1460" y="360" width="250" height="229" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<rect x="1460" y="360" width="250" height="250" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
 <path d="M 1460 392 V 364 Q 1460 360 1464 360 H 1706 Q 1710 360 1710 364 V 392 Z" fill="#2f6b4f"/>
 <text x="1585" y="381" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRSTUNDE</text>
 <text x="1470" y="408" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">fahrstunde_id</text>
@@ -327,18 +331,63 @@
 <text x="1625" y="492" font-size="11.5" fill="#888">int</text>
 <text x="1700" y="492" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
 <line x1="1468" y1="498" x2="1702" y2="498" stroke="#eee"/>
-<text x="1470" y="513" font-size="12.5" fill="#222">stundenart_id</text>
+<text x="1470" y="513" font-size="12.5" fill="#222">begleitfahrzeug_id</text>
 <text x="1625" y="513" font-size="11.5" fill="#888">int</text>
 <text x="1700" y="513" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
 <line x1="1468" y1="519" x2="1702" y2="519" stroke="#eee"/>
-<text x="1470" y="534" font-size="12.5" fill="#222">beginn</text>
-<text x="1625" y="534" font-size="11.5" fill="#888">timestamp</text>
+<text x="1470" y="534" font-size="12.5" fill="#222">stundenart_id</text>
+<text x="1625" y="534" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="534" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
 <line x1="1468" y1="540" x2="1702" y2="540" stroke="#eee"/>
-<text x="1470" y="555" font-size="12.5" fill="#222">dauer_min</text>
-<text x="1625" y="555" font-size="11.5" fill="#888">int</text>
+<text x="1470" y="555" font-size="12.5" fill="#222">beginn</text>
+<text x="1625" y="555" font-size="11.5" fill="#888">timestamp</text>
 <line x1="1468" y1="561" x2="1702" y2="561" stroke="#eee"/>
-<text x="1470" y="576" font-size="12.5" fill="#222">status</text>
-<text x="1625" y="576" font-size="11.5" fill="#888">string</text>
+<text x="1470" y="576" font-size="12.5" fill="#222">dauer_min</text>
+<text x="1625" y="576" font-size="11.5" fill="#888">int</text>
+<line x1="1468" y1="582" x2="1702" y2="582" stroke="#eee"/>
+<text x="1470" y="597" font-size="12.5" fill="#222">status</text>
+<text x="1625" y="597" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="760" y="556" width="250" height="292" rx="4" fill="#fff" stroke="#6b4f8a" stroke-width="1.6"/>
+<path d="M 760 588 V 560 Q 760 556 764 556 H 1006 Q 1010 556 1010 560 V 588 Z" fill="#6b4f8a"/>
+<text x="885" y="577" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">AUSBILDUNGSSTAND</text>
+<text x="770" y="604" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">ausbildung_id</text>
+<text x="925" y="604" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="604" text-anchor="end" font-size="11" font-weight="600" fill="#6b4f8a">PK, FK</text>
+<line x1="768" y1="610" x2="1002" y2="610" stroke="#eee"/>
+<text x="770" y="625" font-size="12.5" fill="#222">einheiten_gesamt</text>
+<text x="925" y="625" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="631" x2="1002" y2="631" stroke="#eee"/>
+<text x="770" y="646" font-size="12.5" fill="#222">pflichtstunden_offen</text>
+<text x="925" y="646" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="652" x2="1002" y2="652" stroke="#eee"/>
+<text x="770" y="667" font-size="12.5" fill="#222">theorie_bestanden</text>
+<text x="925" y="667" font-size="11.5" fill="#888">boolean</text>
+<line x1="768" y1="673" x2="1002" y2="673" stroke="#eee"/>
+<text x="770" y="688" font-size="12.5" fill="#222">praxis_bestanden</text>
+<text x="925" y="688" font-size="11.5" fill="#888">boolean</text>
+<line x1="768" y1="694" x2="1002" y2="694" stroke="#eee"/>
+<text x="770" y="709" font-size="12.5" fill="#222">praxis_versuche</text>
+<text x="925" y="709" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="715" x2="1002" y2="715" stroke="#eee"/>
+<text x="770" y="730" font-size="12.5" fill="#222">theoriestunden</text>
+<text x="925" y="730" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="736" x2="1002" y2="736" stroke="#eee"/>
+<text x="770" y="751" font-size="12.5" fill="#222">theorie_themen_offen</text>
+<text x="925" y="751" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="757" x2="1002" y2="757" stroke="#eee"/>
+<text x="770" y="772" font-size="12.5" fill="#222">nachweise_ok</text>
+<text x="925" y="772" font-size="11.5" fill="#888">boolean</text>
+<line x1="768" y1="778" x2="1002" y2="778" stroke="#eee"/>
+<text x="770" y="793" font-size="12.5" fill="#222">phase</text>
+<text x="925" y="793" font-size="11.5" fill="#888">string</text>
+<line x1="768" y1="799" x2="1002" y2="799" stroke="#eee"/>
+<text x="770" y="814" font-size="12.5" fill="#222">naechster_schritt</text>
+<text x="925" y="814" font-size="11.5" fill="#888">string</text>
+<line x1="768" y1="820" x2="1002" y2="820" stroke="#eee"/>
+<text x="770" y="835" font-size="12.5" fill="#222">aktualisiert_am</text>
+<text x="925" y="835" font-size="11.5" fill="#888">timestamp</text>
 </g>
 <g>
 <rect x="1110" y="520" width="250" height="145" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
@@ -376,7 +425,7 @@
 <text x="575" y="730" font-size="11.5" fill="#888">string</text>
 </g>
 <g>
-<rect x="760" y="860" width="250" height="313" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<rect x="760" y="860" width="250" height="334" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
 <path d="M 760 892 V 864 Q 760 860 764 860 H 1006 Q 1010 860 1010 864 V 892 Z" fill="#3a5a78"/>
 <text x="885" y="881" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">AUSBILDUNGSKLASSE</text>
 <text x="770" y="908" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">klasse_id</text>
@@ -399,28 +448,31 @@
 <text x="770" y="1013" font-size="12.5" fill="#222">mit_anhaenger</text>
 <text x="925" y="1013" font-size="11.5" fill="#888">boolean</text>
 <line x1="768" y1="1019" x2="1002" y2="1019" stroke="#eee"/>
-<text x="770" y="1034" font-size="12.5" fill="#222">bf17_moeglich</text>
+<text x="770" y="1034" font-size="12.5" fill="#222">mit_begleitfahrzeug</text>
 <text x="925" y="1034" font-size="11.5" fill="#888">boolean</text>
 <line x1="768" y1="1040" x2="1002" y2="1040" stroke="#eee"/>
-<text x="770" y="1055" font-size="12.5" fill="#222">fahrerlaubnisklasse_id</text>
-<text x="925" y="1055" font-size="11.5" fill="#888">int</text>
-<text x="1000" y="1055" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<text x="770" y="1055" font-size="12.5" fill="#222">bf17_moeglich</text>
+<text x="925" y="1055" font-size="11.5" fill="#888">boolean</text>
 <line x1="768" y1="1061" x2="1002" y2="1061" stroke="#eee"/>
-<text x="770" y="1076" font-size="12.5" fill="#222">voraussetzung_id</text>
+<text x="770" y="1076" font-size="12.5" fill="#222">fahrerlaubnisklasse_id</text>
 <text x="925" y="1076" font-size="11.5" fill="#888">int</text>
 <text x="1000" y="1076" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
 <line x1="768" y1="1082" x2="1002" y2="1082" stroke="#eee"/>
-<text x="770" y="1097" font-size="12.5" fill="#222">voraussetzung_monate</text>
+<text x="770" y="1097" font-size="12.5" fill="#222">voraussetzung_id</text>
 <text x="925" y="1097" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="1097" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
 <line x1="768" y1="1103" x2="1002" y2="1103" stroke="#eee"/>
-<text x="770" y="1118" font-size="12.5" fill="#222">theorie_noetig</text>
-<text x="925" y="1118" font-size="11.5" fill="#888">boolean</text>
+<text x="770" y="1118" font-size="12.5" fill="#222">voraussetzung_monate</text>
+<text x="925" y="1118" font-size="11.5" fill="#888">int</text>
 <line x1="768" y1="1124" x2="1002" y2="1124" stroke="#eee"/>
-<text x="770" y="1139" font-size="12.5" fill="#222">theorie_grundstoff</text>
-<text x="925" y="1139" font-size="11.5" fill="#888">int</text>
+<text x="770" y="1139" font-size="12.5" fill="#222">theorie_noetig</text>
+<text x="925" y="1139" font-size="11.5" fill="#888">boolean</text>
 <line x1="768" y1="1145" x2="1002" y2="1145" stroke="#eee"/>
-<text x="770" y="1160" font-size="12.5" fill="#222">theorie_zusatzstoff</text>
+<text x="770" y="1160" font-size="12.5" fill="#222">theorie_grundstoff</text>
 <text x="925" y="1160" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="1166" x2="1002" y2="1166" stroke="#eee"/>
+<text x="770" y="1181" font-size="12.5" fill="#222">theorie_zusatzstoff</text>
+<text x="925" y="1181" font-size="11.5" fill="#888">int</text>
 </g>
 <g>
 <rect x="60" y="760" width="250" height="103" rx="4" fill="#fff" stroke="#8a6327" stroke-width="1.6"/>
@@ -520,14 +572,16 @@
 <line x1="60" y1="1275" x2="2060" y2="1275" stroke="#ddd"/>
 <text x="60" y="1300" font-size="13" font-weight="600" fill="#222">Legende</text>
 <text x="60" y="1326" font-size="12.5" fill="#333" xml:space="preserve"><tspan font-weight="700" fill="#b03a2e">1</tspan> genau eins   ·   <tspan font-weight="700" fill="#b03a2e">0..1</tspan> keins oder eins   ·   <tspan font-weight="700" fill="#b03a2e">1..n</tspan> eins oder mehr   ·   <tspan font-weight="700" fill="#b03a2e">0..n</tspan> keins oder mehr</text>
-<text x="60" y="1348" font-size="12.5" fill="#333" xml:space="preserve">Die Zahl am Linienende gilt für die Tabelle, an der sie steht. In Klammern steht der Beziehungstyp. Gestrichelt: Anhänger (ein eigenes Fahrzeug in FAHRZEUG, Fremdschlüssel anhaenger_id).</text>
+<text x="60" y="1348" font-size="12.5" fill="#333" xml:space="preserve">Die Zahl am Linienende gilt für die Tabelle, an der sie steht. In Klammern steht der Beziehungstyp. Gestrichelt: Anhänger (anhaenger_id), gepunktet: Begleitfahrzeug des Fahrlehrers (begleitfahrzeug_id), beide in FAHRZEUG.</text>
 <text x="60" y="1370" font-size="12.5" fill="#333" xml:space="preserve">n:m-Beziehungen, aufgelöst über eigene Tabellen: Fahrlehrer und Lehrberechtigung (FAHRLEHRER_BERECHTIGUNG), Fahrzeug und Klasse (FAHRZEUG_KLASSE), Klasse und Stundenart (PFLICHTSTUNDEN), Schüler und Klasse (AUSBILDUNG),</text>
 <text x="60" y="1392" font-size="12.5" fill="#333" xml:space="preserve">Schüler und Fahrerlaubnisklasse (VORBESITZ, mitgebrachte Fahrerlaubnis), Ausbildung und Theoriestunde (ANWESENHEIT). Nachweise gehören zum Schüler, Begleitpersonen (nur BF17) zur Ausbildung.</text>
-<rect x="1650" y="1288" width="14" height="14" rx="3" fill="#3a5a78"/>
-<text x="1670" y="1300" font-size="12.5" fill="#333">Stammdaten</text>
-<rect x="1780" y="1288" width="14" height="14" rx="3" fill="#2f6b4f"/>
-<text x="1800" y="1300" font-size="12.5" fill="#333">Bewegungsdaten</text>
-<rect x="1930" y="1288" width="14" height="14" rx="3" fill="#8a6327"/>
-<text x="1950" y="1300" font-size="12.5" fill="#333">n:m-Tabelle</text>
+<rect x="1390" y="1288" width="14" height="14" rx="3" fill="#3a5a78"/>
+<text x="1410" y="1300" font-size="12.5" fill="#333">Stammdaten</text>
+<rect x="1520" y="1288" width="14" height="14" rx="3" fill="#2f6b4f"/>
+<text x="1540" y="1300" font-size="12.5" fill="#333">Bewegungsdaten</text>
+<rect x="1670" y="1288" width="14" height="14" rx="3" fill="#8a6327"/>
+<text x="1690" y="1300" font-size="12.5" fill="#333">n:m-Tabelle</text>
+<rect x="1800" y="1288" width="14" height="14" rx="3" fill="#6b4f8a"/>
+<text x="1820" y="1300" font-size="12.5" fill="#333">abgeleitet, per Trigger gespeichert</text>
 </g>
 </svg>

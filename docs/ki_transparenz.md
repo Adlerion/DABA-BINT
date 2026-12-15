@@ -25,6 +25,9 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | Claude Code | Theorieunterricht mit Anwesenheit: Tabellen THEMA, THEORIESTUNDE und ANWESENHEIT, Pflichtunterricht je Klasse, Regeln R17 bis R19, Unterrichtsplan in den Musterdaten, Normalisierung und ER-Diagramm ergänzt | 15.12.2026 |
 | Claude Code | Ausbildungsstand im Detail: Funktion `ausbildungsfortschritt` (Checkliste je Ausbildung), Sicht `v_offene_anforderungen`, `ausbildungsstand` um offene Themen und nächsten Schritt erweitert | 15.12.2026 |
 | Claude Code | Stundenübersicht je Schüler: Funktion `stundenuebersicht` und Sicht `v_stundenuebersicht` (Fahrstunden gesamt, je Sonderfahrt, Theoriestunden, jeweils mit Pflicht) | 15.12.2026 |
+| Claude Code | Begleitfahrzeug bei den Zweirädern: Spalte `begleitfahrzeug_id` in FAHRSTUNDE und PRUEFUNG, Merkmal `mit_begleitfahrzeug`, Regel R20, R6 auch über Fahrzeug und Begleitfahrzeug hinweg; Mindestalter AM 15 und keine Sonderfahrten bei AM (R5); Musterdaten, Tests, Texte, ER-Diagramm | 15.12.2026 |
+| Claude Code | Gespeicherter Ausbildungsstand: Tabelle AUSBILDUNGSSTAND, die Statement-Trigger nach jeder Änderung neu berechnen; Funktion für beliebige Stichtage umbenannt in `ausbildungsstand_am`; Texte zu „speichern oder ableiten“ angepasst | 15.12.2026 |
+| Claude Code | Gliederung der Dokumentation nach dem Vorbild der Beispielprojekte unseres Dozenten (`swrobuts/mini-contacts`, `swrobuts/BurgerMetrics`): `01_miniwelt_er_modell.md` und `02_normalisierung.md` auf die Schritte 01 bis 05 aufgeteilt. Die Absätze sind unverändert verschoben, geändert sind nur die Stellen zu Ausbildungsstand und Begleitfahrzeug sowie Überschriften, Verweise und kurze Einleitungen. | 15.12.2026 |
 | Microsoft Power BI Service (keine KI) | Semantikmodell „BINT" und Bericht „Fahrschule – Dashboard (Power BI)" | 14.–15.12.2026 |
 | ✍️ Herkunft von `docs/er_diagramm.svg` eintragen (selbst gezeichnet)  | | |
  | | |
@@ -46,6 +49,9 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | 14 | „Baue auch noch den Ausbildungsstand ein, damit man wirklich verfolgen kann, wie weit ein Fahrschüler ist und wie viele und welche Stunden er noch braucht“ | Checkliste je Ausbildung mit Soll, Ist und offenen Punkten (Nachweise, Themen, Sonderfahrten, Prüfungen) und nächster Schritt. Weiter nur abgeleitet, nichts zusätzlich gespeichert. Lokal mit den Musterdaten geprüft, danach in Supabase angelegt. |
 | 15 | „Kann ich dann zu jedem Schüler auch gleich sehen, wie viele Fahrstunden mit allen Sonderstunden, Theoriestunden abgelegt hat?“ | Übersicht mit einer Zeile je Schüler und Ausbildung, Pflicht jeweils daneben. Summen lokal gegen `ausbildungsstand` geprüft. |
 | 16 | „Mind. AM ist 15 und bei AM gibt es keine Sonderfahrten“ | Mindestalter der Klasse AM auf 15 gesetzt (Schema und Musterdaten). Sonderfahrten waren bei AM schon keine Pflicht, die Datenbank lehnt sie jetzt auch ab (R5). Im Musterdaten-Lauf ändern sich nur die Geburtsdaten der 14 AM-Schüler. Lokal getestet. |
+| 17 | „Bei Klasse A sind auch immer zwei Fahrzeuge beteiligt, ein Motorrad für den Fahrschüler und ein anderes Fahrzeug für den Fahrlehrer“ und „Gleiches gilt mit Anhänger“ | Begleitfahrzeug als dritte Beziehung zwischen FAHRZEUG und FAHRSTUNDE bzw. PRUEFUNG, genauso aufgebaut wie der Anhänger (der schon ein eigenes Fahrzeug war). Gilt für alle Zweiradklassen, nicht nur A. Neue Regel R20, R6 erweitert. In den Musterdaten fährt ein Pkw hinterher; nur 68 Fahrstunden und 3 Prüfungen haben sich dadurch verschoben, alle anderen Tabellen sind gleich geblieben. Lokal getestet. |
+| 18 | „Außerdem soll der Ausbildungsstand gespeichert werden“ und „Schau den Text auch nochmal durch und kontrolliere, welche Aspekte wir davon doch speichern und ändere den Text dann“ | Tabelle AUSBILDUNGSSTAND (eine Zeile je Ausbildung), gepflegt von Triggern; die Berechnung für beliebige Stichtage bleibt als Funktion `ausbildungsstand_am`. Im Text zu „Was wir bewusst nicht speichern“ war danach nur der Ausbildungsstand falsch, die übrigen Punkte (Versuchsnummer, Ende einer Fahrstunde, Alter, Gültigkeit des Sehtests, Kosten und offener Betrag, Geschlecht, Status) stimmen mit dem Schema überein. Lokal getestet: gespeicherter und berechneter Stand gleich für alle 252 Ausbildungen. |
+| 19 | „Schau dir auch diese beiden GitHub-Repos an, die sind von unserem Dozenten, vergleiche seinen Aufbau mit unserem und brich dann auch unsere beiden Dokumente in diese Abteilungen runter“ | Dokumentation nach dem Aufbau von `mini-contacts` gegliedert: 01 Vorüberlegungen, 02 ER-Modell, 03 Normalisierung, 04 relationales Modell, 05 physisches Modell; Schritt 6 sind die Musterdaten, Schritt 7 die BI-Auswertung. |
 
 
 
@@ -68,22 +74,23 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
 | 13 | Im ersten Entwurf des überarbeiteten Schemas stand im Kommentar, ein Automatik-Pkw diene auch für Klasse B. Wer die Prüfung im Automatik ablegt, bekommt aber B78, deshalb ist ein Automatik-Pkw nur für B78 und B197 zugelassen. | Claude beim Anpassen des Musterdaten-Skripts | Kommentar korrigiert; in den Musterdaten fährt Klasse B nur Schaltwagen |
 | 14 | Im Prüfungs-Trigger für R14 stand ein CASE-Ausdruck ohne Klammern direkt in der IF-Bedingung. PL/pgSQL konnte die Funktion deshalb nicht anlegen, das ganze Schema-Skript brach ab. | Claude beim lokalen Test | Ausdruck geklammert, Schema neu getestet |
 | 15 | Claude hatte für die Klasse AM ein Mindestalter von 16 Jahren eingetragen, richtig sind 15. Außerdem konnte man in AM eine Sonderfahrt eintragen, obwohl es dort keine gibt. | **Wir** beim Lesen der Miniwelt | Mindestalter 15 in Schema und Musterdaten, R5 lehnt Sonderfahrten in AM ab |
+| 16 | Im Musterdaten-Skript konnte eine Folgeausbildung (BE oder A2 nach bestandener Klasse B) vor dem Mindestalter beginnen, wenn der Schüler B mit 17 über das begleitete Fahren gemacht hatte. Bisher war das im gezogenen Zufall nie passiert. | Claude beim Musterdaten-Lauf mit dem Begleitfahrzeug (R14 meldete 2 Verstöße) | Beginn der Folgeausbildung frühestens 6 Monate vor dem Mindestalter der Klasse |
 | ✍️ | **Weitere Fehler, die wir selbst gefunden haben** (z. B. beim Prüfen der Pflicht-Sonderfahrten, der Kardinalitäten oder der Musterdaten) | | |
 
-Hinweis: Fehler 1–4 und 6–14 hat die KI selbst gefunden, Fehler 5 und 15 wir. Für die Abgabe zählen vor allem Fehler, die **wir** entdeckt
+Hinweis: Fehler 1–4, 6–14 und 16 hat die KI selbst gefunden, Fehler 5 und 15 wir. Für die Abgabe zählen vor allem Fehler, die **wir** entdeckt
 haben. Deshalb die Zeile ✍️.
 
 ---
 
 ## 4 · Eigenanteil: was wir bewusst ohne KI gemacht haben und warum ✍️
 
-- **Miniwelt und ER-Modell (`01_miniwelt_er_modell.md`):** Den Text hat Alexander Adler weitgehend selbst neu
+- **Miniwelt und ER-Modell (`01_miniwelt_er_modell.md`, seit 15.12.2026 aufgeteilt auf `01_vorueberlegungen.md`, `02_er_modell.md`, `04_relationales_modell.md` und `05_physisches_modell.md`):** Den Text hat Alexander Adler weitgehend selbst neu
   geschrieben. Inhaltlich (Modell, Tabellen, Kardinalitäten, Entscheidung „ableiten statt speichern", Regeln)
   ist von uns. Neu von uns sind die Formulierungen, die Gliederung mit
   Kurzzusammenfassung und die Erklärungen in eigenen Worten. Claude hat die Neufassung danach fachlich geprüft
   (siehe Prompt 4), die Korrekturen haben wir selbst eingearbeitet.
   ✍️ *Warum* wir den Text selbst schreiben wollten, in 1–2 Sätzen ergänzen.
-- **Normalisierung (`02_normalisierung.md`):** Den Text hat Alexander Adler selbst neu geschrieben. Gliederung,
+- **Normalisierung (`02_normalisierung.md`, heute `03_normalisierung.md`; der Abschnitt zum fertigen Schema steht jetzt in `04_relationales_modell.md`):** Den Text hat Alexander Adler selbst neu geschrieben. Gliederung,
   Ausgangsbeispiel (Ausbildungskarte) und die Relationen bauen auf dem ersten Entwurf von Claude auf. Eigene
   Änderungen: Überblickstabelle der Schritte, Schlüssel der Karte um *Beginn* ergänzt (Neustart nach Abbruch),
   minimale Schlüssel für Fahrstunde und Prüfung (Abschnitt 3, Fehler 5), klare Trennung zwischen dem
@@ -110,7 +117,8 @@ Jede Zeile Code und jedes Ergebnis in einem Satz erklären können. Vor der Abga
 `sql/01_schema.sql` gemeinsam durch, besonders diese Stellen:
 - [ ] Exclusion-Constraint mit `tsrange` und `btree_gist` (R6)
 - [ ] Trigger-Funktionen `fahrstunde_pruefen` und `pruefung_pruefen`
-- [ ] Funktion `ausbildungsstand` (CTEs, `BOOL_OR`, `FILTER`, `GREATEST`)
+- [ ] Funktion `ausbildungsstand_am` (CTEs, `BOOL_OR`, `FILTER`, `GREATEST`)
+- [ ] Tabelle `ausbildungsstand` und die Statement-Trigger `ausbildungsstand_nachziehen`
 - [ ] Sicht `v_pruefung_versuch` (`ROW_NUMBER() OVER (PARTITION BY …)`)
 
 ## 7 · Ausblick: wie KI diese Tätigkeit verändert und welche Fähigkeiten wir ausbauen ✍️

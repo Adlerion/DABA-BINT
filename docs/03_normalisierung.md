@@ -1,9 +1,11 @@
-# Fahrschule: Normalisierung bis zur 3. Normalform
+# Schritt 3: Normalisierung bis zur 3. Normalform
 
 DABA-Punkt 3
 Stand: 15.12.2026, Entwurf
 
-Für die Normalisierung stellen wir uns vor, wie eine kleine Fahrschule ohne Datenbank arbeitet. Für jeden Schüler gibt es eine Ausbildungskarte, auf Papier oder als Excel-Tabelle. Oben stehen die Daten des Schülers, darunter wird jede Fahrstunde, jede Prüfung und jede Zahlung eingetragen. Außerdem stehen auf der Karte die Nachweise des Schülers (Sehtest, Erste Hilfe) und beim begleiteten Fahren die Begleitpersonen. Diese Karte bringen wir Schritt für Schritt in die dritte Normalform und machen danach daraus unser fertiges Schema.
+> **Worum es geht:** Wir gehen von einer Ausbildungskarte ohne Datenbank aus und beseitigen Schritt für Schritt Redundanz und Anomalien. Was danach noch bis zum fertigen Schema fehlt, steht in [Schritt 4](04_relationales_modell.md).
+
+Für die Normalisierung stellen wir uns vor, wie eine kleine Fahrschule ohne Datenbank arbeitet. Für jeden Schüler gibt es eine Ausbildungskarte, auf Papier oder als Excel-Tabelle. Oben stehen die Daten des Schülers, darunter wird jede Fahrstunde, jede Prüfung und jede Zahlung eingetragen. Außerdem stehen auf der Karte die Nachweise des Schülers (Sehtest, Erste Hilfe) und beim begleiteten Fahren die Begleitpersonen. Diese Karte bringen wir Schritt für Schritt in die dritte Normalform. In Schritt 4 machen wir daraus unser fertiges Schema.
 
 ## Überblick
 
@@ -13,9 +15,9 @@ Für die Normalisierung stellen wir uns vor, wie eine kleine Fahrschule ohne Dat
 | 1NF | Fahrstunden, Prüfungen, Zahlungen, Nachweise, mitgebrachte Fahrerlaubnisse, Begleitpersonen und besuchte Theoriestunden in eigene Relationen auslagern | 8 Relationen |
 | 2NF | Schüler- und Klassendaten abspalten, Nachweise und mitgebrachte Fahrerlaubnisse vom Schlüssel der Ausbildung lösen, weil sie nur von einem Teil des Schlüssels abhängen, Theoriestunde von der Anwesenheit trennen | 11 Relationen |
 | 3NF | Fahrlehrer, Fahrzeug, Stundenart und Thema abspalten, weil sie transitiv abhängen | 15 Relationen |
-| Schema | Tabellen ORT, LEHRBERECHTIGUNG und FAHRERLAUBNISKLASSE, fünf Regeltabellen, ergänzte Attribute, künstliche Schlüssel | 23 Tabellen |
+| Schema (Schritt 4) | Tabellen ORT, LEHRBERECHTIGUNG und FAHRERLAUBNISKLASSE, fünf Regeltabellen, gespeicherter Ausbildungsstand, ergänzte Attribute, künstliche Schlüssel | 24 Tabellen |
 
-## 0 Unnormalisierte Form (UNF)
+## 3.0 Unnormalisierte Form (UNF)
 
 Als Relation geschrieben ist jede Karte eine einzige Zeile. Die geschweiften Klammern `{…}` markieren die Wiederholungsgruppen, also die Teile, die auf einer Karte beliebig oft vorkommen.
 
@@ -30,9 +32,9 @@ AUSBILDUNGSKARTE (
   { Theoriedatum, Theoriezeit, Thema, Themenbezeichnung, Stoff, ThemaLehrberechtigung, TheorieLehrerNr, TheorieLehrerName },
   { Datum, Uhrzeit, Dauer, Stundenart, IstSonderfahrt, Status, Preis,
     LehrerNr, LehrerName, Kennzeichen, Fahrzeugart, Marke, Modell, Getriebe,
-    AnhaengerKennzeichen, AnhaengerMarke, AnhaengerModell },
+    AnhaengerKennzeichen, AnhaengerMarke, AnhaengerModell, BegleitKennzeichen },
   { Pruefungsart, Pruefungsdatum, Pruefungsuhrzeit, Bestanden, Preis,
-    PruefLehrerNr, PruefKennzeichen, PruefAnhaengerKennzeichen },
+    PruefLehrerNr, PruefKennzeichen, PruefAnhaengerKennzeichen, PruefBegleitKennzeichen },
   { Zahlungsdatum, Betrag, Zahlart }
 )
 ```
@@ -41,11 +43,11 @@ Die Nachweise und die Fahrerlaubnisse, die der Schüler von woanders mitbringt (
 
 Auf der Rückseite der Karte hakt die Fahrschule jede besuchte Theoriestunde ab: wann sie war, welches Thema dran war und wer unterrichtet hat.
 
-Den Anhänger tragen wir wie ein eigenes Fahrzeug mit eigenem Kennzeichen ein, nicht als „Pkw mit Anhänger". Die Anhänger-Felder bleiben leer, außer bei BE. Beim Preis steht, was die Fahrstunde oder der Prüfungsversuch laut Preisliste gekostet hat.
+Den Anhänger tragen wir wie ein eigenes Fahrzeug mit eigenem Kennzeichen ein, nicht als „Pkw mit Anhänger". Die Anhänger-Felder bleiben leer, außer bei BE. Bei den Zweirädern fährt der Fahrlehrer in einem eigenen Fahrzeug hinterher, dessen Kennzeichen steht als BegleitKennzeichen auf der Karte. In allen anderen Klassen bleibt es leer. Beim Preis steht, was die Fahrstunde oder der Prüfungsversuch laut Preisliste gekostet hat.
 
 Mit so einer Karte kann man arbeiten, sie hat aber Schwächen. Die Wiederholungsgruppen sind nicht atomar. Die Daten der Fahrlehrer und Fahrzeuge stehen auf Hunderten von Karten und wenn sich das Kennzeichen eines Fahrzeugs ändert, muss man jede einzelne davon anfassen (Änderungsanomalie). Einen neuen Fahrlehrer kann man erst eintragen, wenn er seine erste Stunde gegeben hat, denn vorher gibt es keine Karte, auf der er stehen könnte (Einfügeanomalie).
 
-## 1 Erste Normalform (1NF)
+## 3.1 Erste Normalform (1NF)
 
 > Alle Attribute sind atomar, es gibt keine Wiederholungsgruppen.
 
@@ -67,11 +69,11 @@ AUSBILDUNG_1NF ( SchuelerNr, Klasse, Beginn, BegleitetesFahren,
 FAHRSTUNDE_1NF ( SchuelerNr, Datum, Uhrzeit,
                  Klasse, Beginn, Dauer, Stundenart, IstSonderfahrt, Status, Preis,
                  LehrerNr, LehrerName, Kennzeichen, Fahrzeugart, Marke, Modell, Getriebe,
-                 AnhaengerKennzeichen, AnhaengerMarke, AnhaengerModell )
+                 AnhaengerKennzeichen, AnhaengerMarke, AnhaengerModell, BegleitKennzeichen )
 
 PRUEFUNG_1NF   ( SchuelerNr, Pruefungsdatum, Pruefungsuhrzeit,
                  Klasse, Beginn, Pruefungsart, Bestanden, Preis, PruefLehrerNr, PruefKennzeichen,
-                 PruefAnhaengerKennzeichen )
+                 PruefAnhaengerKennzeichen, PruefBegleitKennzeichen )
 
 ZAHLUNG_1NF    ( SchuelerNr, Klasse, Beginn, Zahlungsdatum, Betrag, Zahlart )
 
@@ -97,7 +99,7 @@ ANWESENHEIT_1NF ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit, Thema, 
 | BEGLEITPERSON_1NF | (SchuelerNr, Klasse, Beginn, BegleitVorname, BegleitNachname) |
 | ANWESENHEIT_1NF | (SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit) |
 
-## 2 Zweite Normalform (2NF)
+## 3.2 Zweite Normalform (2NF)
 
 > Die Relation ist in 1NF und jedes Nichtschlüsselattribut hängt vom ganzen Schlüssel ab (keine partiellen Abhängigkeiten).
 
@@ -140,7 +142,7 @@ ANWESENHEIT_2NF   ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit )
 
 Bei FAHRSTUNDE_1NF und PRUEFUNG_1NF gibt es ebenfalls nichts abzuspalten. Ihr Schlüssel besteht aus SchuelerNr, Datum und Uhrzeit und keines ihrer Attribute lässt sich schon aus einem Teil davon ablesen. Allein aus der SchuelerNr folgt zum Beispiel nicht die Klasse, weil ein Schüler mehrere Ausbildungen haben kann.
 
-## 3 Dritte Normalform (3NF)
+## 3.3 Dritte Normalform (3NF)
 
 > Die Relation ist in 2NF und kein Nichtschlüsselattribut hängt transitiv, also über ein anderes Nichtschlüsselattribut, vom Schlüssel ab.
 
@@ -158,9 +160,11 @@ Gut sieht man das Problem beim Stammlehrer: Aus der Ausbildung ergibt sich die S
 
 PRUEFUNG_1NF ist schon in 3NF. Sie enthält nur die Nummer des Fahrlehrers und die Kennzeichen, aber keine Attribute, die davon abhängen.
 
-Beim Preis auf der Karte gibt es ebenfalls eine Abhängigkeit über Nichtschlüsselattribute: Er ergibt sich aus Klasse, Stundenart (bzw. Prüfungsart) und dem Datum, nämlich aus dem Preis, der an diesem Tag galt. Genau genommen ist der Preis damit ein abgeleiteter Wert. Wir streichen ihn aus FAHRSTUNDE und PRUEFUNG und halten stattdessen die Preisliste fest (Abschnitt 4).
+Beim Preis auf der Karte gibt es ebenfalls eine Abhängigkeit über Nichtschlüsselattribute: Er ergibt sich aus Klasse, Stundenart (bzw. Prüfungsart) und dem Datum, nämlich aus dem Preis, der an diesem Tag galt. Genau genommen ist der Preis damit ein abgeleiteter Wert. Wir streichen ihn aus FAHRSTUNDE und PRUEFUNG und halten stattdessen die Preisliste fest (Schritt 4, Abschnitt 4.1).
 
-FAHRSCHUELER_2NF ist ebenfalls schon in 3NF. Man könnte hier SchuelerNr → PLZ → Ort vermuten. Diese Abhängigkeit gibt es in Deutschland aber nicht: Eine PLZ kann mehrere Orte abdecken und eine Stadt hat oft viele PLZ. Die PLZ bestimmt den Ort also nicht und die 3NF verlangt hier nichts. Warum wir trotzdem eine Tabelle ORT anlegen, steht in Abschnitt 4.
+FAHRSCHUELER_2NF ist ebenfalls schon in 3NF. Man könnte hier SchuelerNr → PLZ → Ort vermuten. Diese Abhängigkeit gibt es in Deutschland aber nicht: Eine PLZ kann mehrere Orte abdecken und eine Stadt hat oft viele PLZ. Die PLZ bestimmt den Ort also nicht und die 3NF verlangt hier nichts. Warum wir trotzdem eine Tabelle ORT anlegen, steht in Schritt 4, Abschnitt 4.1.
+
+## 3.4 Ergebnis
 
 Nach der 3NF sieht das Modell so aus. Die Schlüsselattribute stehen jeweils vorne.
 
@@ -172,9 +176,9 @@ FAHRLEHRER        ( LehrerNr, LehrerName )
 FAHRZEUG          ( Kennzeichen, Fahrzeugart, Marke, Modell, Getriebe )
 STUNDENART        ( Stundenart, IstSonderfahrt )
 FAHRSTUNDE_3NF    ( SchuelerNr, Datum, Uhrzeit, Klasse, Beginn, Dauer, Stundenart, Status, LehrerNr, Kennzeichen,
-                    AnhaengerKennzeichen )
+                    AnhaengerKennzeichen, BegleitKennzeichen )
 PRUEFUNG_3NF      ( SchuelerNr, Pruefungsdatum, Pruefungsuhrzeit, Klasse, Beginn, Pruefungsart, Bestanden,
-                    PruefLehrerNr, PruefKennzeichen, PruefAnhaengerKennzeichen )
+                    PruefLehrerNr, PruefKennzeichen, PruefAnhaengerKennzeichen, PruefBegleitKennzeichen )
 ZAHLUNG_3NF       ( SchuelerNr, Klasse, Beginn, Zahlungsdatum, Betrag, Zahlart )
 NACHWEIS_3NF      ( SchuelerNr, Nachweisart, Nachweisdatum, AusgestelltVon )
 VORBESITZ_3NF     ( SchuelerNr, MitgebrachteKlasse, ErteiltAm )
@@ -185,101 +189,14 @@ THEORIESTUNDE_3NF ( Theoriedatum, Theoriezeit, Thema, TheorieLehrerNr )
 ANWESENHEIT_3NF   ( SchuelerNr, Klasse, Beginn, Theoriedatum, Theoriezeit )
 ```
 
-## 4 Vom 3NF-Ergebnis zum fertigen Schema
+## 3.5 Was wir speichern und was wir berechnen
 
-Diese fünfzehn Relationen sind normalisiert, aber noch nicht unser Datenbankschema. Fünf Dinge ändern wir noch. Keines davon ist eine Folge der Normalisierung, es sind bewusste Designentscheidungen.
+Einiges ließe sich speichern, wäre dann aber redundant. Die Versuchsnummer einer Prüfung (Sicht `v_pruefung_versuch`) und das Ende einer Fahrstunde (Beginn plus Dauer) berechnen wir deshalb bei Bedarf. Auch das Alter eines Schülers speichern wir nicht, es ergibt sich aus Geburtsdatum und Stichtag. Ebenso wenig speichern wir, bis wann ein Sehtest gilt (Datum plus Gültigkeit aus NACHWEISART, Sicht `v_nachweis`), was eine Fahrstunde gekostet hat oder wie viel noch offen ist. Beides berechnet die Sicht `v_kontostand` aus PREIS und ZAHLUNG.
 
-### Tabelle ORT
-
-PLZ und Ort könnten einfach als Text in FAHRSCHUELER stehen bleiben. Dann würde aber derselbe Ort bei jedem Schüler neu eingetippt und früher oder später stehen „Frankfurt am Main" und „Frankfurt a. M." nebeneinander. Mit einer eigenen Tabelle ORT gibt es jeden Ort nur einmal und Auswertungen nach Wohnort werden zuverlässig. Weil die PLZ den Ort nicht bestimmt, kann sie nicht Schlüssel von ORT sein. ORT bekommt deshalb einen eigenen Schlüssel `ort_id`, eindeutig ist das Paar (plz, ortsname).
-
-### Tabellen LEHRBERECHTIGUNG und FAHRERLAUBNISKLASSE
-
-Die Lehrberechtigung (A für Zweiräder, B für Pkw) steht als Kürzel in AUSBILDUNGSKLASSE. Wir legen dafür eine eigene kleine Tabelle mit Bezeichnung an. So gibt es nur die beiden erlaubten Werte und die Berechtigungen der Fahrlehrer können darauf verweisen.
-
-Dasselbe machen wir mit der Fahrerlaubnisklasse (AM, A1, A2, A, B, BE). Auf sie verweisen gleich drei Stellen: die Ausbildungsklasse (welche Klasse sie erteilt), die Voraussetzung einer Ausbildungsklasse und die mitgebrachten Fahrerlaubnisse in VORBESITZ.
-
-### Fünf Regeltabellen
-
-FAHRLEHRER_BERECHTIGUNG, FAHRZEUG_KLASSE, PFLICHTSTUNDEN, PREIS und NACHWEISART kommen nicht von der Karte. Sie halten Regeln fest, die bei einer Papierkarte nur der Fahrlehrer im Kopf hat oder die an der Wand hängen: welche Lehrberechtigung ein Fahrlehrer hat, für welche Klassen ein Fahrzeug eingesetzt werden darf, wie viele Pflichtstunden eine Klasse verlangt, was eine Leistung ab welchem Tag kostet und wie lange ein Nachweis gilt (Sehtest 24 Monate, Erste Hilfe unbegrenzt). Ein Fahrzeug kann mehreren Klassen dienen (ein Schaltwagen für B, B197 und als Zugfahrzeug für BE). Deshalb steht keine Klasse mehr in FAHRZEUG, sondern die n:m-Beziehung in FAHRZEUG_KLASSE.
-
-### Ergänzte und umbenannte Attribute
-
-Elf Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildung betreffen, sondern den Fahrlehrer, das Fahrzeug oder die Klasse selbst. Die ersten vier haben wir ergänzt, weil wir über zwei Jahre wissen müssen, wer und was wann im Einsatz war, die sieben Klassenmerkmale für die Regeln R2, R11, R13, R15, R16 und R17:
-
-| Tabelle | Ergänzt | Bedeutung |
-|---|---|---|
-| FAHRLEHRER | eintritt_am, austritt_am | Beschäftigungszeitraum; austritt_am leer heißt: noch aktiv |
-| FAHRZEUG | in_betrieb_ab, in_betrieb_bis | Zeitraum, in dem das Fahrzeug genutzt wird |
-| AUSBILDUNGSKLASSE | mit_anhaenger | Ob Fahrstunden und Praxisprüfung mit Anhänger stattfinden (nur BE) |
-| AUSBILDUNGSKLASSE | voraussetzung_id, voraussetzung_monate | Welche Fahrerlaubnis man seit wie vielen Monaten schon haben muss (BE: B; Aufstieg: A1 bzw. A2 seit 24 Monaten); dann liegen auch Sehtest und Erste Hilfe schon vor |
-| AUSBILDUNGSKLASSE | theorie_noetig | Ob es eine Theorieprüfung gibt (nicht bei BE und beim Aufstieg) |
-| AUSBILDUNGSKLASSE | theorie_grundstoff, theorie_zusatzstoff | Wie viele verschiedene Themen Grund- und Zusatzstoff vor der Theorieprüfung besucht sein müssen (12 und 2 bzw. 4) |
-| AUSBILDUNGSKLASSE | bf17_moeglich | Ob begleitetes Fahren ab 17 möglich ist (B, B197, B78) |
-
-Außerdem heißen einige Attribute im Schema anders als auf der Karte. LehrerName teilen wir in vorname und nachname auf, aus Datum und Uhrzeit einer Fahrstunde wird ein gemeinsamer Zeitstempel beginn, Dauer heißt dauer_min, Klasse heißt kuerzel und Klassenbezeichnung heißt bezeichnung. Die übrigen Unterschiede sind nur Schreibweise, etwa Pruefungsart → art oder Beginn → beginn_am.
-
-### Künstliche Schlüssel
-
-Die natürlichen Schlüssel von der Karte, etwa (SchuelerNr, Datum, Uhrzeit) oder (SchuelerNr, Klasse, Beginn), sind als Fremdschlüssel lang und umständlich. Wir ersetzen sie deshalb durch künstliche Ganzzahl-Schlüssel (`… GENERATED ALWAYS AS IDENTITY`). Damit dabei die fachliche Eindeutigkeit nicht verloren geht, sichern wir sie über UNIQUE-Constraints ab:
-
-| Tabelle | Fachlich eindeutig | Anmerkung |
-|---|---|---|
-| FAHRZEUG | kennzeichen | |
-| AUSBILDUNGSKLASSE | kuerzel | |
-| LEHRBERECHTIGUNG | kuerzel | |
-| FAHRERLAUBNISKLASSE | kuerzel | |
-| VORBESITZ | (schueler_id, fahrerlaubnisklasse_id) | Natürlicher Schlüssel als Primärschlüssel, wie bei den anderen n:m-Tabellen |
-| PREIS | (klasse_id, leistung, stundenart_id, gueltig_ab) | stundenart_id ist nur bei Fahrstunden gefüllt, leere Werte gelten beim Vergleich als gleich (NULLS NOT DISTINCT). |
-| ORT | (plz, ortsname) | |
-| AUSBILDUNG | (schueler_id, klasse_id, beginn_am) | Nach einem Abbruch kann man dieselbe Klasse neu beginnen. |
-| FAHRSTUNDE | kein UNIQUE | Ein Exclusion-Constraint verhindert Überschneidungen je Fahrlehrer und je Fahrzeug. Den natürlichen Schlüssel (Schüler, Zeit) sichert Regel R10 per Trigger ab, weil die schueler_id nicht in FAHRSTUNDE steht. |
-| PRUEFUNG | (ausbildung_id, art, datum, uhrzeit) | Den natürlichen Schlüssel (Schüler, Datum, Uhrzeit) sichert zusätzlich Regel R10 per Trigger ab. |
-| NACHWEIS | (schueler_id, nachweisart_id, datum) | |
-| THEMA | nummer | |
-| THEORIESTUNDE | beginn | Ein Exclusion-Constraint verhindert, dass sich zwei Theoriestunden überschneiden (ein Raum). |
-| ANWESENHEIT | (ausbildung_id, theoriestunde_id) | Natürlicher Schlüssel als Primärschlüssel |
-| BEGLEITPERSON | kein UNIQUE | Den natürlichen Schlüssel (Ausbildung, Vor- und Nachname) sichern wir nicht ab, weil Namen sich ändern oder falsch geschrieben sein können. |
-| ZAHLUNG | kein UNIQUE | Die Annahme „höchstens eine Zahlung je Ausbildung und Tag" lassen wir in der Datenbank offen, weil z. B. eine Barzahlung und eine Lastschrift auf denselben Tag fallen können. |
-
-### Fertiges Schema
-
-```
-ORT                 ( ort_id, plz, ortsname )
-FAHRSCHUELER        ( schueler_id, vorname, nachname, geburtsdatum, ort_id→ORT, telefon, email, angemeldet_am,
-                      iban, kontoinhaber )
-LEHRBERECHTIGUNG    ( lehrberechtigung_id, kuerzel, bezeichnung )
-FAHRERLAUBNISKLASSE ( fahrerlaubnisklasse_id, kuerzel, bezeichnung )
-AUSBILDUNGSKLASSE   ( klasse_id, kuerzel, bezeichnung, mindestalter, lehrberechtigung_id→LEHRBERECHTIGUNG, mit_anhaenger,
-                      bf17_moeglich, fahrerlaubnisklasse_id→FAHRERLAUBNISKLASSE, voraussetzung_id→FAHRERLAUBNISKLASSE,
-                      voraussetzung_monate, theorie_noetig, theorie_grundstoff, theorie_zusatzstoff )
-FAHRLEHRER          ( fahrlehrer_id, vorname, nachname, eintritt_am, austritt_am )
-FAHRZEUG            ( fahrzeug_id, kennzeichen, fahrzeugart, marke, modell, getriebe, in_betrieb_ab, in_betrieb_bis )
-STUNDENART          ( stundenart_id, bezeichnung, ist_sonderfahrt )
-AUSBILDUNG          ( ausbildung_id, schueler_id→FAHRSCHUELER, klasse_id→AUSBILDUNGSKLASSE,
-                      stammfahrlehrer_id→FAHRLEHRER, beginn_am, abbruch_am, begleitetes_fahren )
-FAHRSTUNDE          ( fahrstunde_id, ausbildung_id→AUSBILDUNG, fahrlehrer_id→FAHRLEHRER, fahrzeug_id→FAHRZEUG,
-                      anhaenger_id→FAHRZEUG, stundenart_id→STUNDENART, beginn, dauer_min, status )
-PRUEFUNG            ( pruefung_id, ausbildung_id→AUSBILDUNG, art, datum, uhrzeit, bestanden,
-                      fahrlehrer_id→FAHRLEHRER, fahrzeug_id→FAHRZEUG, anhaenger_id→FAHRZEUG )
-ZAHLUNG             ( zahlung_id, ausbildung_id→AUSBILDUNG, datum, betrag, zahlart )
-NACHWEISART         ( nachweisart_id, bezeichnung, gueltig_monate )
-NACHWEIS            ( nachweis_id, schueler_id→FAHRSCHUELER, nachweisart_id→NACHWEISART, datum, ausgestellt_von )
-VORBESITZ           ( schueler_id→FAHRSCHUELER, fahrerlaubnisklasse_id→FAHRERLAUBNISKLASSE, erteilt_am )
-BEGLEITPERSON       ( begleitperson_id, ausbildung_id→AUSBILDUNG, vorname, nachname, geburtsdatum, fuehrerschein_b_seit )
-THEMA               ( thema_id, nummer, bezeichnung, stoff, lehrberechtigung_id→LEHRBERECHTIGUNG )
-THEORIESTUNDE       ( theoriestunde_id, thema_id→THEMA, fahrlehrer_id→FAHRLEHRER, beginn, dauer_min )
-ANWESENHEIT         ( ausbildung_id→AUSBILDUNG, theoriestunde_id→THEORIESTUNDE )
-FAHRLEHRER_BERECHTIGUNG ( fahrlehrer_id→FAHRLEHRER, lehrberechtigung_id→LEHRBERECHTIGUNG, erteilt_am )
-FAHRZEUG_KLASSE     ( fahrzeug_id→FAHRZEUG, klasse_id→AUSBILDUNGSKLASSE )
-PFLICHTSTUNDEN      ( klasse_id→AUSBILDUNGSKLASSE, stundenart_id→STUNDENART, mindest_einheiten )
-PREIS               ( preis_id, klasse_id→AUSBILDUNGSKLASSE, leistung, stundenart_id→STUNDENART, betrag, gueltig_ab )
-```
-
-## 5 Was wir bewusst nicht speichern
-
-Einiges ließe sich speichern, wäre dann aber redundant. Den Ausbildungsstand, die Versuchsnummer einer Prüfung und das Ende einer Fahrstunde berechnen wir deshalb bei Bedarf. Warum, steht ausführlich in `01_miniwelt_er_modell.md`, Abschnitt 3. Auch das Alter eines Schülers speichern wir nicht, es ergibt sich aus Geburtsdatum und Stichtag. Ebenso wenig speichern wir, bis wann ein Sehtest gilt (Datum plus Gültigkeit aus NACHWEISART, Sicht `v_nachweis`), was eine Fahrstunde gekostet hat oder wie viel noch offen ist. Beides berechnet die Sicht `v_kontostand` aus PREIS und ZAHLUNG.
+Eine Ausnahme machen wir beim Ausbildungsstand. Ihn speichern wir in der Tabelle AUSBILDUNGSSTAND, obwohl er sich aus Fahrstunden, Prüfungen, Anwesenheit und Nachweisen ausrechnen lässt. Die Redundanz nehmen wir bewusst in Kauf. Damit daraus keine Änderungsanomalie wird, schreibt niemand von Hand in diese Tabelle: Nach jeder Änderung an den Ausgangsdaten rechnen Trigger den Stand neu aus. Die Begründung steht in Schritt 2, Abschnitt 2.4.
 
 Das Geschlecht der Schüler haben wir ganz gestrichen. Es wird für keine Auswertung gebraucht und nach dem Grundsatz der Datensparsamkeit speichern wir nur, was wir brauchen.
 
 Beim Status einer Fahrstunde haben wir uns gegen eine eigene Tabelle entschieden. Die Werte `durchgeführt`, `abgesagt` und `nicht erschienen` stehen als Text direkt in FAHRSTUNDE. Es sind feste Werte ohne weitere Attribute und ein CHECK-Constraint sorgt dafür, dass nichts anderes hineinkommt. Eine eigene Tabelle wäre für drei feste Werte unnötiger Aufwand.
+
+**Weiter:** [Schritt 4: Relationales Modell](04_relationales_modell.md)

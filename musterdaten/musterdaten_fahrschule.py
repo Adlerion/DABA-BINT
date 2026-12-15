@@ -206,6 +206,7 @@ LEHRBERECHTIGUNG_ID = {"A": 1, "B": 2}
 LEHRBERECHTIGUNG = {"B": "B", "BE": "B", "B197": "B", "B78": "B",       # welche Lehrberechtigung die Klasse verlangt
                     "A2": "A", "A": "A", "A1": "A", "AM": "A", "A80": "A", "A2-Aufstieg": "A", "A-Aufstieg": "A"}
 MIT_ANHAENGER = {"BE"}
+MIT_BEGLEITFAHRZEUG = {k for k, lb in LEHRBERECHTIGUNG.items() if lb == "A"}   # Zweiräder: Fahrlehrer fährt im Pkw hinterher (R20)
 BF17_MOEGLICH = {"B", "B197", "B78"}     # begleitetes Fahren ab 17 möglich
 NACHWEISART_ID = {"Sehtest": 1, "Erste-Hilfe-Kurs": 2}
 SEHTEST_GUELTIG = relativedelta(months=24)
@@ -296,7 +297,9 @@ print(f"Unfall {FAHRZEUG_UNFALL[1]}, Glatteis {SONDER_ABSAGEN[0][0]}–{SONDER_A
 #
 # Alle Termine liegen auf einem 45-Minuten-Raster ab 7:00 Uhr. Eine Einzelstunde belegt einen Platz, eine
 # Doppelstunde zwei. Der Kalender merkt sich je Fahrlehrer, Fahrzeug und Schüler, welche Plätze belegt sind.
-# Ein Anhänger hat einen eigenen Kalender wie jedes Fahrzeug. So erzeugt das Skript gar nicht erst Daten, die gegen R6 oder R10 verstoßen.
+# Ein Anhänger hat einen eigenen Kalender wie jedes Fahrzeug. Bei den Zweirädern fährt der Fahrlehrer in einem Pkw
+# hinterher (Begleitfahrzeug), auch dieser Pkw ist dann belegt. So erzeugt das Skript gar nicht erst Daten, die gegen
+# R6 oder R10 verstoßen.
 
 # %%
 SLOTS = [(datetime.combine(START, time(7, 0)) + timedelta(minutes=45 * k)).time() for k in range(21)]  # 7:00..22:00
@@ -330,6 +333,15 @@ def anhaenger_fuer(klasse: str, tag: date) -> list[int | None]:
     if klasse not in MIT_ANHAENGER:
         return [None]
     return [f[0] for f in FAHRZEUGE if klasse in f[6] and f[2] == "Anhänger" and aktiv(f[7], f[8], tag)]
+
+def begleitfahrzeuge_fuer(klasse: str, tag: date) -> list[int | None]:
+    """Bei Zweirädern ein Pkw für den Fahrlehrer (R20), sonst keiner. Die Reihenfolge wechselt täglich,
+    damit nicht immer derselbe Pkw hinterherfährt."""
+    if klasse not in MIT_BEGLEITFAHRZEUG:
+        return [None]
+    pkws = [f[0] for f in FAHRZEUGE if f[2] == "Pkw" and aktiv(f[7], f[8], tag)]
+    i = tag.toordinal() % len(pkws)
+    return pkws[i:] + pkws[:i]
 
 def gewichtete_wahl(werte: list, gewichte: list):
     g = np.array(gewichte, dtype=float)
@@ -475,7 +487,7 @@ def startalter(klasse: str) -> float:
 #
 # Für jede Ausbildung läuft die Zeit ab dem Beginn vorwärts: Theorieprüfung(en), Fahrstunden bis zum
 # Bedarf und zu allen Pflicht-Sonderfahrten, dann Praxisprüfung(en). Alle Regeln aus dem Schema werden
-# dabei eingehalten (R2, R3, R8, R9 durch den Ablauf, R4, R5, R6, R10, R11 durch Kalender und Auswahl).
+# dabei eingehalten (R2, R3, R8, R9 durch den Ablauf, R4, R5, R6, R10, R11, R20 durch Kalender und Auswahl).
 
 # %%
 def naechster_werktag(tag: date) -> date:
@@ -525,8 +537,8 @@ def slot_gewicht(k: int) -> float:
 
 def termin_suchen(a: Ausbildung, ab: date, laenge: int, nacht=False, pruefung=False, mit_fahrzeug=True,
                   lehrer_pflicht: int | None = None, stundenart: str | None = None):
-    """Sucht ab `ab` den ersten Tag mit freiem Fahrlehrer, Fahrzeug, Anhänger (nur BE) und Schüler.
-    Gibt (tag, slot, lehrer, fahrzeug, anhaenger) zurück."""
+    """Sucht ab `ab` den ersten Tag mit freiem Fahrlehrer, Fahrzeug, Anhänger (nur BE), Begleitfahrzeug (nur Zweiräder)
+    und Schüler. Gibt (tag, slot, lehrer, fahrzeug, anhaenger, begleitfahrzeug) zurück."""
     tag = naechster_werktag(ab)
     for _ in range(30):
         if tag > ENDE:
@@ -539,10 +551,11 @@ def termin_suchen(a: Ausbildung, ab: date, laenge: int, nacht=False, pruefung=Fa
             lehrer = [l for l in lehrer_fuer(a.klasse, tag) if l != a.stammlehrer]
         fzs = fahrzeuge_fuer(a.klasse, tag, stundenart) if mit_fahrzeug else [None]
         anhs = anhaenger_fuer(a.klasse, tag) if mit_fahrzeug else [None]
+        begls = begleitfahrzeuge_fuer(a.klasse, tag) if mit_fahrzeug else [None]
         ks = slot_kandidaten(tag, nacht, pruefung)
         gewichte = [slot_gewicht(k) + 1e-9 for k in ks]
         for _ in range(12):
-            if not ks or not lehrer or not fzs or not anhs:
+            if not ks or not lehrer or not fzs or not anhs or not begls:
                 break
             k = gewichtete_wahl(ks, gewichte)
             slots = list(range(k, k + laenge))
@@ -553,15 +566,18 @@ def termin_suchen(a: Ausbildung, ab: date, laenge: int, nacht=False, pruefung=Fa
             for l in rng.permutation(lehrer):
                 l = int(l)
                 if not mit_fahrzeug:
-                    return tag, k, None, None, None
+                    return tag, k, None, None, None, None
                 if not kalender.frei(("l", l), tag, slots):
                     continue
                 for fz in fzs:
                     if not kalender.frei(("f", fz), tag, slots):
                         continue
                     for anh in anhs:
-                        if anh is None or kalender.frei(("f", anh), tag, slots):
-                            return tag, k, l, fz, anh
+                        if anh is not None and not kalender.frei(("f", anh), tag, slots):
+                            continue
+                        for bg in begls:
+                            if bg is None or kalender.frei(("f", bg), tag, slots):
+                                return tag, k, l, fz, anh, bg
         tag = naechster_werktag(tag + timedelta(days=1))
     return None
 
@@ -605,7 +621,8 @@ def simuliere(a: Ausbildung) -> None:
         kalender.belegen(("s", a.schueler_id), tag, [k])
         bestanden = bool(rng.random() < BESTEHENSQUOTE_THEORIE)
         a.pruefungen.append(dict(art="Theorie", datum=tag, uhrzeit=SLOTS[k], bestanden=bestanden,
-                                 fahrlehrer_id=None, fahrzeug_id=None, anhaenger_id=None))
+                                 fahrlehrer_id=None, fahrzeug_id=None, anhaenger_id=None,
+                                 begleitfahrzeug_id=None))
         if bestanden:
             theorie_am = tag
         tag += timedelta(days=int(rng.integers(14, 35)))
@@ -634,13 +651,14 @@ def simuliere(a: Ausbildung) -> None:
             t = termin_suchen(a, ab, 2, pruefung=True)
             if t is None:
                 return
-            ptag, k, l, fz, anh = t
-            for wer in (("s", a.schueler_id), ("l", l), ("f", fz), ("f", anh)):
+            ptag, k, l, fz, anh, bg = t
+            for wer in (("s", a.schueler_id), ("l", l), ("f", fz), ("f", anh), ("f", bg)):
                 kalender.belegen(wer, ptag, [k, k + 1])
             quote = BESTEHENSQUOTE_PRAXIS * FAHRLEHRER_EFFEKT.get(a.stammlehrer, {}).get("bestehen", 1.0)
             bestanden = bool(rng.random() < min(quote, 0.98))
             a.pruefungen.append(dict(art="Praxis", datum=ptag, uhrzeit=SLOTS[k], bestanden=bestanden,
-                                     fahrlehrer_id=l, fahrzeug_id=fz, anhaenger_id=anh))
+                                     fahrlehrer_id=l, fahrzeug_id=fz, anhaenger_id=anh,
+                                     begleitfahrzeug_id=bg))
             versuche += 1
             if bestanden:
                 a.praxis_bestanden_am = ptag
@@ -667,16 +685,17 @@ def simuliere(a: Ausbildung) -> None:
         t = termin_suchen(a, tag, dauer // 45, nacht=(art == "Dämmerung/Nacht"), stundenart=art)
         if t is None:
             return                                   # Zeitraum zu Ende: Ausbildung läuft noch
-        stag, k, l, fz, anh = t
+        stag, k, l, fz, anh, bg = t
         r = rng.random()
         status = ("abgesagt" if r < absagequote(stag)
                   else "nicht erschienen" if r < absagequote(stag) + ANTEIL_NICHT_ERSCHIENEN
                   else "durchgeführt")
         slots = list(range(k, k + dauer // 45))
         if status != "abgesagt":                     # abgesagte Stunden blockieren niemanden (wie R6/R10)
-            for wer in (("s", a.schueler_id), ("l", l), ("f", fz), ("f", anh)):
+            for wer in (("s", a.schueler_id), ("l", l), ("f", fz), ("f", anh), ("f", bg)):
                 kalender.belegen(wer, stag, slots)
-        a.stunden.append(dict(fahrlehrer_id=l, fahrzeug_id=fz, anhaenger_id=anh, stundenart_id=STUNDENART_ID[art],
+        a.stunden.append(dict(fahrlehrer_id=l, fahrzeug_id=fz, anhaenger_id=anh, begleitfahrzeug_id=bg,
+                              stundenart_id=STUNDENART_ID[art],
                               beginn=datetime.combine(stag, SLOTS[k]), dauer_min=dauer, status=status))
         if status == "durchgeführt":
             geleistet += dauer / 45
@@ -700,8 +719,12 @@ for a in [a for a in list(ausbildungen) if a.klasse == "B" and a.praxis_bestande
     if rng.random() < ANTEIL_FOLGEAUSBILDUNG:
         beginn = a.praxis_bestanden_am + timedelta(days=int(rng.integers(30, 240)))
         if beginn <= ENDE - timedelta(days=45):
+            klasse = str(rng.choice(["BE", "A2"]))
+            geburt = schueler[a.schueler_id - 1]["geburtsdatum"]      # nach BF17: BE und A2 erst ab 18 (R14)
+            beginn = max(beginn, geburt + relativedelta(years=MINDESTALTER[klasse], months=-6))
+        if beginn <= ENDE - timedelta(days=45):
             alter = a.alter + (beginn - a.beginn).days / 365.25
-            simuliere(neue_ausbildung(a.schueler_id, str(rng.choice(["BE", "A2"])), beginn, alter))
+            simuliere(neue_ausbildung(a.schueler_id, klasse, beginn, alter))
 
 print(f"{len(schueler)} Schüler, {len(ausbildungen)} Ausbildungen, "
       f"{sum(len(a.stunden) for a in ausbildungen)} Fahrstunden, "
@@ -920,9 +943,10 @@ tab["pruefung"] = pd.DataFrame([dict(pruefung_id=i + 1, **p) for i, p in enumera
 zahlungen.sort(key=lambda z: (z["datum"], z["ausbildung_id"]))
 tab["zahlung"] = pd.DataFrame([dict(zahlung_id=i + 1, **z) for i, z in enumerate(zahlungen)])
 
-for spalte in ("fahrlehrer_id", "fahrzeug_id", "anhaenger_id"):    # leere IDs bleiben leer statt 0.0
+for spalte in ("fahrlehrer_id", "fahrzeug_id", "anhaenger_id", "begleitfahrzeug_id"):    # leere IDs bleiben leer statt 0.0
     tab["pruefung"][spalte] = tab["pruefung"][spalte].astype("Int64")
-tab["fahrstunde"]["anhaenger_id"] = tab["fahrstunde"]["anhaenger_id"].astype("Int64")
+for spalte in ("anhaenger_id", "begleitfahrzeug_id"):
+    tab["fahrstunde"][spalte] = tab["fahrstunde"][spalte].astype("Int64")
 tab["fahrzeug"]["getriebe"] = tab["fahrzeug"]["getriebe"].astype("object")
 
 LADEREIHENFOLGE = ["ort", "fahrschueler", "nachweis", "vorbesitz", "fahrlehrer", "fahrzeug", "fahrzeug_klasse",
@@ -968,9 +992,10 @@ fz_getriebe = dict(zip(tab["fahrzeug"]["fahrzeug_id"], tab["fahrzeug"]["getriebe
 lb_der_klasse = {KLASSE_ID[k]: LEHRBERECHTIGUNG_ID[b] for k, b in LEHRBERECHTIGUNG.items()}
 berechtigt = set(zip(tab["fahrlehrer_berechtigung"]["fahrlehrer_id"], tab["fahrlehrer_berechtigung"]["lehrberechtigung_id"]))
 mit_anhaenger_ids = {KLASSE_ID[k] for k in MIT_ANHAENGER}
+mit_begleit_ids = {KLASSE_ID[k] for k in MIT_BEGLEITFAHRZEUG}
 
-def einsatz_verstoesse(df: pd.DataFrame) -> tuple[int, int, int]:
-    """Zählt Verstöße gegen R4, R5 und R11 in Fahrstunden oder Praxisprüfungen (R5 bei Fahrstunden mit Stundenart)."""
+def einsatz_verstoesse(df: pd.DataFrame) -> tuple[int, int, int, int]:
+    """Zählt Verstöße gegen R4, R5, R11 und R20 in Fahrstunden oder Praxisprüfungen (R5 bei Fahrstunden mit Stundenart)."""
     r4 = sum((l, lb_der_klasse[k]) not in berechtigt for l, k in zip(df["fahrlehrer_id"], df["klasse_id"]))
     r5 = sum((fz, k) not in zugelassen or fz_art[fz] == "Anhänger" for fz, k in zip(df["fahrzeug_id"], df["klasse_id"]))
     if "stundenart_id" in df:
@@ -980,7 +1005,9 @@ def einsatz_verstoesse(df: pd.DataFrame) -> tuple[int, int, int]:
                    & (df["stundenart_id"] != STUNDENART_ID["Übungsfahrt"])).sum())
     r11 = sum((pd.isna(anh) or fz_art[anh] != "Anhänger" or (anh, k) not in zugelassen) if k in mit_anhaenger_ids
               else pd.notna(anh) for anh, k in zip(df["anhaenger_id"], df["klasse_id"]))
-    return int(r4), int(r5), int(r11)
+    r20 = sum((pd.isna(bg) or fz_art[bg] not in ("Pkw", "Motorrad") or bg == fz) if k in mit_begleit_ids
+              else pd.notna(bg) for bg, fz, k in zip(df["begleitfahrzeug_id"], df["fahrzeug_id"], df["klasse_id"]))
+    return int(r4), int(r5), int(r11), int(r20)
 
 def ueberschneidungen(df: pd.DataFrame, nach: str) -> int:
     d = df[df["status"] != "abgesagt"].sort_values([nach, "beginn"])
@@ -996,8 +1023,11 @@ r9 = pr.sort_values("zeit").assign(naechster=naechster)
 r9 = r9[(~r9["bestanden"]) & r9["naechster"].notna()]
 ende_r8 = tab["ausbildung"].set_index("ausbildung_id")["abbruch_am"].combine_first(
     praxis_ok[praxis_ok["bestanden"]].set_index("ausbildung_id")["datum"])
-fs_r4, fs_r5, fs_r11 = einsatz_verstoesse(fs)
-pr_r4, pr_r5, pr_r11 = einsatz_verstoesse(praxis_ok)
+fs_r4, fs_r5, fs_r11, fs_r20 = einsatz_verstoesse(fs)
+pr_r4, pr_r5, pr_r11, pr_r20 = einsatz_verstoesse(praxis_ok)
+# R6 je Fahrzeug: gefahrenes Fahrzeug und Begleitfahrzeug zusammen, ein Pkw ist nie gleichzeitig beides
+fz_einsatz = pd.concat([fs.assign(fz=fs["fahrzeug_id"]),
+                        fs[fs["begleitfahrzeug_id"].notna()].assign(fz=fs["begleitfahrzeug_id"])])
 iban_je_ausbildung = tab["ausbildung"].merge(tab["fahrschueler"], on="schueler_id").set_index("ausbildung_id")["iban"]
 
 # R13: für jede Prüfung (außer Erweiterungen) ein Erste-Hilfe-Kurs davor und ein Sehtest, der höchstens 2 Jahre alt ist
@@ -1089,7 +1119,7 @@ regeln = {
     "R4 Fahrlehrer hat die Lehrberechtigung (Fahrstunden, Praxisprüfungen)": fs_r4 + pr_r4,
     "R5 Fahrzeug für die Klasse zugelassen (Fahrstunden, Praxisprüfungen)": fs_r5 + pr_r5,
     "R6 Überschneidung je Fahrlehrer": ueberschneidungen(fs, "fahrlehrer_id"),
-    "R6 Überschneidung je Fahrzeug": ueberschneidungen(fs, "fahrzeug_id"),
+    "R6 Überschneidung je Fahrzeug (auch als Begleitfahrzeug)": ueberschneidungen(fz_einsatz, "fz"),
     "R6 Überschneidung je Anhänger": ueberschneidungen(fs[fs["anhaenger_id"].notna()], "anhaenger_id"),
     "R7 Dauer und Status gültig": int((~fs["dauer_min"].isin([45, 90])).sum()
                                       + (~fs["status"].isin(["durchgeführt", "abgesagt", "nicht erschienen"])).sum()),
@@ -1101,6 +1131,7 @@ regeln = {
     "R10 Überschneidung je Schüler (Fahrstunden)": ueberschneidungen(fs, "schueler_id"),
     "R10 zwei Prüfungen gleichzeitig je Schüler": int(pr.duplicated(["schueler_id", "zeit"]).sum()),
     "R11 Anhänger genau bei BE (Fahrstunden, Praxisprüfungen)": fs_r11 + pr_r11,
+    "R20 Begleitfahrzeug genau bei Zweirädern (Fahrstunden, Praxisprüfungen)": fs_r20 + pr_r20,
     "R13 Sehtest (max. 2 Jahre) und Erste Hilfe vor jeder Prüfung": r13,
     "R14 Ausbildung und Prüfungen nicht zu früh für das Mindestalter": r14,
     "R15 begleitetes Fahren: Klasse, Begleitperson (30 J., 5 J. Führerschein), vor Praxis eingetragen": r15,
@@ -1213,7 +1244,8 @@ if LADEN:
                 cur.execute("SELECT thema_id, nummer FROM fahrschule.thema")
                 assert dict(cur.fetchall()) == {i: i for i in range(1, 19)}, "Themen-IDs passen nicht"
 
-                cur.execute("TRUNCATE " + ", ".join(f"fahrschule.{t}" for t in LADEREIHENFOLGE) + " RESTART IDENTITY")
+                cur.execute("TRUNCATE fahrschule.ausbildungsstand, "                # gespeicherter Stand hängt an ausbildung
+                            + ", ".join(f"fahrschule.{t}" for t in LADEREIHENFOLGE) + " RESTART IDENTITY")
                 for name in LADEREIHENFOLGE:
                     spalten = ", ".join(tab[name].columns)
                     with open(OUT / f"{name}.csv", encoding="utf-8") as f:
@@ -1223,6 +1255,8 @@ if LADEN:
                         cur.execute(f"SELECT setval(pg_get_serial_sequence('fahrschule.{name}', '{id_spalte}'), "
                                     f"(SELECT max({id_spalte}) FROM fahrschule.{name}))")
                     print(f"geladen: {name} ({len(tab[name])} Zeilen)")
+                cur.execute("SELECT count(*) FROM fahrschule.ausbildungsstand")   # von den Triggern nachgezogen
+                print(f"Ausbildungsstand gespeichert: {cur.fetchone()[0]} Zeilen")
         print("Fertig: Musterdaten in Supabase ersetzt.")
     finally:
         conn.close()                                  # Verbindung immer schließen (der Pooler hat nur 15 Plätze)

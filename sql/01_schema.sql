@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Fahrschule · Datenbankschema (PostgreSQL / Supabase)
--- DABA-Punkt 4 · Relationales Modell in 3NF, siehe docs/02_normalisierung.md
+-- DABA-Punkt 4 · Relationales Modell in 3NF, siehe docs/04_relationales_modell.md
 --
 -- Alles liegt im eigenen Schema "fahrschule". Das Skript kann mehrfach
 -- ausgeführt werden: Es löscht zuerst NUR dieses Schema und legt es neu an.
@@ -63,6 +63,7 @@ CREATE TABLE ausbildungsklasse (
     mindestalter         smallint     NOT NULL CHECK (mindestalter BETWEEN 15 AND 30),
     lehrberechtigung_id  integer      NOT NULL REFERENCES lehrberechtigung,   -- welche Lehrberechtigung man zum Ausbilden braucht
     mit_anhaenger        boolean      NOT NULL DEFAULT false,                 -- true: Fahrstunden und Praxisprüfung mit Anhänger (BE)
+    mit_begleitfahrzeug  boolean      NOT NULL DEFAULT false,                 -- true: Fahrlehrer fährt im eigenen Fahrzeug hinterher (Zweiräder)
     bf17_moeglich        boolean      NOT NULL DEFAULT false,                 -- true: begleitetes Fahren ab 17 möglich (B, B197, B78)
     fahrerlaubnisklasse_id  integer   NOT NULL REFERENCES fahrerlaubnisklasse, -- welche Klasse man am Ende im Führerschein hat
     voraussetzung_id     integer      REFERENCES fahrerlaubnisklasse,         -- Fahrerlaubnis, die man schon haben muss (R16)
@@ -203,12 +204,14 @@ CREATE TABLE fahrstunde (
     fahrlehrer_id  integer    NOT NULL REFERENCES fahrlehrer,
     fahrzeug_id    integer    NOT NULL REFERENCES fahrzeug,
     anhaenger_id   integer    REFERENCES fahrzeug,                                                       -- nur bei Klassen mit Anhänger (R11)
+    begleitfahrzeug_id integer REFERENCES fahrzeug,                                                      -- nur bei Zweirädern: Fahrzeug des Fahrlehrers (R20)
     stundenart_id  integer    NOT NULL REFERENCES stundenart,
     beginn         timestamp  NOT NULL,
     dauer_min      smallint   NOT NULL CHECK (dauer_min IN (45, 90)),                                     -- R7
     status         varchar(20) NOT NULL DEFAULT 'durchgeführt'
                    CHECK (status IN ('durchgeführt', 'abgesagt', 'nicht erschienen')),                    -- R7
-    -- R6: kein Fahrlehrer, kein Fahrzeug und kein Anhänger in zwei Stunden gleichzeitig (abgesagte zählen nicht)
+    -- R6: kein Fahrlehrer, kein Fahrzeug, kein Anhänger und kein Begleitfahrzeug in zwei Stunden gleichzeitig
+    -- (abgesagte zählen nicht). Ob ein Fahrzeug zugleich Begleitfahrzeug einer anderen Stunde ist, prüft der Trigger.
     EXCLUDE USING gist (fahrlehrer_id WITH =,
                         tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
             WHERE (status <> 'abgesagt'),
@@ -218,7 +221,11 @@ CREATE TABLE fahrstunde (
     EXCLUDE USING gist (anhaenger_id WITH =,
                         tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
             WHERE (status <> 'abgesagt' AND anhaenger_id IS NOT NULL),
-    CHECK (anhaenger_id IS NULL OR anhaenger_id <> fahrzeug_id)
+    EXCLUDE USING gist (begleitfahrzeug_id WITH =,
+                        tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
+            WHERE (status <> 'abgesagt' AND begleitfahrzeug_id IS NOT NULL),
+    CHECK (anhaenger_id IS NULL OR anhaenger_id <> fahrzeug_id),
+    CHECK (begleitfahrzeug_id IS NULL OR begleitfahrzeug_id <> fahrzeug_id)
 );
 
 CREATE TABLE pruefung (
@@ -231,10 +238,13 @@ CREATE TABLE pruefung (
     fahrlehrer_id  integer      REFERENCES fahrlehrer,
     fahrzeug_id    integer      REFERENCES fahrzeug,
     anhaenger_id   integer      REFERENCES fahrzeug,                    -- nur Praxis in Klassen mit Anhänger (R11)
+    begleitfahrzeug_id integer  REFERENCES fahrzeug,                    -- nur Praxis bei Zweirädern (R20)
     UNIQUE (ausbildung_id, art, datum, uhrzeit),
     -- R1: Theorie ohne, Praxis mit Fahrlehrer und Fahrzeug
-    CHECK (   (art = 'Theorie' AND fahrlehrer_id IS NULL     AND fahrzeug_id IS NULL AND anhaenger_id IS NULL)
-           OR (art = 'Praxis'  AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL))
+    CHECK (   (art = 'Theorie' AND fahrlehrer_id IS NULL     AND fahrzeug_id IS NULL AND anhaenger_id IS NULL
+                               AND begleitfahrzeug_id IS NULL)
+           OR (art = 'Praxis'  AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL)),
+    CHECK (begleitfahrzeug_id IS NULL OR begleitfahrzeug_id <> fahrzeug_id)
 );
 
 -- Theorieunterricht: eine Doppelstunde im Schulungsraum. Es gibt nur einen Raum, also nie zwei Stunden gleichzeitig.
@@ -273,6 +283,26 @@ CREATE TABLE zahlung (
     datum          date          NOT NULL,
     betrag         numeric(8,2)  NOT NULL CHECK (betrag > 0),
     zahlart        varchar(15)   NOT NULL CHECK (zahlart IN ('Überweisung', 'Lastschrift', 'bar', 'EC-Karte'))
+);
+
+-- Gespeicherter Ausbildungsstand: eine Zeile je begonnener Ausbildung. Die Werte sind redundant, sie ergeben sich
+-- aus Fahrstunden, Prüfungen, Anwesenheit und Nachweisen. Trigger halten die Tabelle nach jeder Änderung aktuell
+-- (ausbildungsstand_aktualisieren), von Hand schreibt niemand hinein. aktualisiert_am sagt, auf welchen Zeitpunkt
+-- sich der Stand bezieht; den Stand zu einem anderen Stichtag berechnet die Funktion ausbildungsstand_am.
+CREATE TABLE ausbildungsstand (
+    ausbildung_id         integer      PRIMARY KEY REFERENCES ausbildung ON DELETE CASCADE,
+    einheiten_gesamt      integer      NOT NULL CHECK (einheiten_gesamt >= 0),        -- durchgeführte 45-Minuten-Einheiten
+    pflichtstunden_offen  integer      NOT NULL CHECK (pflichtstunden_offen >= 0),    -- fehlende Pflicht-Einheiten
+    theorie_bestanden     boolean      NOT NULL,
+    praxis_bestanden      boolean      NOT NULL,
+    praxis_versuche       integer      NOT NULL CHECK (praxis_versuche >= 0),
+    theoriestunden        integer      NOT NULL CHECK (theoriestunden >= 0),          -- besuchte Theoriestunden
+    theorie_themen_offen  integer      NOT NULL CHECK (theorie_themen_offen >= 0),    -- fehlende Pflichtthemen
+    nachweise_ok          boolean      NOT NULL,                                      -- Sehtest und Erste Hilfe gültig
+    phase                 varchar(25)  NOT NULL
+                          CHECK (phase IN ('Grundausbildung', 'praktische Ausbildung', 'abgeschlossen', 'abgebrochen')),
+    naechster_schritt     varchar(60),                                                -- leer, wenn abgeschlossen oder abgebrochen
+    aktualisiert_am       timestamp    NOT NULL
 );
 
 -- R3 (Teil 1): höchstens ein bestandener Versuch je Ausbildung und Prüfungsart
@@ -391,9 +421,11 @@ CREATE TRIGGER begleitperson_pruefen
     BEFORE INSERT OR UPDATE ON begleitperson
     FOR EACH ROW EXECUTE FUNCTION begleitperson_pruefen();
 
--- R4, R5, R11 für Fahrstunden und Praxisprüfungen: Fahrlehrer berechtigt, Fahrzeug, Anhänger und Stundenart passen zur Klasse
+-- R4, R5, R11, R20 für Fahrstunden und Praxisprüfungen: Fahrlehrer berechtigt, Fahrzeug, Anhänger,
+-- Begleitfahrzeug und Stundenart passen zur Klasse
 CREATE FUNCTION einsatz_pruefen(p_klasse integer, p_fahrlehrer integer, p_fahrzeug integer,
-                                p_anhaenger integer, p_stundenart integer DEFAULT NULL) RETURNS void
+                                p_anhaenger integer, p_begleitfahrzeug integer,
+                                p_stundenart integer DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     v_art       varchar;
@@ -436,9 +468,22 @@ BEGIN
     ELSIF p_anhaenger IS NOT NULL THEN
         RAISE EXCEPTION 'R11: Klasse % wird ohne Anhänger ausgebildet', p_klasse;
     END IF;
+
+    -- R20: Bei Zweirädern fährt der Fahrlehrer in einem eigenen Pkw oder auf einem Motorrad hinterher,
+    -- in allen anderen Klassen sitzt er mit im Fahrzeug
+    IF (SELECT mit_begleitfahrzeug FROM fahrschule.ausbildungsklasse WHERE klasse_id = p_klasse) THEN
+        IF p_begleitfahrzeug IS NULL
+           OR (SELECT fahrzeugart FROM fahrschule.fahrzeug WHERE fahrzeug_id = p_begleitfahrzeug)
+              NOT IN ('Pkw', 'Motorrad') THEN
+            RAISE EXCEPTION 'R20: Klasse % braucht ein Begleitfahrzeug (Pkw oder Motorrad)', p_klasse;
+        END IF;
+    ELSIF p_begleitfahrzeug IS NOT NULL THEN
+        RAISE EXCEPTION 'R20: Klasse % wird ohne Begleitfahrzeug ausgebildet', p_klasse;
+    END IF;
 END $$;
 
--- R4, R5, R11 (über einsatz_pruefen)
+-- R4, R5, R11, R20 (über einsatz_pruefen)
+-- R6 (Teil 2): ein Fahrzeug ist nicht zugleich Fahrzeug der einen und Begleitfahrzeug einer anderen Stunde
 -- R10: ein Schüler hat keine zwei Fahrstunden zur selben Zeit, auch nicht über verschiedene Ausbildungen
 CREATE FUNCTION fahrstunde_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -473,8 +518,19 @@ BEGIN
         RAISE EXCEPTION 'R18/R19: Fahrlehrer oder Schüler ist zur selben Zeit im Theorieunterricht';
     END IF;
 
+    IF NEW.status <> 'abgesagt' AND EXISTS (
+           SELECT 1
+           FROM fahrschule.fahrstunde f
+           WHERE f.fahrstunde_id <> NEW.fahrstunde_id
+             AND f.status <> 'abgesagt'
+             AND (f.fahrzeug_id = NEW.begleitfahrzeug_id OR f.begleitfahrzeug_id = NEW.fahrzeug_id)
+             AND tsrange(f.beginn, f.beginn + f.dauer_min * interval '1 minute')
+              && tsrange(NEW.beginn, NEW.beginn + NEW.dauer_min * interval '1 minute')) THEN
+        RAISE EXCEPTION 'R6: Fahrzeug ist zur selben Zeit schon als Fahrzeug oder Begleitfahrzeug im Einsatz';
+    END IF;
+
     PERFORM fahrschule.einsatz_pruefen(v_klasse, NEW.fahrlehrer_id, NEW.fahrzeug_id,
-                                       NEW.anhaenger_id, NEW.stundenart_id);
+                                       NEW.anhaenger_id, NEW.begleitfahrzeug_id, NEW.stundenart_id);
 
     RETURN NEW;
 END $$;
@@ -556,7 +612,7 @@ LANGUAGE sql STABLE AS $$
     WHERE an.ausbildung_id = p_ausbildung AND th.stoff = p_stoff AND t.beginn::date < p_tag
 $$;
 
--- R2 + R3 (Teil 2) + R9 Wiederholungsfrist; bei Praxis R4, R5, R11 (über einsatz_pruefen)
+-- R2 + R3 (Teil 2) + R9 Wiederholungsfrist; bei Praxis R4, R5, R11, R20 (über einsatz_pruefen)
 -- R10: ein Schüler hat keine zwei Prüfungen zur selben Zeit (natürlicher Schlüssel SchuelerNr, Datum, Uhrzeit)
 -- R13: zur Prüfung nur mit gültigem Sehtest und Erste-Hilfe-Kurs (außer bei Klassen mit Voraussetzung, z. B. BE, Aufstieg)
 -- R16: Praxisprüfung nur, wenn die vorausgesetzte Fahrerlaubnis lange genug vorhanden ist
@@ -602,7 +658,7 @@ BEGIN
     IF NEW.art = 'Praxis' THEN
         PERFORM fahrschule.einsatz_pruefen(
             (SELECT klasse_id FROM fahrschule.ausbildung WHERE ausbildung_id = NEW.ausbildung_id),
-            NEW.fahrlehrer_id, NEW.fahrzeug_id, NEW.anhaenger_id);
+            NEW.fahrlehrer_id, NEW.fahrzeug_id, NEW.anhaenger_id, NEW.begleitfahrzeug_id);
     END IF;
 
     IF EXISTS (SELECT 1
@@ -696,8 +752,8 @@ SELECT p.*,
                           ORDER BY p.datum, p.uhrzeit) AS versuch_nr
 FROM pruefung p;
 
--- Ausbildungsstand zu einem beliebigen Stichtag
-CREATE FUNCTION ausbildungsstand(p_stichtag timestamp DEFAULT now()::timestamp)
+-- Ausbildungsstand zu einem beliebigen Stichtag (berechnet; der heutige Stand steht zusätzlich in der Tabelle ausbildungsstand)
+CREATE FUNCTION ausbildungsstand_am(p_stichtag timestamp DEFAULT now()::timestamp)
 RETURNS TABLE (
     ausbildung_id         integer,
     schueler_id           integer,
@@ -981,9 +1037,56 @@ LANGUAGE sql STABLE AS $$
     WHERE a.beginn_am < p_stichtag
 $$;
 
--- Bequeme Sicht auf den heutigen Stand
+-- Gespeicherten Ausbildungsstand neu berechnen: für alle Ausbildungen zum jetzigen Zeitpunkt.
+-- Läuft automatisch nach jeder Änderung (Trigger unten). Was sich allein durch die Zeit ändert, etwa ein ablaufender
+-- Sehtest, holt ein Aufruf ohne Änderung nach: SELECT fahrschule.ausbildungsstand_aktualisieren();
+CREATE FUNCTION ausbildungsstand_aktualisieren() RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM fahrschule.ausbildungsstand;
+    INSERT INTO fahrschule.ausbildungsstand
+           (ausbildung_id, einheiten_gesamt, pflichtstunden_offen, theorie_bestanden, praxis_bestanden,
+            praxis_versuche, theoriestunden, theorie_themen_offen, nachweise_ok, phase, naechster_schritt,
+            aktualisiert_am)
+    SELECT s.ausbildung_id, s.einheiten_gesamt, s.pflichtstunden_offen, s.theorie_bestanden, s.praxis_bestanden,
+           s.praxis_versuche, s.theoriestunden, s.theorie_themen_offen, s.nachweise_ok, s.phase, s.naechster_schritt,
+           now()::timestamp
+    FROM fahrschule.ausbildungsstand_am(now()::timestamp) s;
+END $$;
+
+CREATE FUNCTION ausbildungsstand_nachziehen() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM fahrschule.ausbildungsstand_aktualisieren();
+    RETURN NULL;
+END $$;
+
+-- Nach jeder Anweisung, die den Stand verändern kann, einmal nachziehen (nicht je Zeile, damit ein Import schnell bleibt)
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON ausbildung
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON fahrstunde
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON pruefung
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON anwesenheit
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON theoriestunde
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON nachweis
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER INSERT OR UPDATE OR DELETE ON pflichtstunden
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+CREATE TRIGGER ausbildungsstand_nachziehen AFTER UPDATE ON ausbildungsklasse
+    FOR EACH STATEMENT EXECUTE FUNCTION ausbildungsstand_nachziehen();
+
+-- Der gespeicherte Stand mit Schüler und Klasse, so wie die Funktion ausbildungsstand_am ihn liefert
 CREATE VIEW v_ausbildungsstand_heute AS
-SELECT * FROM ausbildungsstand();
+SELECT s.ausbildung_id, a.schueler_id, k.kuerzel AS klasse, s.einheiten_gesamt, s.pflichtstunden_offen,
+       s.theorie_bestanden, s.praxis_bestanden, s.praxis_versuche, s.theoriestunden, s.theorie_themen_offen,
+       s.nachweise_ok, s.phase, s.naechster_schritt, s.aktualisiert_am
+FROM ausbildungsstand s
+JOIN ausbildung a        ON a.ausbildung_id = s.ausbildung_id
+JOIN ausbildungsklasse k ON k.klasse_id = a.klasse_id;
 
 -- Stundenübersicht aller Schüler zum heutigen Tag
 CREATE VIEW v_stundenuebersicht AS
@@ -993,7 +1096,7 @@ SELECT * FROM stundenuebersicht();
 CREATE VIEW v_offene_anforderungen AS
 SELECT f.*
 FROM ausbildungsfortschritt() f
-JOIN ausbildungsstand() s ON s.ausbildung_id = f.ausbildung_id
+JOIN ausbildungsstand s ON s.ausbildung_id = f.ausbildung_id
 WHERE s.phase IN ('Grundausbildung', 'praktische Ausbildung')
   AND NOT f.erledigt;
 
@@ -1085,6 +1188,9 @@ INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter, lehrberechtig
     ('A2-Aufstieg', 'Motorrad bis 35 kW, Aufstieg nach 2 Jahren A1',  18, 1, false, false, 3, 2,    24, false),  -- 9
     ('A-Aufstieg',  'Motorrad unbeschränkt, Aufstieg nach 2 Jahren A2', 20, 1, false, false, 4, 3,  24, false),  -- 10
     ('A80',  'Motorrad, Klasse A mit Schlüsselzahl 80 (ab 21)',      21, 1, false, false, 4, NULL, 0,  true);   -- 11
+
+-- Zweiräder (Lehrberechtigung A): Der Fahrlehrer fährt im Begleitfahrzeug hinterher und gibt per Funk Anweisungen.
+UPDATE ausbildungsklasse SET mit_begleitfahrzeug = (lehrberechtigung_id = 1);
 
 -- Pflicht-Theorieunterricht in Doppelstunden: 12 Grundstoff für alle Klassen mit Theorie,
 -- Zusatzstoff Pkw 2, Motorrad 4, Roller (AM) 2. BE und Aufstieg ohne Theorieunterricht.

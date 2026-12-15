@@ -17,9 +17,9 @@ ebenso stimmigen Datenbestand.
 | Namen, Städte, Mail-Anbieter | Bibliothek Faker (deutsch) |
 | Orte | Eine Zufallsstadt mit mehreren PLZ, dazu Umlandgemeinden; eine PLZ deckt zwei Orte ab |
 | Fahrlehrer | Name, Eintrittsdatum; alle haben die Lehrberechtigung B, die Lehrberechtigung A (Zweiräder) ist zufällig verteilt |
-| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp (Schwerpunkt BMW, Mercedes-Benz und Audi), Kennzeichen aus dem Stadtnamen; der Anhänger ist ein eigenes Fahrzeug; welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
+| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp (Schwerpunkt BMW, Mercedes-Benz und Audi), Kennzeichen aus dem Stadtnamen; der Anhänger ist ein eigenes Fahrzeug; bei Zweirädern fährt der Fahrlehrer in einem Pkw hinterher (Begleitfahrzeug, täglich wechselnd); welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
 | Schüler | Name, Alter, Wohnort, Telefon, E-Mail, Anmeldedatum (Saisoneffekt), bei rund 65 % eine (erfundene) IBAN, bei jungen Schülern oft mit den Eltern als Kontoinhaber |
-| Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in elf Ausbildungsklassen (B, B197, B78, BE, AM, A1, A2, A, A80 und die Aufstiege A1→A2, A2→A); mehr Pkw-Schüler lernen auf Automatik (B197, B78) als auf Schaltwagen; rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R19 ein |
+| Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in elf Ausbildungsklassen (B, B197, B78, BE, AM, A1, A2, A, A80 und die Aufstiege A1→A2, A2→A); mehr Pkw-Schüler lernen auf Automatik (B197, B78) als auf Schaltwagen; rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R20 ein |
 | Mitgebrachte Fahrerlaubnisse | Wer BE oder einen Aufstieg ohne passende Ausbildung bei uns beginnt, bringt B, A1 bzw. A2 mit (beim Aufstieg seit mindestens 2 Jahren) |
 | Nachweise | Sehtest und Erste-Hilfe-Kurs je Schüler, meist kurz vor oder nach der Anmeldung; ein neuer Sehtest, wenn der alte bei einer Prüfung älter als 2 Jahre wäre; bei BE keine |
 | Theorieunterricht | Fester Wochenplan im einzigen Schulungsraum, 18:15–19:45: Mo und Mi Grundstoff (12 Themen reihum), Di Zusatzstoff Zweirad, Do Zusatzstoff Pkw; Lehrer zufällig unter den passend berechtigten; Schüler besuchen die noch fehlenden Themen und verpassen 15 % der Termine; die Theorieprüfung erst nach dem letzten Pflichtthema |
@@ -51,7 +51,7 @@ die Referenzdaten, die schon in der Datenbank stehen (Klassen, Lehrberechtigunge
 | pruefung | 620 |
 | zahlung | 1.279 |
 
-Alle Regeln R1–R19 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
+Alle Regeln R1–R20 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
 mit allen Triggern und Constraints.
 
 Gezogene Rollen und Ereignisse in diesem Lauf (stehen auch in `bericht.json`):

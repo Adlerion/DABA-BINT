@@ -13,15 +13,23 @@ Prüfungsleistungen an der THWS bei Prof. Butscher, WS 26/27, jeweils Thema 01 �
 
 ## So gehst du das Projekt durch
 
-Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
+Die Dokumentation folgt dem klassischen Entwurfsweg, aufgebaut wie die Beispielprojekte von Prof. Butscher (`mini-contacts`). Jeder Schritt hat ein eigenes Dokument und baut auf dem vorherigen auf.
 
-| # | Datei | Was drinsteht | ca. Lesezeit |
+```mermaid
+flowchart LR
+    A["Miniwelt und\nAnforderungen"] --> B["ER-Modell"] --> C["Normalisierung\n1NF bis 3NF"] --> D["Relationales\nModell"] --> E["PostgreSQL-Schema\nin Supabase"] --> F["Musterdaten"] --> G["Auswertung\n(BINT)"]
+```
+
+| Schritt | Dokument | Was drinsteht | ca. Lesezeit |
 |---|---|---|---|
-| 1 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | Was wir abbilden (und was nicht), alle Tabellen, ER-Diagramm, Kardinalitäten, die Knacknuss „Ausbildungsstand", Geschäftsregeln R1–R19, **offene Punkte fürs Team** | 15 min |
-| 2 | [docs/02_normalisierung.md](docs/02_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform | 10 min |
-| 3 | [sql/01_schema.sql](sql/01_schema.sql) | Das fertige Datenbankskript: Tabellen, Regeln, Auswertungsfunktion, feste Daten | 10 min |
-| 4 | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
-| 5 | [musterdaten/README.md](musterdaten/README.md) | Wie die Musterdaten entstehen, welche Muster und Fehler eingebaut sind, wie man sie nach Supabase lädt | 5 min |
+| 1. Fachliche Vorüberlegungen | [docs/01_vorueberlegungen.md](docs/01_vorueberlegungen.md) | Miniwelt, was wir bewusst weglassen, was die Datenbank leisten muss, **offene Punkte fürs Team** | 8 min |
+| 2. ER-Modell | [docs/02_er_modell.md](docs/02_er_modell.md) | ER-Diagramm, Kardinalitäten, Entwurfsentscheidungen, die Knacknuss „Ausbildungsstand“ | 7 min |
+| 3. Normalisierung | [docs/03_normalisierung.md](docs/03_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform, was wir speichern und was wir berechnen | 10 min |
+| 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom 3NF-Ergebnis zum fertigen Schema, alle Tabellen und Attribute | 7 min |
+| 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R20, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
+| 6. Musterdaten | [musterdaten/README.md](musterdaten/README.md) | Wie die Musterdaten entstehen, welche Muster und Fehler eingebaut sind, wie man sie nach Supabase lädt | 5 min |
+| 7. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
+| KI-Nutzung | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
 
 ---
 
@@ -31,12 +39,12 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 
 | # | Abgabepunkt | Stand | Wo |
 |---|---|---|---|
-| 1 | Miniwelt, was bewusst nicht abgebildet wird | ✅ Entwurf, im Team abstimmen | 01 · Abschnitt 1 |
-| 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
-| 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
-| 4 | Relationales Modell und angelegte Datenbank | ✅ Überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt | sql/01_schema.sql |
+| 1 | Miniwelt, was bewusst nicht abgebildet wird | ✅ Entwurf, im Team abstimmen | 01 · Abschnitte 1.1, 1.2 |
+| 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 02 |
+| 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 03 |
+| 4 | Relationales Modell und angelegte Datenbank | ✅ Überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt; Begleitfahrzeug bei Zweirädern (R20), AM ab 15 und gespeicherter Ausbildungsstand lokal getestet, noch nicht in Supabase | 04, 05, sql/01_schema.sql |
 | 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
-| 6 | Abfragen, die fachliche Fragen beantworten | ⏳ Erste Bausteine vorhanden | 01 · Abschnitt 3 |
+| 6 | Abfragen, die fachliche Fragen beantworten | ⏳ Erste Bausteine vorhanden | 05 · Abschnitt 5.3 |
 | – | KI-Transparenz | 🟡 Begonnen, Team muss ergänzen | ki_transparenz.md |
 
 ### BINT
@@ -44,7 +52,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | # | Abgabepunkt | Stand |
 |---|---|---|
 | 1 | Datenbasis beschrieben und aufbereitet | ⏳ Nach den Musterdaten |
-| 2 | Kennzahlen definiert und begründet | 🟡 Kennzahlen im Modell schon ableitbar (01 · Abschnitt 7) |
+| 2 | Kennzahlen definiert und begründet | 🟡 Kennzahlen im Modell schon ableitbar (01 · Abschnitt 1.3) |
 | 3 | Sternschema | ⏳ |
 | 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
 | 5 | Eine Kennzahl auf zweitem Weg gegengerechnet | ⏳ |
@@ -60,13 +68,14 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
 - **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht und Ausbildungsstand, dazu die Musterdaten (Seed 2026):
   252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden, 620 Prüfungen, 418 Theoriestunden
-  mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R19 eingehalten.
+  mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R20 eingehalten.
 
 ```sql
 -- Zum Ausprobieren
 SELECT * FROM fahrschule.ausbildungsklasse;
 SELECT * FROM fahrschule.pflichtstunden;
-SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- Stand aller Ausbildungen zum Stichtag
+SELECT * FROM fahrschule.v_ausbildungsstand_heute;          -- gespeicherter Stand aller Ausbildungen
+SELECT * FROM fahrschule.ausbildungsstand_am('2026-06-30'); -- Stand zu einem beliebigen Stichtag (berechnet)
 SELECT * FROM fahrschule.v_stundenuebersicht;               -- je Schüler: Fahrstunden, Sonderfahrten, Theoriestunden
 SELECT * FROM fahrschule.v_offene_anforderungen;            -- was laufenden Ausbildungen noch fehlt (Stunden, Themen, Prüfungen)
 SELECT * FROM fahrschule.v_kontostand WHERE offen > 0;      -- offene Beträge
@@ -80,21 +89,25 @@ SELECT * FROM fahrschule.v_kontostand WHERE offen > 0;      -- offene Beträge
 DABA-BINT/
 ├── README.md                  ← diese Übersicht
 ├── docs/
-│   ├── 01_miniwelt_er_modell.md
-│   ├── er_diagramm.svg        ← ER-Diagramm, eingebunden in 01
-│   ├── 02_normalisierung.md
+│   ├── 01_vorueberlegungen.md
+│   ├── 02_er_modell.md
+│   ├── er_diagramm.svg        ← ER-Diagramm, eingebunden in 02
+│   ├── 03_normalisierung.md
+│   ├── 04_relationales_modell.md
+│   ├── 05_physisches_modell.md
 │   └── ki_transparenz.md
 ├── sql/
 │   └── 01_schema.sql
-└── musterdaten/
-    ├── README.md              ← was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
-    ├── musterdaten_fahrschule.py
-    └── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
+├── musterdaten/
+│   ├── README.md              ← Schritt 6: was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
+│   ├── musterdaten_fahrschule.py
+│   └── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
+└── bi/                        ← Schritt 7: Aufbereitung für die Dashboards
 ```
 
 ## Nächste Schritte
 
-1. **Team:** die offenen Punkte in `01_miniwelt_er_modell.md`, Abschnitt 8, entscheiden
+1. **Team:** die offenen Punkte in `01_vorueberlegungen.md`, Abschnitt 1.5, entscheiden
 2. **Team:** die Annahmen in Teil 1 des Musterdaten-Skripts prüfen und in eigenen Worten begründen
 3. SQL-Abfragen für DABA-Punkt 6
 4. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung
