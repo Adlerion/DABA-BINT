@@ -48,16 +48,27 @@ CREATE TABLE lehrberechtigung (
     bezeichnung          varchar(80)  NOT NULL
 );
 
+-- Fahrerlaubnisklassen, wie sie im Führerschein stehen (AM, A1, A2, A, B, BE). Eine Ausbildungsklasse führt zu genau
+-- einer davon; mehrere Ausbildungswege können zur selben führen (A als Direkteinstieg, als A80 oder als Aufstieg von A2).
+CREATE TABLE fahrerlaubnisklasse (
+    fahrerlaubnisklasse_id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kuerzel                 varchar(3)   NOT NULL UNIQUE,
+    bezeichnung             varchar(80)  NOT NULL
+);
+
 CREATE TABLE ausbildungsklasse (
     klasse_id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    kuerzel              varchar(4)   NOT NULL UNIQUE,
+    kuerzel              varchar(12)  NOT NULL UNIQUE,
     bezeichnung          varchar(80)  NOT NULL,
     mindestalter         smallint     NOT NULL CHECK (mindestalter BETWEEN 15 AND 30),
     lehrberechtigung_id  integer      NOT NULL REFERENCES lehrberechtigung,   -- welche Lehrberechtigung man zum Ausbilden braucht
     mit_anhaenger        boolean      NOT NULL DEFAULT false,                 -- true: Fahrstunden und Praxisprüfung mit Anhänger (BE)
-    ist_erweiterung      boolean      NOT NULL DEFAULT false,                 -- true: setzt einen Führerschein voraus (BE), Sehtest und
-                                                                              -- Erste Hilfe liegen dann schon vor und werden nicht geprüft (R13)
-    bf17_moeglich        boolean      NOT NULL DEFAULT false                  -- true: begleitetes Fahren ab 17 möglich (B, B197, B78)
+    bf17_moeglich        boolean      NOT NULL DEFAULT false,                 -- true: begleitetes Fahren ab 17 möglich (B, B197, B78)
+    fahrerlaubnisklasse_id  integer   NOT NULL REFERENCES fahrerlaubnisklasse, -- welche Klasse man am Ende im Führerschein hat
+    voraussetzung_id     integer      REFERENCES fahrerlaubnisklasse,         -- Fahrerlaubnis, die man schon haben muss (R16)
+    voraussetzung_monate smallint     NOT NULL DEFAULT 0 CHECK (voraussetzung_monate >= 0),  -- wie lange schon (Aufstieg: 24)
+    theorie_noetig       boolean      NOT NULL DEFAULT true,                  -- false: nur praktische Prüfung (BE, Aufstieg)
+    CHECK (voraussetzung_id IS NOT NULL OR voraussetzung_monate = 0)
 );
 
 -- Arten von Nachweisen, die man vor der Prüfung braucht, und wie lange sie gelten
@@ -87,7 +98,7 @@ CREATE TABLE fahrzeug (
     getriebe        varchar(15)  CHECK (getriebe IN ('Schaltgetriebe', 'Automatik')),
     in_betrieb_ab   date         NOT NULL,
     in_betrieb_bis  date,
-    CHECK ((fahrzeugart = 'Pkw') = (getriebe IS NOT NULL)),          -- Getriebe nur (und immer) beim Pkw
+    CHECK ((fahrzeugart = 'Anhänger') = (getriebe IS NULL)),         -- jedes Kraftfahrzeug hat ein Getriebe, ein Anhänger nicht
     CHECK (in_betrieb_bis IS NULL OR in_betrieb_bis >= in_betrieb_ab)
 );
 
@@ -151,6 +162,14 @@ CREATE TABLE nachweis (
     datum            date         NOT NULL,                            -- Tag des Sehtests bzw. des Kurses
     ausgestellt_von  varchar(80)  NOT NULL,                            -- Optiker, Hilfsorganisation
     UNIQUE (schueler_id, nachweisart_id, datum)
+);
+
+-- Fahrerlaubnisse, die ein Schüler mitbringt (woanders erworben). Was er bei uns bestanden hat, steht in PRUEFUNG.
+CREATE TABLE vorbesitz (
+    schueler_id             integer  NOT NULL REFERENCES fahrschueler,
+    fahrerlaubnisklasse_id  integer  NOT NULL REFERENCES fahrerlaubnisklasse,
+    erteilt_am              date     NOT NULL,
+    PRIMARY KEY (schueler_id, fahrerlaubnisklasse_id)
 );
 
 CREATE TABLE ausbildung (
@@ -244,6 +263,20 @@ CREATE INDEX ON begleitperson (ausbildung_id);
 -- ---------------------------------------------------------------------
 -- Geschäftsregeln als Trigger
 -- ---------------------------------------------------------------------
+
+-- Seit wann hat ein Schüler eine Fahrerlaubnisklasse? Mitgebracht (VORBESITZ) oder bei uns bestanden (Praxisprüfung).
+CREATE FUNCTION fahrerlaubnis_seit(p_schueler integer, p_fahrerlaubnisklasse integer) RETURNS date
+LANGUAGE sql STABLE AS $$
+    SELECT LEAST(
+        (SELECT v.erteilt_am FROM fahrschule.vorbesitz v
+         WHERE v.schueler_id = p_schueler AND v.fahrerlaubnisklasse_id = p_fahrerlaubnisklasse),
+        (SELECT min(p.datum)
+         FROM fahrschule.pruefung p
+         JOIN fahrschule.ausbildung a        ON a.ausbildung_id = p.ausbildung_id
+         JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+         WHERE a.schueler_id = p_schueler AND k.fahrerlaubnisklasse_id = p_fahrerlaubnisklasse
+           AND p.art = 'Praxis' AND p.bestanden))
+$$;
 
 -- Hat ein Schüler an einem Tag alle Nachweise, und sind sie noch gültig?
 -- Ein Nachweis zählt, wenn er vor dem Tag liegt und (falls befristet) am Tag noch nicht abgelaufen ist.
@@ -402,7 +435,8 @@ CREATE TRIGGER fahrstunde_pruefen
 
 -- R2 + R3 (Teil 2) + R9 Wiederholungsfrist; bei Praxis R4, R5, R11 (über einsatz_pruefen)
 -- R10: ein Schüler hat keine zwei Prüfungen zur selben Zeit (natürlicher Schlüssel SchuelerNr, Datum, Uhrzeit)
--- R13: zur Prüfung nur mit gültigem Sehtest und Erste-Hilfe-Kurs (außer bei Erweiterungen wie BE)
+-- R13: zur Prüfung nur mit gültigem Sehtest und Erste-Hilfe-Kurs (außer bei Klassen mit Voraussetzung, z. B. BE, Aufstieg)
+-- R16: Praxisprüfung nur, wenn die vorausgesetzte Fahrerlaubnis lange genug vorhanden ist
 -- R14 (Teil 2): Theorie frühestens 3 Monate, Praxis frühestens 1 Monat vor dem Mindestalter
 -- R15 (Teil 3): Praxisprüfung bei BF17 nur mit mindestens einer Begleitperson
 CREATE FUNCTION pruefung_pruefen() RETURNS trigger
@@ -411,6 +445,19 @@ BEGIN
     IF NEW.datum < fahrschule.mindestalter_erreicht_am(NEW.ausbildung_id)
                    - (CASE WHEN NEW.art = 'Theorie' THEN interval '3 months' ELSE interval '1 month' END) THEN
         RAISE EXCEPTION 'R14: % am % ist zu früh für das Mindestalter (Ausbildung %)', NEW.art, NEW.datum, NEW.ausbildung_id;
+    END IF;
+
+    IF NEW.art = 'Praxis' AND EXISTS (
+           SELECT 1
+           FROM fahrschule.ausbildung a
+           JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+           WHERE a.ausbildung_id = NEW.ausbildung_id
+             AND k.voraussetzung_id IS NOT NULL
+             AND (fahrschule.fahrerlaubnis_seit(a.schueler_id, k.voraussetzung_id) IS NULL
+                  OR fahrschule.fahrerlaubnis_seit(a.schueler_id, k.voraussetzung_id)
+                     > NEW.datum - k.voraussetzung_monate * interval '1 month')) THEN
+        RAISE EXCEPTION 'R16: vorausgesetzte Fahrerlaubnis fehlt oder besteht noch nicht lange genug (Ausbildung %)',
+                        NEW.ausbildung_id;
     END IF;
 
     IF NEW.art = 'Praxis'
@@ -423,7 +470,7 @@ BEGIN
                FROM fahrschule.ausbildung a
                JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
                WHERE a.ausbildung_id = NEW.ausbildung_id
-                 AND NOT k.ist_erweiterung
+                 AND k.voraussetzung_id IS NULL
                  AND NOT fahrschule.nachweise_gueltig(a.schueler_id, NEW.datum)) THEN
         RAISE EXCEPTION 'R13: Sehtest oder Erste-Hilfe-Kurs fehlt oder ist abgelaufen (Ausbildung %, Prüfung am %)',
                         NEW.ausbildung_id, NEW.datum;
@@ -453,8 +500,19 @@ BEGIN
         RAISE EXCEPTION 'R3: % ist für Ausbildung % bereits bestanden', NEW.art, NEW.ausbildung_id;
     END IF;
 
-    -- R2: Praxis nur nach bestandener Theorie
-    IF NEW.art = 'Praxis' AND NOT EXISTS (
+    -- R2: Theorie gibt es nur, wo sie verlangt ist; Praxis nur nach bestandener Theorie (falls verlangt)
+    IF NEW.art = 'Theorie' AND NOT (SELECT k.theorie_noetig
+                                    FROM fahrschule.ausbildung a
+                                    JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+                                    WHERE a.ausbildung_id = NEW.ausbildung_id) THEN
+        RAISE EXCEPTION 'R2: Klasse der Ausbildung % hat keine Theorieprüfung', NEW.ausbildung_id;
+    END IF;
+    IF NEW.art = 'Praxis'
+       AND (SELECT k.theorie_noetig
+            FROM fahrschule.ausbildung a
+            JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+            WHERE a.ausbildung_id = NEW.ausbildung_id)
+       AND NOT EXISTS (
                SELECT 1 FROM fahrschule.pruefung p
                WHERE p.ausbildung_id = NEW.ausbildung_id AND p.art = 'Theorie'
                  AND p.bestanden AND p.datum < NEW.datum) THEN
@@ -557,11 +615,11 @@ LANGUAGE sql STABLE AS $$
            COALESCE(pr.theorie_bestanden, false),
            COALESCE(pr.praxis_bestanden, false),
            COALESCE(pr.praxis_versuche, 0),
-           k.ist_erweiterung OR fahrschule.nachweise_gueltig(a.schueler_id, p_stichtag::date),
+           k.voraussetzung_id IS NOT NULL OR fahrschule.nachweise_gueltig(a.schueler_id, p_stichtag::date),
            CASE
                WHEN COALESCE(pr.praxis_bestanden, false)               THEN 'abgeschlossen'
                WHEN a.abbruch_am IS NOT NULL AND a.abbruch_am < p_stichtag THEN 'abgebrochen'
-               WHEN COALESCE(pr.theorie_bestanden, false)              THEN 'praktische Ausbildung'
+               WHEN COALESCE(pr.theorie_bestanden, false) OR NOT k.theorie_noetig THEN 'praktische Ausbildung'
                ELSE 'Grundausbildung'
            END
     FROM fahrschule.ausbildung a
@@ -641,15 +699,29 @@ INSERT INTO lehrberechtigung (kuerzel, bezeichnung) VALUES
     ('A', 'Fahrlehrerlaubnis Klasse A (Zweiräder)'),                -- lehrberechtigung_id 1
     ('B', 'Fahrlehrerlaubnis Klasse B (Pkw, auch mit Anhänger)');   -- lehrberechtigung_id 2
 
-INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter, lehrberechtigung_id, mit_anhaenger, ist_erweiterung, bf17_moeglich) VALUES
-    ('B',    'Pkw bis 3,5 t',                                    18, 2, false, false, true),    -- klasse_id 1
-    ('BE',   'Pkw mit Anhänger (Erweiterung von B)',             18, 2, true,  true,  false),   -- 2
-    ('A2',   'Motorrad bis 35 kW',                               18, 1, false, false, false),   -- 3
-    ('A',    'Motorrad unbeschränkt (Direkteinstieg)',           24, 1, false, false, false),   -- 4
-    ('AM',   'Kleinkraftrad bis 45 km/h',                        16, 1, false, false, false),   -- 5
-    ('A1',   'Leichtkraftrad bis 125 cm³',                       16, 1, false, false, false),   -- 6
-    ('B197', 'Pkw, Ausbildung auf Automatik mit Schaltberechtigung', 18, 2, false, false, true),  -- 7 (Schlüsselzahl 197)
-    ('B78',  'Pkw, beschränkt auf Automatik',                    18, 2, false, false, true);    -- 8 (Schlüsselzahl 78)
+INSERT INTO fahrerlaubnisklasse (kuerzel, bezeichnung) VALUES
+    ('AM', 'Kleinkrafträder'),      -- fahrerlaubnisklasse_id 1
+    ('A1', 'Leichtkrafträder'),     -- 2
+    ('A2', 'Krafträder bis 35 kW'), -- 3
+    ('A',  'Krafträder'),           -- 4
+    ('B',  'Pkw bis 3,5 t'),        -- 5
+    ('BE', 'Pkw mit Anhänger');     -- 6
+
+-- Spalten: Kürzel, Bezeichnung, Mindestalter, Lehrberechtigung, mit Anhänger, BF17 möglich,
+--          Fahrerlaubnisklasse, Voraussetzung, seit Monaten, Theorie nötig
+INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter, lehrberechtigung_id, mit_anhaenger, bf17_moeglich,
+                               fahrerlaubnisklasse_id, voraussetzung_id, voraussetzung_monate, theorie_noetig) VALUES
+    ('B',    'Pkw bis 3,5 t',                                        18, 2, false, true,  5, NULL, 0,  true),   -- klasse_id 1
+    ('BE',   'Pkw mit Anhänger (Erweiterung von B)',                 18, 2, true,  false, 6, 5,    0,  false),  -- 2
+    ('A2',   'Motorrad bis 35 kW (Direkteinstieg)',                  18, 1, false, false, 3, NULL, 0,  true),   -- 3
+    ('A',    'Motorrad unbeschränkt (Direkteinstieg)',               24, 1, false, false, 4, NULL, 0,  true),   -- 4
+    ('AM',   'Kleinkraftrad bis 45 km/h',                            16, 1, false, false, 1, NULL, 0,  true),   -- 5
+    ('A1',   'Leichtkraftrad bis 125 cm³',                           16, 1, false, false, 2, NULL, 0,  true),   -- 6
+    ('B197', 'Pkw, Ausbildung auf Automatik mit Schaltberechtigung', 18, 2, false, true,  5, NULL, 0,  true),   -- 7 (Schlüsselzahl 197)
+    ('B78',  'Pkw, beschränkt auf Automatik',                        18, 2, false, true,  5, NULL, 0,  true),   -- 8 (Schlüsselzahl 78)
+    ('A2-Aufstieg', 'Motorrad bis 35 kW, Aufstieg nach 2 Jahren A1',  18, 1, false, false, 3, 2,    24, false),  -- 9
+    ('A-Aufstieg',  'Motorrad unbeschränkt, Aufstieg nach 2 Jahren A2', 20, 1, false, false, 4, 3,  24, false),  -- 10
+    ('A80',  'Motorrad, Klasse A mit Schlüsselzahl 80 (ab 21)',      21, 1, false, false, 4, NULL, 0,  true);   -- 11
 
 -- Sehtest: Die Bescheinigung darf höchstens 2 Jahre alt sein. Erste-Hilfe-Kurs: unbegrenzt gültig.
 INSERT INTO nachweisart (bezeichnung, gueltig_monate) VALUES
@@ -673,8 +745,9 @@ FROM (VALUES ('B',    'Überland', 5), ('B',    'Autobahn', 4), ('B',    'Dämme
              ('A1',   'Überland', 5), ('A1',   'Autobahn', 4), ('A1',   'Dämmerung/Nacht', 3),
              ('A2',   'Überland', 5), ('A2',   'Autobahn', 4), ('A2',   'Dämmerung/Nacht', 3),
              ('A',    'Überland', 5), ('A',    'Autobahn', 4), ('A',    'Dämmerung/Nacht', 3),
+             ('A80',  'Überland', 5), ('A80',  'Autobahn', 4), ('A80',  'Dämmerung/Nacht', 3),
              ('BE',   'Überland', 3), ('BE',   'Autobahn', 1), ('BE',   'Dämmerung/Nacht', 1)
-             -- AM: keine Pflicht-Sonderfahrten
+             -- AM und Aufstieg: keine Pflicht-Sonderfahrten
      ) AS v(kuerzel, art, anzahl)
 JOIN ausbildungsklasse k ON k.kuerzel = v.kuerzel
 JOIN stundenart s        ON s.bezeichnung = v.art;
@@ -690,11 +763,14 @@ FROM (VALUES
         ('B',    450,  65,  80,  80, 220),
         ('B197', 450,  65,  80,  80, 250),     -- Vorstellung Praxis inkl. Testfahrt im Schaltwagen
         ('B78',  450,  65,  80,  80, 220),
-        ('BE',   250,  85,  95,  80, 250),
+        ('BE',   250,  85,  95, NULL, 250),    -- BE: keine Theorieprüfung
         ('A2',   400,  75,  90,  80, 230),
         ('A',    400,  80,  95,  80, 240),
         ('A1',   400,  70,  85,  80, 220),
-        ('AM',   300,  60,  60,  80, 180)
+        ('AM',   300,  60,  60,  80, 180),
+        ('A2-Aufstieg', 250, 75, 90, NULL, 230),     -- Aufstieg: nur praktische Prüfung
+        ('A-Aufstieg',  250, 80, 95, NULL, 240),
+        ('A80',  400,  80,  95,  80, 240)
      ) AS v(kuerzel, grund, uebung, sonder, vorst_theorie, vorst_praxis)
 JOIN ausbildungsklasse k ON k.kuerzel = v.kuerzel
 CROSS JOIN LATERAL (VALUES
@@ -709,10 +785,11 @@ CROSS JOIN LATERAL (VALUES
      ) AS l(leistung, art, betrag)
 CROSS JOIN (VALUES (date '2020-01-01', 1.00), (date '2026-01-01', 1.05)) AS g(gueltig_ab, faktor)
 LEFT JOIN stundenart s ON s.bezeichnung = l.art
-WHERE l.art IS NULL
+WHERE l.betrag IS NOT NULL
+  AND (l.art IS NULL
    OR l.art = 'Übungsfahrt'
    OR (l.art = 'Schaltwagen' AND v.kuerzel = 'B197')
-   OR (l.art IN ('Überland', 'Autobahn', 'Dämmerung/Nacht') AND v.kuerzel <> 'AM')
+   OR (l.art IN ('Überland', 'Autobahn', 'Dämmerung/Nacht') AND v.kuerzel <> 'AM'))
 UNION ALL
 -- Prüfgebühren von TÜV/DEKRA, gleich für alle Klassen
 SELECT k.klasse_id, g.leistung, NULL, g.betrag, date '2020-01-01'

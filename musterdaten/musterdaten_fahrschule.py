@@ -17,7 +17,7 @@
 # | 5 | Fahrstunden, Prüfungen und Zahlungen simulieren |
 # | 6 | Unsauberkeiten einbauen |
 # | 7 | Export als CSV und Bericht |
-# | 8 | Prüfung: alle Regeln R1–R15 und Musternachweis |
+# | 8 | Prüfung: alle Regeln R1–R16 und Musternachweis |
 # | 9 | Laden nach Supabase (optional) |
 #
 # ⚠️ **Die Annahmen in Teil 1 hat Claude vorgeschlagen.** Bewertet wird laut Kurs vor allem die Herleitung.
@@ -63,17 +63,18 @@ OUT = Path("musterdaten_csv")    # Zielordner der CSV-Dateien
 ANZAHL_SCHUELER = 250            # Richtwert aus der Themenbeschreibung
 ANZAHL_FAHRLEHRER = 12           # Richtwert aus der Themenbeschreibung
 ANZAHL_ORTE = 15                 # Einzugsgebiet: Stadt und Umland
-KLASSEN_ANTEIL = {               # Pkw dominiert; Automatik wächst (B197, B78); Motorrad, Roller und Anhänger sind Nische
-    "B": 0.60, "B197": 0.13, "B78": 0.03, "BE": 0.05, "A2": 0.07, "A": 0.04, "A1": 0.04, "AM": 0.04}
+KLASSEN_ANTEIL = {               # Pkw dominiert, dabei lernen inzwischen mehr auf Automatik (B197, B78) als auf Schaltwagen (B)
+    "B": 0.30, "B197": 0.27, "B78": 0.08, "BE": 0.05,
+    "AM": 0.05, "A1": 0.04, "A2": 0.07, "A": 0.03, "A80": 0.03, "A2-Aufstieg": 0.03, "A-Aufstieg": 0.05}
 ANTEIL_FOLGEAUSBILDUNG = 0.08    # ein kleiner Teil hängt nach B noch BE oder A2 an
 FUHRPARK = {                     # (Fahrzeugart, Getriebe, Klassen, Anzahl) – rund 1 Pkw je 1,3 Fahrlehrer
-    "Pkw Schalt":     ("Pkw", "Schaltgetriebe", ["B", "B197", "BE"], 6),   # B197: nur die Schaltwagen-Stunden
-    "Pkw Automatik":  ("Pkw", "Automatik", ["B197", "B78"], 3),
+    "Pkw Schalt":     ("Pkw", "Schaltgetriebe", ["B", "B197", "BE"], 4),   # B197: nur die Schaltwagen-Stunden
+    "Pkw Automatik":  ("Pkw", "Automatik", ["B197", "B78"], 6),            # mehr Automatik als Schaltwagen
     "Anhänger":       ("Anhänger", None, ["BE"], 1),                       # eigenes Fahrzeug mit eigenem Kennzeichen
-    "Motorrad 35 kW": ("Motorrad", None, ["A2"], 2),
-    "Motorrad":       ("Motorrad", None, ["A"], 2),
-    "Leichtkraftrad": ("Leichtkraftrad", None, ["A1"], 1),
-    "Kleinkraftrad":  ("Kleinkraftrad", None, ["AM"], 1),
+    "Motorrad 35 kW": ("Motorrad", "Schaltgetriebe", ["A2", "A2-Aufstieg"], 2),
+    "Motorrad":       ("Motorrad", "Schaltgetriebe", ["A", "A80", "A-Aufstieg"], 3),
+    "Leichtkraftrad": ("Leichtkraftrad", "Schaltgetriebe", ["A1"], 1),
+    "Kleinkraftrad":  ("Kleinkraftrad", "Automatik", ["AM"], 1),                 # Roller: Automatik (Variomatik)
 }
 FAHRZEUGMODELLE = {              # Auswahl, aus der die Fahrzeuge gezogen werden (Schwerpunkt BMW, Mercedes, Audi)
     "Pkw Schalt": [
@@ -112,7 +113,8 @@ ERSTE_HILFE = ["DRK", "Johanniter-Unfall-Hilfe", "Malteser Hilfsdienst", "ASB"]
 # B: Fahrschulen nennen meist 25–45 Fahrstunden, inkl. der 12 Pflicht-Sonderfahrten.
 # B197 braucht etwas mehr (10 Pflichtstunden im Schaltwagen), Automatik allein (B78) etwas weniger.
 EINHEITEN_BEDARF = {"B": (34, 0.25), "B197": (38, 0.25), "B78": (32, 0.25), "BE": (8, 0.30),
-                    "A2": (20, 0.25), "A": (22, 0.25), "A1": (20, 0.25), "AM": (8, 0.30)}
+                    "A2": (20, 0.25), "A": (22, 0.25), "A80": (22, 0.25), "A1": (20, 0.25), "AM": (8, 0.30),
+                    "A2-Aufstieg": (8, 0.30), "A-Aufstieg": (10, 0.30)}   # Aufstieg: Fahrerfahrung ist schon da
 ANTEIL_DOPPELSTUNDE = 0.15       # Übungsfahrten meist als Einzelstunde; Überland/Autobahn meist doppelt
 FAHRSTUNDEN_PRO_WOCHE = 1.8      # typisch 1–3 Termine pro Woche
 THEORIE_NACH_TAGEN = (28, 70)    # Theorieprüfung nach 4–10 Wochen Unterricht
@@ -191,13 +193,19 @@ UNSAUBER = {
 # Das Ladeskript in Teil 9 prüft das vor dem Laden. Alles andere entsteht hier per Zufall (mit Seed).
 
 # %%
-KLASSE_ID = {"B": 1, "BE": 2, "A2": 3, "A": 4, "AM": 5, "A1": 6, "B197": 7, "B78": 8}
-MINDESTALTER = {"B": 18, "BE": 18, "A2": 18, "A": 24, "AM": 16, "A1": 16, "B197": 18, "B78": 18}
+KLASSE_ID = {"B": 1, "BE": 2, "A2": 3, "A": 4, "AM": 5, "A1": 6, "B197": 7, "B78": 8,
+             "A2-Aufstieg": 9, "A-Aufstieg": 10, "A80": 11}
+MINDESTALTER = {"B": 18, "BE": 18, "A2": 18, "A": 24, "AM": 16, "A1": 16, "B197": 18, "B78": 18,
+                "A2-Aufstieg": 18, "A-Aufstieg": 20, "A80": 21}
+FAHRERLAUBNISKLASSE_ID = {"AM": 1, "A1": 2, "A2": 3, "A": 4, "B": 5, "BE": 6}
+FAHRERLAUBNIS = {"B": "B", "B197": "B", "B78": "B", "BE": "BE", "AM": "AM", "A1": "A1", "A2": "A2",   # was im Führerschein steht
+                 "A2-Aufstieg": "A2", "A": "A", "A80": "A", "A-Aufstieg": "A"}
+VORAUSSETZUNG = {"BE": ("B", 0), "A2-Aufstieg": ("A1", 24), "A-Aufstieg": ("A2", 24)}   # (Fahrerlaubnis, seit Monaten), R16
+THEORIE_NOETIG = set(KLASSE_ID) - {"BE", "A2-Aufstieg", "A-Aufstieg"}                    # sonst nur praktische Prüfung
 LEHRBERECHTIGUNG_ID = {"A": 1, "B": 2}
 LEHRBERECHTIGUNG = {"B": "B", "BE": "B", "B197": "B", "B78": "B",       # welche Lehrberechtigung die Klasse verlangt
-                    "A2": "A", "A": "A", "A1": "A", "AM": "A"}
+                    "A2": "A", "A": "A", "A1": "A", "AM": "A", "A80": "A", "A2-Aufstieg": "A", "A-Aufstieg": "A"}
 MIT_ANHAENGER = {"BE"}
-ERWEITERUNG = {"BE"}                     # setzt einen Führerschein voraus: keine Nachweise nötig (R13)
 BF17_MOEGLICH = {"B", "B197", "B78"}     # begleitetes Fahren ab 17 möglich
 NACHWEISART_ID = {"Sehtest": 1, "Erste-Hilfe-Kurs": 2}
 SEHTEST_GUELTIG = relativedelta(months=24)
@@ -207,13 +215,14 @@ PFLICHT = {   # Pflichtstunden in 45-Minuten-Einheiten, wie in fahrschule.pflich
     "B": dict(_SONDER), "B78": dict(_SONDER), "B197": dict(_SONDER, Schaltwagen=10),
     "A2": dict(_SONDER), "A": dict(_SONDER), "A1": dict(_SONDER),
     "BE": {"Überland": 3, "Autobahn": 1, "Dämmerung/Nacht": 1},
-    "AM": {},
+    "AM": {}, "A80": dict(_SONDER), "A2-Aufstieg": {}, "A-Aufstieg": {},
 }
 # Preisliste wie in fahrschule.preis: Grundbetrag, Fahrstunde (je 45 min, Übung/Sonderfahrt), Vorstellung zur Prüfung
 PREISE = {   #        Grund  Übung  Sonder  Vorst.Theorie  Vorst.Praxis
     "B":    (450, 65, 80, 80, 220), "B197": (450, 65, 80, 80, 250), "B78": (450, 65, 80, 80, 220),
-    "BE":   (250, 85, 95, 80, 250), "A2":   (400, 75, 90, 80, 230), "A":   (400, 80, 95, 80, 240),
-    "A1":   (400, 70, 85, 80, 220), "AM":   (300, 60, 60, 80, 180),
+    "BE":   (250, 85, 95, None, 250), "A2":   (400, 75, 90, 80, 230), "A":   (400, 80, 95, 80, 240),
+    "A1":   (400, 70, 85, 80, 220), "AM":   (300, 60, 60, 80, 180), "A80": (400, 80, 95, 80, 240),
+    "A2-Aufstieg": (250, 75, 90, None, 230), "A-Aufstieg": (250, 80, 95, None, 240),
 }
 PRUEFGEBUEHR = {"Theorie": 25.08, "Praxis": 130.33}   # TÜV/DEKRA, gleich für alle Klassen
 PREISERHOEHUNG = (date(2026, 1, 1), 1.05)             # Preise der Fahrschule ab 2026 um 5 % höher
@@ -394,13 +403,39 @@ def neue_ausbildung(sid: int, klasse: str, beginn: date, alter: float, bf17: boo
     ausbildungen.append(a)
     return a
 
+vorbesitz: dict[tuple[int, str], date] = {}     # (schueler_id, Fahrerlaubnisklasse) -> erteilt am (woanders erworben)
+bestanden_fe: dict[tuple[int, str], date] = {}  # (schueler_id, Fahrerlaubnisklasse) -> bei uns bestanden am
+
+def fahrerlaubnis_seit(sid: int, fe: str) -> date | None:
+    tage = [d for d in (vorbesitz.get((sid, fe)), bestanden_fe.get((sid, fe))) if d is not None]
+    return min(tage) if tage else None
+
 def frueheste_pruefung(a: Ausbildung, art: str) -> date:
-    """R14: Theorie frühestens 3 Monate, Praxis frühestens 1 Monat vor dem Mindestalter (BF17: 17 Jahre)."""
+    """R14: Theorie frühestens 3 Monate, Praxis frühestens 1 Monat vor dem Mindestalter (BF17: 17 Jahre).
+    R16: Praxis erst, wenn die vorausgesetzte Fahrerlaubnis lange genug besteht."""
     geburt = schueler[a.schueler_id - 1]["geburtsdatum"]
     mindestalter = 17 if a.bf17 else MINDESTALTER[a.klasse]
-    return geburt + relativedelta(years=mindestalter) - relativedelta(months=3 if art == "Theorie" else 1)
+    tag = geburt + relativedelta(years=mindestalter) - relativedelta(months=3 if art == "Theorie" else 1)
+    if art == "Praxis" and a.klasse in VORAUSSETZUNG:
+        fe, monate = VORAUSSETZUNG[a.klasse]
+        tag = max(tag, fahrerlaubnis_seit(a.schueler_id, fe) + relativedelta(months=monate) + timedelta(days=1))
+    return tag
+
+def vorbesitz_anlegen(sid: int, klasse: str, beginn: date) -> None:
+    """Wer BE oder einen Aufstieg ohne passende Ausbildung bei uns beginnt, bringt die Fahrerlaubnis mit."""
+    fe, monate = VORAUSSETZUNG[klasse]
+    if fahrerlaubnis_seit(sid, fe) is not None:
+        return
+    geburt = schueler[sid - 1]["geburtsdatum"]
+    frueh = geburt + relativedelta(years={"B": 18, "A1": 16, "A2": 18}[fe])
+    spaet = beginn - relativedelta(months=monate) - timedelta(days=30)
+    vorbesitz[(sid, fe)] = zufallsdatum(frueh, spaet) if frueh <= spaet else frueh
 
 def startalter(klasse: str) -> float:
+    if klasse == "A-Aufstieg":                       # A2 mit 18, zwei Jahre Besitz: frühestens mit 20
+        return float(rng.uniform(20.3, 35))
+    if klasse == "A2-Aufstieg":                      # A1 mit 16, zwei Jahre Besitz: frühestens mit 18
+        return float(rng.uniform(18.2, 28))
     if klasse == "A":
         return float(rng.uniform(24, 45))
     if rng.random() < 0.7:
@@ -510,7 +545,7 @@ def absagequote(tag: date) -> float:
 
 def simuliere(a: Ausbildung) -> None:
     # --- Theorie: Versuche bis bestanden (R3), mindestens 14 Tage Abstand nach Durchfall (R9)
-    theorie_am = None
+    theorie_am = None if a.klasse in THEORIE_NOETIG else a.beginn        # BE und Aufstieg: nur praktische Prüfung
     tag = max(a.beginn + timedelta(days=int(rng.integers(*THEORIE_NACH_TAGEN))), frueheste_pruefung(a, "Theorie"))
     while theorie_am is None:
         t = termin_suchen(a, tag, 1, pruefung=True, mit_fahrzeug=False)
@@ -558,6 +593,7 @@ def simuliere(a: Ausbildung) -> None:
             versuche += 1
             if bestanden:
                 a.praxis_bestanden_am = ptag
+                bestanden_fe.setdefault((a.schueler_id, FAHRERLAUBNIS[a.klasse]), ptag)
                 return
             if versuche >= MAX_PRAXISVERSUCHE:
                 a.abbruch_bei = 0.0
@@ -604,6 +640,8 @@ for _ in range(ANZAHL_SCHUELER):
     bf17 = klasse in BF17_MOEGLICH and rng.random() < ANTEIL_BF17
     alter = float(rng.uniform(16.55, 17.3)) if bf17 else startalter(klasse)   # BF17: Beginn ab 16½ (R14)
     sid = neuer_schueler(alter, beginn)
+    if klasse in VORAUSSETZUNG:
+        vorbesitz_anlegen(sid, klasse, beginn)
     simuliere(neue_ausbildung(sid, klasse, beginn, alter, bf17))
 
 # --- Folgeausbildungen (BE oder A2 nach bestandener Klasse B)
@@ -708,6 +746,9 @@ for a in folge[:UNSAUBER["dubletten_schueler"]]:
     schueler.append(neu)
     a.schueler_id = neu["schueler_id"]
     dubletten.append((alt["schueler_id"], neu["schueler_id"]))
+    if a.klasse in VORAUSSETZUNG:          # der neue Datensatz bringt den Führerschein vom alten mit (R16)
+        fe = VORAUSSETZUNG[a.klasse][0]
+        vorbesitz[(neu["schueler_id"], fe)] = fahrerlaubnis_seit(alt["schueler_id"], fe)
 
 bericht["unsauberkeiten"] = dict(UNSAUBER, dubletten_paare=dubletten)
 
@@ -727,7 +768,7 @@ nachweise: list[dict] = []
 begleitpersonen: list[dict] = []
 
 for s in schueler:
-    eigene = [a for a in ausbildungen if a.schueler_id == s["schueler_id"] and a.klasse not in ERWEITERUNG]
+    eigene = [a for a in ausbildungen if a.schueler_id == s["schueler_id"] and a.klasse not in VORAUSSETZUNG]
     if not eigene:
         continue                                                     # nur Erweiterung: Nachweise liegen schon vor
     beginn0 = min(a.beginn for a in eigene)
@@ -799,6 +840,8 @@ tab["ort"] = pd.DataFrame([dict(ort_id=i + 1, plz=o[0], ortsname=o[1]) for i, o 
 tab["fahrschueler"] = pd.DataFrame(schueler)
 nachweise.sort(key=lambda n: (n["datum"], n["schueler_id"]))
 tab["nachweis"] = pd.DataFrame([dict(nachweis_id=i + 1, **n) for i, n in enumerate(nachweise)])
+tab["vorbesitz"] = pd.DataFrame([dict(schueler_id=sid, fahrerlaubnisklasse_id=FAHRERLAUBNISKLASSE_ID[fe], erteilt_am=d)
+                                 for (sid, fe), d in sorted(vorbesitz.items())])
 tab["fahrlehrer"] = pd.DataFrame([dict(fahrlehrer_id=l[0], vorname=l[1], nachname=l[2], eintritt_am=l[3],
                                        austritt_am=l[4]) for l in FAHRLEHRER])
 tab["fahrzeug"] = pd.DataFrame([dict(fahrzeug_id=f[0], kennzeichen=f[1], fahrzeugart=f[2], marke=f[3], modell=f[4],
@@ -826,7 +869,7 @@ for spalte in ("fahrlehrer_id", "fahrzeug_id", "anhaenger_id"):    # leere IDs b
 tab["fahrstunde"]["anhaenger_id"] = tab["fahrstunde"]["anhaenger_id"].astype("Int64")
 tab["fahrzeug"]["getriebe"] = tab["fahrzeug"]["getriebe"].astype("object")
 
-LADEREIHENFOLGE = ["ort", "fahrschueler", "nachweis", "fahrlehrer", "fahrzeug", "fahrzeug_klasse",
+LADEREIHENFOLGE = ["ort", "fahrschueler", "nachweis", "vorbesitz", "fahrlehrer", "fahrzeug", "fahrzeug_klasse",
                    "fahrlehrer_berechtigung", "ausbildung", "begleitperson", "fahrstunde", "pruefung", "zahlung"]
 for name in LADEREIHENFOLGE:
     tab[name].to_csv(OUT / f"{name}.csv", index=False)
@@ -907,7 +950,23 @@ def nachweise_ok(sid: int, tag: date) -> bool:
     st = any(d + SEHTEST_GUELTIG >= tag for d in eigene.loc[eigene["nachweisart_id"] == NACHWEISART_ID["Sehtest"], "datum"])
     return bool(eh and st)
 r13 = sum(not nachweise_ok(p["schueler_id"], p["datum"]) for _, p in pr.iterrows()
-          if _klasse_name[p["klasse_id"]] not in ERWEITERUNG)
+          if _klasse_name[p["klasse_id"]] not in VORAUSSETZUNG)
+# R16: Praxis bei Klassen mit Voraussetzung erst, wenn die Fahrerlaubnis lange genug besteht
+_vb = {(v["schueler_id"], v["fahrerlaubnisklasse_id"]): v["erteilt_am"] for _, v in tab["vorbesitz"].iterrows()}
+_fe_id = {k: FAHRERLAUBNISKLASSE_ID[v] for k, v in FAHRERLAUBNIS.items()}
+_bestanden = {}
+for _, p in pr[(pr["art"] == "Praxis") & pr["bestanden"]].sort_values("datum").iterrows():
+    _bestanden.setdefault((p["schueler_id"], _fe_id[_klasse_name[p["klasse_id"]]]), p["datum"])
+def _seit(sid: int, fe_id: int):
+    tage = [d for d in (_vb.get((sid, fe_id)), _bestanden.get((sid, fe_id))) if d is not None]
+    return min(tage) if tage else None
+r16 = 0
+for _, p in pr[pr["art"] == "Praxis"].iterrows():
+    k = _klasse_name[p["klasse_id"]]
+    if k in VORAUSSETZUNG:
+        fe, monate = VORAUSSETZUNG[k]
+        seit = _seit(p["schueler_id"], FAHRERLAUBNISKLASSE_ID[fe])
+        r16 += seit is None or seit + relativedelta(months=monate) > p["datum"]
 # R14: Beginn höchstens 6 Monate, Theorie 3 Monate, Praxis 1 Monat vor dem Mindestalter
 _geb = dict(zip(tab["fahrschueler"]["schueler_id"], tab["fahrschueler"]["geburtsdatum"]))
 def mindestalter_am(row) -> date:
@@ -930,9 +989,12 @@ regeln = {
     "R1 Theorie ohne / Praxis mit Lehrer und Fahrzeug": int(
         ((pr["art"] == "Theorie") & (pr["fahrlehrer_id"].notna() | pr["fahrzeug_id"].notna())).sum()
         + ((pr["art"] == "Praxis") & (pr["fahrlehrer_id"].isna() | pr["fahrzeug_id"].isna())).sum()),
-    "R2 Praxis erst nach bestandener Theorie": int(sum(
+    "R2 Theorie nur, wo nötig; Praxis erst nach bestandener Theorie": int(sum(
         1 for _, p in praxis_ok.iterrows()
-        if p["ausbildung_id"] not in theorie_ok or not theorie_ok[p["ausbildung_id"]].date() < p["datum"])),
+        if _klasse_name[p["klasse_id"]] in THEORIE_NOETIG
+        and (p["ausbildung_id"] not in theorie_ok or not theorie_ok[p["ausbildung_id"]].date() < p["datum"]))
+        + sum(1 for _, p in pr.iterrows() if p["art"] == "Theorie" and _klasse_name[p["klasse_id"]] not in THEORIE_NOETIG)),
+    "R16 vorausgesetzte Fahrerlaubnis lange genug vorhanden": r16,
     "R3 kein Versuch nach Bestehen": int(nach_bestehen.sum()),
     "R4 Fahrlehrer hat die Lehrberechtigung (Fahrstunden, Praxisprüfungen)": fs_r4 + pr_r4,
     "R5 Fahrzeug für die Klasse zugelassen (Fahrstunden, Praxisprüfungen)": fs_r5 + pr_r5,
@@ -1003,8 +1065,8 @@ print(f"\nFahrstunden von Schülern des ausgetretenen Fahrlehrers {AUSTRETENDER_
 # Mit `LADEN = True` schreibt das Skript die Daten am Ende direkt in die Supabase-Datenbank.
 #
 # **Mehrfach ausführen ist kein Problem.** Jeder Lauf ersetzt die Musterdaten komplett:
-# 1. Alle Tabellen mit Musterdaten werden geleert (Klassen, Lehrberechtigungen, Nachweisarten, Stundenarten, Pflichtstunden und Preise bleiben).
-# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R15.
+# 1. Alle Tabellen mit Musterdaten werden geleert (Klassen, Fahrerlaubnisklassen, Lehrberechtigungen, Nachweisarten, Stundenarten, Pflichtstunden und Preise bleiben).
+# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R16.
 # 3. Die ID-Zähler werden hinter die geladenen IDs gesetzt.
 #
 # Alles läuft in **einer Transaktion**: Geht unterwegs etwas schief (falsches Passwort, Verbindung weg,
@@ -1056,6 +1118,8 @@ if LADEN:
                 assert dict(cur.fetchall()) == LEHRBERECHTIGUNG_ID, "Lehrberechtigungs-IDs passen nicht"
                 cur.execute("SELECT bezeichnung, nachweisart_id FROM fahrschule.nachweisart")
                 assert dict(cur.fetchall()) == NACHWEISART_ID, "Nachweisart-IDs passen nicht"
+                cur.execute("SELECT kuerzel, fahrerlaubnisklasse_id FROM fahrschule.fahrerlaubnisklasse")
+                assert dict(cur.fetchall()) == FAHRERLAUBNISKLASSE_ID, "Fahrerlaubnisklassen-IDs passen nicht"
 
                 cur.execute("TRUNCATE " + ", ".join(f"fahrschule.{t}" for t in LADEREIHENFOLGE) + " RESTART IDENTITY")
                 for name in LADEREIHENFOLGE:
@@ -1063,7 +1127,7 @@ if LADEN:
                     with open(OUT / f"{name}.csv", encoding="utf-8") as f:
                         cur.copy_expert(f"COPY fahrschule.{name} ({spalten}) FROM STDIN WITH (FORMAT csv, HEADER true)", f)
                     id_spalte = tab[name].columns[0]
-                    if name not in ("fahrlehrer_berechtigung", "fahrzeug_klasse"):   # ohne eigene ID-Spalte
+                    if name not in ("fahrlehrer_berechtigung", "fahrzeug_klasse", "vorbesitz"):   # ohne eigene ID-Spalte
                         cur.execute(f"SELECT setval(pg_get_serial_sequence('fahrschule.{name}', '{id_spalte}'), "
                                     f"(SELECT max({id_spalte}) FROM fahrschule.{name}))")
                     print(f"geladen: {name} ({len(tab[name])} Zeilen)")
