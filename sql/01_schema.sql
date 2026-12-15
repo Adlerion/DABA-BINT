@@ -917,9 +917,71 @@ LANGUAGE sql STABLE AS $$
     JOIN a ON a.ausbildung_id = l.ausbildung_id
 $$;
 
+-- Stundenübersicht: eine Zeile je Ausbildung mit allen abgelegten Fahr- und Theoriestunden bis zum Stichtag.
+-- Fahrstunden in 45-Minuten-Einheiten, nur durchgeführte (eine Doppelstunde zählt 2). In Klammern die Pflicht.
+CREATE FUNCTION stundenuebersicht(p_stichtag timestamp DEFAULT now()::timestamp)
+RETURNS TABLE (
+    ausbildung_id    integer,
+    schueler_id      integer,
+    schueler         text,
+    klasse           varchar,
+    fahrstunden      integer,
+    uebungsfahrt     integer,
+    ueberland        text,
+    autobahn         text,
+    nacht            text,
+    schaltwagen      text,
+    theoriestunden   integer,
+    themen           text
+)
+LANGUAGE sql STABLE AS $$
+    WITH f AS (
+        SELECT f.ausbildung_id, f.stundenart_id, (SUM(f.dauer_min) / 45)::int AS einheiten
+        FROM fahrschule.fahrstunde f
+        WHERE f.status = 'durchgeführt' AND f.beginn < p_stichtag
+        GROUP BY f.ausbildung_id, f.stundenart_id
+    ),
+    t AS (
+        SELECT an.ausbildung_id, COUNT(*)::int AS stunden, COUNT(DISTINCT th.thema_id) AS themen
+        FROM fahrschule.anwesenheit an
+        JOIN fahrschule.theoriestunde th ON th.theoriestunde_id = an.theoriestunde_id
+        WHERE th.beginn < p_stichtag
+        GROUP BY an.ausbildung_id
+    ),
+    -- "ist" bzw. "ist / pflicht", wenn die Klasse für diese Stundenart eine Pflicht hat
+    je_art AS (
+        SELECT a.ausbildung_id, s.bezeichnung,
+               COALESCE(f.einheiten, 0) AS ist,
+               COALESCE(f.einheiten, 0) || COALESCE(' / ' || pf.mindest_einheiten, '') AS anzeige
+        FROM fahrschule.ausbildung a
+        CROSS JOIN fahrschule.stundenart s
+        LEFT JOIN f  ON f.ausbildung_id = a.ausbildung_id AND f.stundenart_id = s.stundenart_id
+        LEFT JOIN fahrschule.pflichtstunden pf ON pf.klasse_id = a.klasse_id AND pf.stundenart_id = s.stundenart_id
+    )
+    SELECT a.ausbildung_id, a.schueler_id, fs.vorname || ' ' || fs.nachname, k.kuerzel,
+           (SELECT SUM(j.ist)::int FROM je_art j WHERE j.ausbildung_id = a.ausbildung_id),
+           (SELECT j.ist     FROM je_art j WHERE j.ausbildung_id = a.ausbildung_id AND j.bezeichnung = 'Übungsfahrt'),
+           (SELECT j.anzeige FROM je_art j WHERE j.ausbildung_id = a.ausbildung_id AND j.bezeichnung = 'Überland'),
+           (SELECT j.anzeige FROM je_art j WHERE j.ausbildung_id = a.ausbildung_id AND j.bezeichnung = 'Autobahn'),
+           (SELECT j.anzeige FROM je_art j WHERE j.ausbildung_id = a.ausbildung_id AND j.bezeichnung = 'Dämmerung/Nacht'),
+           (SELECT j.anzeige FROM je_art j WHERE j.ausbildung_id = a.ausbildung_id AND j.bezeichnung = 'Schaltwagen'),
+           COALESCE(t.stunden, 0),
+           CASE WHEN k.theorie_noetig
+                THEN COALESCE(t.themen, 0) || ' / ' || (k.theorie_grundstoff + k.theorie_zusatzstoff) END
+    FROM fahrschule.ausbildung a
+    JOIN fahrschule.fahrschueler fs     ON fs.schueler_id = a.schueler_id
+    JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+    LEFT JOIN t ON t.ausbildung_id = a.ausbildung_id
+    WHERE a.beginn_am < p_stichtag
+$$;
+
 -- Bequeme Sicht auf den heutigen Stand
 CREATE VIEW v_ausbildungsstand_heute AS
 SELECT * FROM ausbildungsstand();
+
+-- Stundenübersicht aller Schüler zum heutigen Tag
+CREATE VIEW v_stundenuebersicht AS
+SELECT * FROM stundenuebersicht();
 
 -- Was laufenden Ausbildungen heute noch fehlt (offene Punkte der Checkliste)
 CREATE VIEW v_offene_anforderungen AS

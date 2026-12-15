@@ -67,6 +67,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 SELECT * FROM fahrschule.ausbildungsklasse;
 SELECT * FROM fahrschule.pflichtstunden;
 SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- Stand aller Ausbildungen zum Stichtag
+SELECT * FROM fahrschule.v_stundenuebersicht;               -- je Schüler: Fahrstunden, Sonderfahrten, Theoriestunden
 SELECT * FROM fahrschule.v_offene_anforderungen;            -- was laufenden Ausbildungen noch fehlt (Stunden, Themen, Prüfungen)
 SELECT * FROM fahrschule.v_kontostand WHERE offen > 0;      -- offene Beträge
 ```

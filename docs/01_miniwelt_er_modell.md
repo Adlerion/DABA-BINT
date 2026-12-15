@@ -186,6 +186,8 @@ Die Funktion `fahrschule.ausbildungsstand(stichtag)` in [`sql/01_schema.sql`](..
 
 Wie viele und welche Stunden einem Schüler noch fehlen, zeigt die Funktion `fahrschule.ausbildungsfortschritt(stichtag)`. Sie liefert für jede Ausbildung eine Checkliste mit einer Zeile je Anforderung: die beiden Nachweise, Grund- und Zusatzstoff im Theorieunterricht, die Theorieprüfung, die Begleitperson bei BF17, die Übungsfahrten, jede Pflicht-Stundenart und die Praxisprüfung. Jede Zeile hat `soll`, `ist`, `offen` und `erledigt`. In `fehlt` steht, was genau noch fehlt, beim Theorieunterricht etwa „4 Vorfahrt und Verkehrsregelungen, 6 Andere Verkehrsteilnehmer“. Für Übungsfahrten gibt es keine Mindestzahl: Wann ein Schüler reif für die Prüfung ist, entscheidet der Fahrlehrer. Die Nachweise zählen bis zur bestandenen Praxisprüfung; läuft der Sehtest danach ab, bleibt die Ausbildung trotzdem vollständig. Die Sicht `v_offene_anforderungen` zeigt für alle laufenden Ausbildungen nur die Punkte, die heute noch offen sind.
 
+Für den schnellen Überblick gibt es die Funktion `fahrschule.stundenuebersicht(stichtag)` und die Sicht `v_stundenuebersicht`: eine Zeile je Schüler und Ausbildung mit allen abgelegten Fahrstunden (gesamt, Übungsfahrten und jede Sonderfahrt einzeln) und den besuchten Theoriestunden. Wo die Klasse eine Pflicht hat, steht sie daneben, etwa „4 / 5“ für vier von fünf Überlandfahrten oder „11 / 14“ für elf von vierzehn Pflichtthemen.
+
 Auch hier speichern wir nichts zusätzlich. Die Checkliste rechnet alles aus Anwesenheiten, Fahrstunden, Prüfungen und Nachweisen aus und passt deshalb zu jedem Stichtag.
 
 ```sql
@@ -200,6 +202,9 @@ SELECT schritt, bereich, anforderung, soll, ist, offen, fehlt
 FROM fahrschule.ausbildungsfortschritt('2026-06-30')
 WHERE ausbildung_id = 42
 ORDER BY schritt;
+
+-- Wie viele Fahrstunden (mit allen Sonderfahrten) und Theoriestunden hat jeder Schüler abgelegt?
+SELECT * FROM fahrschule.stundenuebersicht('2026-06-30') ORDER BY schueler;
 
 -- Was fehlt allen laufenden Ausbildungen heute noch?
 SELECT * FROM fahrschule.v_offene_anforderungen ORDER BY ausbildung_id, schritt;
