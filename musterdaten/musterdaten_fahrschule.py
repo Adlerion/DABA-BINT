@@ -75,13 +75,28 @@ FUHRPARK = {                     # (Fahrzeugart, Getriebe, Klassen, Anzahl) – 
     "Leichtkraftrad": ("Leichtkraftrad", None, ["A1"], 1),
     "Kleinkraftrad":  ("Kleinkraftrad", None, ["AM"], 1),
 }
-FAHRZEUGMODELLE = {              # Auswahl, aus der die Fahrzeuge gezogen werden
-    "Pkw Schalt": [("VW", "Golf"), ("Opel", "Astra"), ("Skoda", "Octavia"), ("Seat", "Leon"), ("Ford", "Focus")],
-    "Pkw Automatik": [("VW", "ID.3"), ("Toyota", "Corolla Hybrid"), ("Renault", "Mégane E-Tech")],
+FAHRZEUGMODELLE = {              # Auswahl, aus der die Fahrzeuge gezogen werden (Schwerpunkt BMW, Mercedes, Audi)
+    "Pkw Schalt": [
+        ("BMW", "118i"), ("BMW", "116d"), ("BMW", "120i"), ("BMW", "218i Gran Coupé"), ("BMW", "318i Touring"),
+        ("Mercedes-Benz", "A 180"), ("Mercedes-Benz", "A 160"), ("Mercedes-Benz", "B 180"),
+        ("Mercedes-Benz", "C 180"), ("Mercedes-Benz", "CLA 180"),
+        ("Audi", "A1 Sportback 30 TFSI"), ("Audi", "A3 Sportback 30 TFSI"), ("Audi", "A3 Limousine 35 TFSI"),
+        ("Audi", "A4 Avant 35 TFSI"), ("Audi", "Q2 30 TFSI"),
+        ("VW", "Golf"), ("Opel", "Astra"), ("Skoda", "Octavia"), ("Seat", "Leon"), ("Ford", "Focus")],
+    "Pkw Automatik": [
+        ("BMW", "118i Steptronic"), ("BMW", "220i Active Tourer"), ("BMW", "iX1 eDrive20"), ("BMW", "i4 eDrive35"),
+        ("BMW", "320i Steptronic"),
+        ("Mercedes-Benz", "A 200 7G-DCT"), ("Mercedes-Benz", "B 200"), ("Mercedes-Benz", "CLA 200"),
+        ("Mercedes-Benz", "EQA 250+"), ("Mercedes-Benz", "C 200 9G-Tronic"),
+        ("Audi", "A3 Sportback 35 TFSI S tronic"), ("Audi", "A3 Sportback 40 TFSI e"), ("Audi", "Q3 35 TFSI S tronic"),
+        ("Audi", "Q4 e-tron 40"), ("Audi", "A4 Avant 35 TFSI S tronic"),
+        ("VW", "ID.3"), ("Toyota", "Corolla Hybrid"), ("Renault", "Mégane E-Tech")],
     "Anhänger": [("Böckmann", "TL-AL 2513/75"), ("Humbaur", "HA 132513")],
-    "Motorrad 35 kW": [("Yamaha", "MT-07 (35 kW)"), ("KTM", "390 Duke"), ("Honda", "CB500F")],
-    "Motorrad": [("BMW", "R 1250 R"), ("Honda", "CB750 Hornet"), ("Kawasaki", "Z900")],
-    "Leichtkraftrad": [("KTM", "125 Duke"), ("Yamaha", "MT-125")],
+    "Motorrad 35 kW": [("BMW", "F 900 R (35 kW)"), ("BMW", "G 310 R"), ("BMW", "F 800 GS (35 kW)"),
+                       ("Yamaha", "MT-07 (35 kW)"), ("KTM", "390 Duke"), ("Honda", "CB500F")],
+    "Motorrad": [("BMW", "R 1250 R"), ("BMW", "R 1300 GS"), ("BMW", "F 900 R"), ("BMW", "S 1000 R"),
+                 ("Honda", "CB750 Hornet"), ("Kawasaki", "Z900")],
+    "Leichtkraftrad": [("KTM", "125 Duke"), ("Yamaha", "MT-125"), ("Honda", "CB125R")],
     "Kleinkraftrad": [("Piaggio", "Liberty 50"), ("Vespa", "Primavera 50")],
 }
 ANTEIL_MIT_IBAN = 0.65           # Lastschriftmandat erteilt (sonst Überweisung, bar oder Karte)
