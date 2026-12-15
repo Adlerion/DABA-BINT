@@ -30,18 +30,41 @@ CREATE TABLE fahrschueler (
     vorname        varchar(50)  NOT NULL,
     nachname       varchar(50)  NOT NULL,
     geburtsdatum   date         NOT NULL,
-    geschlecht     char(1)      CHECK (geschlecht IN ('w', 'm', 'd')),
     ort_id         integer      REFERENCES ort,
     telefon        varchar(30),
     email          varchar(120),
-    angemeldet_am  date         NOT NULL
+    angemeldet_am  date         NOT NULL,
+    -- Kontoinformationen für das Lastschriftmandat (freiwillig). Kontoinhaber z. B. die Eltern;
+    -- leer heißt: Schüler ist selbst Kontoinhaber.
+    iban           varchar(34)  CHECK (iban ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'),
+    kontoinhaber   varchar(100),
+    CHECK (kontoinhaber IS NULL OR iban IS NOT NULL)
+);
+
+-- Fahrlehrerlaubnisklassen: A (Zweiräder) und B (Pkw, auch mit Anhänger)
+CREATE TABLE lehrberechtigung (
+    lehrberechtigung_id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kuerzel              varchar(2)   NOT NULL UNIQUE,
+    bezeichnung          varchar(80)  NOT NULL
 );
 
 CREATE TABLE ausbildungsklasse (
-    klasse_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    kuerzel       varchar(4)   NOT NULL UNIQUE,
-    bezeichnung   varchar(80)  NOT NULL,
-    mindestalter  smallint     NOT NULL CHECK (mindestalter BETWEEN 16 AND 30)
+    klasse_id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kuerzel              varchar(4)   NOT NULL UNIQUE,
+    bezeichnung          varchar(80)  NOT NULL,
+    mindestalter         smallint     NOT NULL CHECK (mindestalter BETWEEN 15 AND 30),
+    lehrberechtigung_id  integer      NOT NULL REFERENCES lehrberechtigung,   -- welche Lehrberechtigung man zum Ausbilden braucht
+    mit_anhaenger        boolean      NOT NULL DEFAULT false,                 -- true: Fahrstunden und Praxisprüfung mit Anhänger (BE)
+    ist_erweiterung      boolean      NOT NULL DEFAULT false,                 -- true: setzt einen Führerschein voraus (BE), Sehtest und
+                                                                              -- Erste Hilfe liegen dann schon vor und werden nicht geprüft (R13)
+    bf17_moeglich        boolean      NOT NULL DEFAULT false                  -- true: begleitetes Fahren ab 17 möglich (B, B197, B78)
+);
+
+-- Arten von Nachweisen, die man vor der Prüfung braucht, und wie lange sie gelten
+CREATE TABLE nachweisart (
+    nachweisart_id  integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    bezeichnung     varchar(40)  NOT NULL UNIQUE,
+    gueltig_monate  smallint     CHECK (gueltig_monate > 0)          -- leer heißt: unbegrenzt gültig
 );
 
 CREATE TABLE fahrlehrer (
@@ -53,15 +76,18 @@ CREATE TABLE fahrlehrer (
     CHECK (austritt_am IS NULL OR austritt_am >= eintritt_am)
 );
 
+-- Ein Anhänger ist ein eigenes Fahrzeug mit Kennzeichen, Marke und Modell (nicht "Pkw mit Anhänger").
 CREATE TABLE fahrzeug (
     fahrzeug_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kennzeichen     varchar(12)  NOT NULL UNIQUE,
+    fahrzeugart     varchar(15)  NOT NULL
+                    CHECK (fahrzeugart IN ('Pkw', 'Motorrad', 'Leichtkraftrad', 'Kleinkraftrad', 'Anhänger')),
     marke           varchar(40)  NOT NULL,
     modell          varchar(40)  NOT NULL,
     getriebe        varchar(15)  CHECK (getriebe IN ('Schaltgetriebe', 'Automatik')),
-    klasse_id       integer      NOT NULL REFERENCES ausbildungsklasse,
     in_betrieb_ab   date         NOT NULL,
     in_betrieb_bis  date,
+    CHECK ((fahrzeugart = 'Pkw') = (getriebe IS NOT NULL)),          -- Getriebe nur (und immer) beim Pkw
     CHECK (in_betrieb_bis IS NULL OR in_betrieb_bis >= in_betrieb_ab)
 );
 
@@ -71,15 +97,24 @@ CREATE TABLE stundenart (
     ist_sonderfahrt  boolean      NOT NULL
 );
 
--- n:m Fahrlehrer <-> Ausbildungsklasse
+-- n:m Fahrlehrer <-> Lehrberechtigung (A, B)
 CREATE TABLE fahrlehrer_berechtigung (
-    fahrlehrer_id  integer  NOT NULL REFERENCES fahrlehrer,
-    klasse_id      integer  NOT NULL REFERENCES ausbildungsklasse,
-    erteilt_am     date     NOT NULL,
-    PRIMARY KEY (fahrlehrer_id, klasse_id)
+    fahrlehrer_id        integer  NOT NULL REFERENCES fahrlehrer,
+    lehrberechtigung_id  integer  NOT NULL REFERENCES lehrberechtigung,
+    erteilt_am           date     NOT NULL,
+    PRIMARY KEY (fahrlehrer_id, lehrberechtigung_id)
 );
 
--- n:m Ausbildungsklasse <-> Stundenart (Pflicht-Sonderfahrten)
+-- n:m Fahrzeug <-> Ausbildungsklasse: Für welche Klassen darf ein Fahrzeug eingesetzt werden?
+-- Beispiel: Ein Automatik-Pkw dient für B78 und B197, ein Schaltwagen für B, für die Schaltwagen-Stunden
+-- von B197 und als Zugfahrzeug für BE. Ein Anhänger ist nur für BE zugelassen.
+CREATE TABLE fahrzeug_klasse (
+    fahrzeug_id  integer  NOT NULL REFERENCES fahrzeug,
+    klasse_id    integer  NOT NULL REFERENCES ausbildungsklasse,
+    PRIMARY KEY (fahrzeug_id, klasse_id)
+);
+
+-- n:m Ausbildungsklasse <-> Stundenart (Pflichtstunden)
 CREATE TABLE pflichtstunden (
     klasse_id          integer   NOT NULL REFERENCES ausbildungsklasse,
     stundenart_id      integer   NOT NULL REFERENCES stundenart,
@@ -87,9 +122,36 @@ CREATE TABLE pflichtstunden (
     PRIMARY KEY (klasse_id, stundenart_id)
 );
 
+-- Preise und Gebühren je Klasse mit Gültigkeitsbeginn (Preishistorie).
+-- Was eine Ausbildung kostet, wird nicht gespeichert, sondern aus Leistungen und gültigem Preis berechnet (v_kontostand).
+CREATE TABLE preis (
+    preis_id       integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    klasse_id      integer       NOT NULL REFERENCES ausbildungsklasse,
+    leistung       varchar(25)   NOT NULL
+                   CHECK (leistung IN ('Grundbetrag', 'Fahrstunde',                       -- Preise der Fahrschule
+                                       'Vorstellung Theorie', 'Vorstellung Praxis',
+                                       'Prüfgebühr Theorie', 'Prüfgebühr Praxis')),      -- Gebühren von TÜV/DEKRA
+    stundenart_id  integer       REFERENCES stundenart,                                   -- nur bei Fahrstunde
+    betrag         numeric(7,2)  NOT NULL CHECK (betrag > 0),                           -- bei Fahrstunde je 45 Minuten
+    gueltig_ab     date          NOT NULL,
+    CHECK ((leistung = 'Fahrstunde') = (stundenart_id IS NOT NULL)),
+    UNIQUE NULLS NOT DISTINCT (klasse_id, leistung, stundenart_id, gueltig_ab)
+);
+
 -- ---------------------------------------------------------------------
 -- Bewegungsdaten
 -- ---------------------------------------------------------------------
+
+-- Nachweise eines Schülers (Sehtest, Erste-Hilfe-Kurs). Sie gehören zum Schüler, nicht zur Ausbildung:
+-- Wer nach B noch A2 macht, legt keinen neuen Erste-Hilfe-Kurs vor, braucht aber unter Umständen einen neuen Sehtest.
+CREATE TABLE nachweis (
+    nachweis_id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    schueler_id      integer      NOT NULL REFERENCES fahrschueler,
+    nachweisart_id   integer      NOT NULL REFERENCES nachweisart,
+    datum            date         NOT NULL,                            -- Tag des Sehtests bzw. des Kurses
+    ausgestellt_von  varchar(80)  NOT NULL,                            -- Optiker, Hilfsorganisation
+    UNIQUE (schueler_id, nachweisart_id, datum)
+);
 
 CREATE TABLE ausbildung (
     ausbildung_id       integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -98,6 +160,7 @@ CREATE TABLE ausbildung (
     stammfahrlehrer_id  integer  NOT NULL REFERENCES fahrlehrer,
     beginn_am           date     NOT NULL,
     abbruch_am          date,
+    begleitetes_fahren  boolean  NOT NULL DEFAULT false,      -- BF17: Mindestalter 17 statt 18, bis 18 nur mit Begleitperson
     UNIQUE (schueler_id, klasse_id, beginn_am),
     CHECK (abbruch_am IS NULL OR abbruch_am >= beginn_am)
 );
@@ -107,18 +170,23 @@ CREATE TABLE fahrstunde (
     ausbildung_id  integer    NOT NULL REFERENCES ausbildung,
     fahrlehrer_id  integer    NOT NULL REFERENCES fahrlehrer,
     fahrzeug_id    integer    NOT NULL REFERENCES fahrzeug,
+    anhaenger_id   integer    REFERENCES fahrzeug,                                                       -- nur bei Klassen mit Anhänger (R11)
     stundenart_id  integer    NOT NULL REFERENCES stundenart,
     beginn         timestamp  NOT NULL,
     dauer_min      smallint   NOT NULL CHECK (dauer_min IN (45, 90)),                                     -- R7
     status         varchar(20) NOT NULL DEFAULT 'durchgeführt'
                    CHECK (status IN ('durchgeführt', 'abgesagt', 'nicht erschienen')),                    -- R7
-    -- R6: kein Fahrlehrer und kein Fahrzeug in zwei Stunden gleichzeitig (abgesagte zählen nicht)
+    -- R6: kein Fahrlehrer, kein Fahrzeug und kein Anhänger in zwei Stunden gleichzeitig (abgesagte zählen nicht)
     EXCLUDE USING gist (fahrlehrer_id WITH =,
                         tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
             WHERE (status <> 'abgesagt'),
     EXCLUDE USING gist (fahrzeug_id WITH =,
                         tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
-            WHERE (status <> 'abgesagt')
+            WHERE (status <> 'abgesagt'),
+    EXCLUDE USING gist (anhaenger_id WITH =,
+                        tsrange(beginn, beginn + dauer_min * interval '1 minute') WITH &&)
+            WHERE (status <> 'abgesagt' AND anhaenger_id IS NOT NULL),
+    CHECK (anhaenger_id IS NULL OR anhaenger_id <> fahrzeug_id)
 );
 
 CREATE TABLE pruefung (
@@ -130,10 +198,32 @@ CREATE TABLE pruefung (
     bestanden      boolean      NOT NULL,
     fahrlehrer_id  integer      REFERENCES fahrlehrer,
     fahrzeug_id    integer      REFERENCES fahrzeug,
+    anhaenger_id   integer      REFERENCES fahrzeug,                    -- nur Praxis in Klassen mit Anhänger (R11)
     UNIQUE (ausbildung_id, art, datum, uhrzeit),
     -- R1: Theorie ohne, Praxis mit Fahrlehrer und Fahrzeug
-    CHECK (   (art = 'Theorie' AND fahrlehrer_id IS NULL     AND fahrzeug_id IS NULL)
+    CHECK (   (art = 'Theorie' AND fahrlehrer_id IS NULL     AND fahrzeug_id IS NULL AND anhaenger_id IS NULL)
            OR (art = 'Praxis'  AND fahrlehrer_id IS NOT NULL AND fahrzeug_id IS NOT NULL))
+);
+
+-- Begleitpersonen beim begleiteten Fahren ab 17 (BF17). Sie stehen in der Prüfungsbescheinigung,
+-- deshalb hängen sie an der Ausbildung. Bedingungen siehe R15.
+CREATE TABLE begleitperson (
+    begleitperson_id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ausbildung_id         integer      NOT NULL REFERENCES ausbildung,
+    vorname               varchar(50)  NOT NULL,
+    nachname              varchar(50)  NOT NULL,
+    geburtsdatum          date         NOT NULL,
+    fuehrerschein_b_seit  date         NOT NULL,
+    CHECK (fuehrerschein_b_seit > geburtsdatum)
+);
+
+-- Zahlungseingänge je Ausbildung. Der offene Betrag wird berechnet (v_kontostand), nicht gespeichert.
+CREATE TABLE zahlung (
+    zahlung_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ausbildung_id  integer       NOT NULL REFERENCES ausbildung,
+    datum          date          NOT NULL,
+    betrag         numeric(8,2)  NOT NULL CHECK (betrag > 0),
+    zahlart        varchar(15)   NOT NULL CHECK (zahlart IN ('Überweisung', 'Lastschrift', 'bar', 'EC-Karte'))
 );
 
 -- R3 (Teil 1): höchstens ein bestandener Versuch je Ausbildung und Prüfungsart
@@ -147,12 +237,137 @@ CREATE INDEX ON fahrstunde (fahrlehrer_id, beginn);
 CREATE INDEX ON pruefung (ausbildung_id, art, datum);
 CREATE INDEX ON ausbildung (stammfahrlehrer_id);
 CREATE INDEX ON ausbildung (schueler_id);   -- für R10 (Überschneidung je Schüler)
+CREATE INDEX ON zahlung (ausbildung_id);
+CREATE INDEX ON nachweis (schueler_id, nachweisart_id, datum);
+CREATE INDEX ON begleitperson (ausbildung_id);
 
 -- ---------------------------------------------------------------------
 -- Geschäftsregeln als Trigger
 -- ---------------------------------------------------------------------
 
--- R4 + R5: Fahrlehrer berechtigt, Fahrzeug passt zur Klasse der Ausbildung
+-- Hat ein Schüler an einem Tag alle Nachweise, und sind sie noch gültig?
+-- Ein Nachweis zählt, wenn er vor dem Tag liegt und (falls befristet) am Tag noch nicht abgelaufen ist.
+CREATE FUNCTION nachweise_gueltig(p_schueler integer, p_tag date) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT NOT EXISTS (
+        SELECT 1
+        FROM fahrschule.nachweisart na
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM fahrschule.nachweis n
+            WHERE n.schueler_id = p_schueler
+              AND n.nachweisart_id = na.nachweisart_id
+              AND n.datum < p_tag
+              AND (na.gueltig_monate IS NULL
+                   OR n.datum + na.gueltig_monate * interval '1 month' >= p_tag)))
+$$;
+
+-- Ab welchem Tag ist ein Schüler für seine Ausbildung alt genug? Bei BF17 gilt 17 statt des Mindestalters der Klasse.
+CREATE FUNCTION mindestalter_erreicht_am(p_ausbildung integer) RETURNS date
+LANGUAGE sql STABLE AS $$
+    SELECT (s.geburtsdatum
+            + (CASE WHEN a.begleitetes_fahren THEN 17 ELSE k.mindestalter END) * interval '1 year')::date
+    FROM fahrschule.ausbildung a
+    JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+    JOIN fahrschule.fahrschueler s      ON s.schueler_id = a.schueler_id
+    WHERE a.ausbildung_id = p_ausbildung
+$$;
+
+-- R14 (Teil 1): Ausbildungsbeginn frühestens 6 Monate vor dem Mindestalter
+-- R15 (Teil 1): begleitetes Fahren nur in Klassen, die es erlauben
+CREATE FUNCTION ausbildung_pruefen() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_mindestalter  smallint;
+    v_bf17          boolean;
+    v_geburt        date;
+BEGIN
+    SELECT k.mindestalter, k.bf17_moeglich INTO v_mindestalter, v_bf17
+    FROM fahrschule.ausbildungsklasse k WHERE k.klasse_id = NEW.klasse_id;
+    SELECT geburtsdatum INTO v_geburt FROM fahrschule.fahrschueler WHERE schueler_id = NEW.schueler_id;
+
+    IF NEW.begleitetes_fahren AND NOT v_bf17 THEN
+        RAISE EXCEPTION 'R15: Klasse % erlaubt kein begleitetes Fahren', NEW.klasse_id;
+    END IF;
+    IF NEW.beginn_am < v_geburt + (CASE WHEN NEW.begleitetes_fahren THEN 17 ELSE v_mindestalter END) * interval '1 year'
+                                - interval '6 months' THEN
+        RAISE EXCEPTION 'R14: Ausbildungsbeginn am % liegt mehr als 6 Monate vor dem Mindestalter', NEW.beginn_am;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER ausbildung_pruefen
+    BEFORE INSERT OR UPDATE ON ausbildung
+    FOR EACH ROW EXECUTE FUNCTION ausbildung_pruefen();
+
+-- R15 (Teil 2): Begleitperson nur bei BF17, mindestens 30 Jahre alt und seit mindestens 5 Jahren Führerschein B
+-- (jeweils zu Beginn der Ausbildung)
+CREATE FUNCTION begleitperson_pruefen() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_bf17    boolean;
+    v_beginn  date;
+BEGIN
+    SELECT begleitetes_fahren, beginn_am INTO v_bf17, v_beginn
+    FROM fahrschule.ausbildung WHERE ausbildung_id = NEW.ausbildung_id;
+    IF NOT v_bf17 THEN
+        RAISE EXCEPTION 'R15: Ausbildung % ist kein begleitetes Fahren', NEW.ausbildung_id;
+    END IF;
+    IF NEW.geburtsdatum > v_beginn - interval '30 years' THEN
+        RAISE EXCEPTION 'R15: Begleitperson ist jünger als 30 Jahre';
+    END IF;
+    IF NEW.fuehrerschein_b_seit > v_beginn - interval '5 years' THEN
+        RAISE EXCEPTION 'R15: Begleitperson hat den Führerschein B noch keine 5 Jahre';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER begleitperson_pruefen
+    BEFORE INSERT OR UPDATE ON begleitperson
+    FOR EACH ROW EXECUTE FUNCTION begleitperson_pruefen();
+
+-- R4, R5, R11 für Fahrstunden und Praxisprüfungen: Fahrlehrer berechtigt, Fahrzeug und Anhänger passen zur Klasse
+CREATE FUNCTION einsatz_pruefen(p_klasse integer, p_fahrlehrer integer, p_fahrzeug integer,
+                                p_anhaenger integer, p_stundenart integer DEFAULT NULL) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_art       varchar;
+    v_getriebe  varchar;
+BEGIN
+    -- R4: Fahrlehrer hat die Lehrberechtigung (A oder B), die die Klasse verlangt
+    IF NOT EXISTS (SELECT 1
+                   FROM fahrschule.fahrlehrer_berechtigung b
+                   JOIN fahrschule.ausbildungsklasse k ON k.lehrberechtigung_id = b.lehrberechtigung_id
+                   WHERE b.fahrlehrer_id = p_fahrlehrer AND k.klasse_id = p_klasse) THEN
+        RAISE EXCEPTION 'R4: Fahrlehrer % hat keine Lehrberechtigung für Klasse %', p_fahrlehrer, p_klasse;
+    END IF;
+
+    -- R5: Fahrzeug ist für die Klasse zugelassen und kein Anhänger; Schaltwagen-Stunden (B197) im Schaltwagen
+    SELECT fahrzeugart, getriebe INTO v_art, v_getriebe FROM fahrschule.fahrzeug WHERE fahrzeug_id = p_fahrzeug;
+    IF v_art = 'Anhänger' OR NOT EXISTS (SELECT 1 FROM fahrschule.fahrzeug_klasse
+                                         WHERE fahrzeug_id = p_fahrzeug AND klasse_id = p_klasse) THEN
+        RAISE EXCEPTION 'R5: Fahrzeug % ist für Klasse % nicht zugelassen', p_fahrzeug, p_klasse;
+    END IF;
+    IF p_stundenart IS NOT NULL
+       AND (SELECT bezeichnung FROM fahrschule.stundenart WHERE stundenart_id = p_stundenart) = 'Schaltwagen'
+       AND v_getriebe IS DISTINCT FROM 'Schaltgetriebe' THEN
+        RAISE EXCEPTION 'R5: Schaltwagen-Stunde mit Fahrzeug % ohne Schaltgetriebe', p_fahrzeug;
+    END IF;
+
+    -- R11: Klassen mit Anhänger brauchen genau einen Anhänger, der für die Klasse zugelassen ist, alle anderen keinen
+    IF (SELECT mit_anhaenger FROM fahrschule.ausbildungsklasse WHERE klasse_id = p_klasse) THEN
+        IF p_anhaenger IS NULL
+           OR (SELECT fahrzeugart FROM fahrschule.fahrzeug WHERE fahrzeug_id = p_anhaenger) <> 'Anhänger'
+           OR NOT EXISTS (SELECT 1 FROM fahrschule.fahrzeug_klasse
+                          WHERE fahrzeug_id = p_anhaenger AND klasse_id = p_klasse) THEN
+            RAISE EXCEPTION 'R11: Klasse % braucht einen zugelassenen Anhänger', p_klasse;
+        END IF;
+    ELSIF p_anhaenger IS NOT NULL THEN
+        RAISE EXCEPTION 'R11: Klasse % wird ohne Anhänger ausgebildet', p_klasse;
+    END IF;
+END $$;
+
+-- R4, R5, R11 (über einsatz_pruefen)
 -- R10: ein Schüler hat keine zwei Fahrstunden zur selben Zeit, auch nicht über verschiedene Ausbildungen
 CREATE FUNCTION fahrstunde_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -175,14 +390,8 @@ BEGIN
         RAISE EXCEPTION 'R10: Schüler % hat zur selben Zeit schon eine Fahrstunde', v_schueler;
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM fahrschule.fahrlehrer_berechtigung
-                   WHERE fahrlehrer_id = NEW.fahrlehrer_id AND klasse_id = v_klasse) THEN
-        RAISE EXCEPTION 'R4: Fahrlehrer % hat keine Berechtigung für Klasse %', NEW.fahrlehrer_id, v_klasse;
-    END IF;
-
-    IF (SELECT klasse_id FROM fahrschule.fahrzeug WHERE fahrzeug_id = NEW.fahrzeug_id) <> v_klasse THEN
-        RAISE EXCEPTION 'R5: Fahrzeug % passt nicht zur Klasse %', NEW.fahrzeug_id, v_klasse;
-    END IF;
+    PERFORM fahrschule.einsatz_pruefen(v_klasse, NEW.fahrlehrer_id, NEW.fahrzeug_id,
+                                       NEW.anhaenger_id, NEW.stundenart_id);
 
     RETURN NEW;
 END $$;
@@ -191,11 +400,41 @@ CREATE TRIGGER fahrstunde_pruefen
     BEFORE INSERT OR UPDATE ON fahrstunde
     FOR EACH ROW EXECUTE FUNCTION fahrstunde_pruefen();
 
--- R2 + R3 (Teil 2) + R9 Wiederholungsfrist
+-- R2 + R3 (Teil 2) + R9 Wiederholungsfrist; bei Praxis R4, R5, R11 (über einsatz_pruefen)
 -- R10: ein Schüler hat keine zwei Prüfungen zur selben Zeit (natürlicher Schlüssel SchuelerNr, Datum, Uhrzeit)
+-- R13: zur Prüfung nur mit gültigem Sehtest und Erste-Hilfe-Kurs (außer bei Erweiterungen wie BE)
+-- R14 (Teil 2): Theorie frühestens 3 Monate, Praxis frühestens 1 Monat vor dem Mindestalter
+-- R15 (Teil 3): Praxisprüfung bei BF17 nur mit mindestens einer Begleitperson
 CREATE FUNCTION pruefung_pruefen() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+    IF NEW.datum < fahrschule.mindestalter_erreicht_am(NEW.ausbildung_id)
+                   - (CASE WHEN NEW.art = 'Theorie' THEN interval '3 months' ELSE interval '1 month' END) THEN
+        RAISE EXCEPTION 'R14: % am % ist zu früh für das Mindestalter (Ausbildung %)', NEW.art, NEW.datum, NEW.ausbildung_id;
+    END IF;
+
+    IF NEW.art = 'Praxis'
+       AND (SELECT begleitetes_fahren FROM fahrschule.ausbildung WHERE ausbildung_id = NEW.ausbildung_id)
+       AND NOT EXISTS (SELECT 1 FROM fahrschule.begleitperson WHERE ausbildung_id = NEW.ausbildung_id) THEN
+        RAISE EXCEPTION 'R15: Praxisprüfung BF17 ohne eingetragene Begleitperson (Ausbildung %)', NEW.ausbildung_id;
+    END IF;
+
+    IF EXISTS (SELECT 1
+               FROM fahrschule.ausbildung a
+               JOIN fahrschule.ausbildungsklasse k ON k.klasse_id = a.klasse_id
+               WHERE a.ausbildung_id = NEW.ausbildung_id
+                 AND NOT k.ist_erweiterung
+                 AND NOT fahrschule.nachweise_gueltig(a.schueler_id, NEW.datum)) THEN
+        RAISE EXCEPTION 'R13: Sehtest oder Erste-Hilfe-Kurs fehlt oder ist abgelaufen (Ausbildung %, Prüfung am %)',
+                        NEW.ausbildung_id, NEW.datum;
+    END IF;
+
+    IF NEW.art = 'Praxis' THEN
+        PERFORM fahrschule.einsatz_pruefen(
+            (SELECT klasse_id FROM fahrschule.ausbildung WHERE ausbildung_id = NEW.ausbildung_id),
+            NEW.fahrlehrer_id, NEW.fahrzeug_id, NEW.anhaenger_id);
+    END IF;
+
     IF EXISTS (SELECT 1
                FROM fahrschule.pruefung p
                JOIN fahrschule.ausbildung a     ON a.ausbildung_id = p.ausbildung_id
@@ -237,6 +476,23 @@ CREATE TRIGGER pruefung_pruefen
     BEFORE INSERT OR UPDATE ON pruefung
     FOR EACH ROW EXECUTE FUNCTION pruefung_pruefen();
 
+-- R12: Lastschrift nur, wenn beim Schüler eine IBAN hinterlegt ist
+CREATE FUNCTION zahlung_pruefen() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.zahlart = 'Lastschrift' AND (SELECT s.iban
+                                        FROM fahrschule.ausbildung a
+                                        JOIN fahrschule.fahrschueler s ON s.schueler_id = a.schueler_id
+                                        WHERE a.ausbildung_id = NEW.ausbildung_id) IS NULL THEN
+        RAISE EXCEPTION 'R12: Lastschrift ohne IBAN beim Schüler (Ausbildung %)', NEW.ausbildung_id;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER zahlung_pruefen
+    BEFORE INSERT OR UPDATE ON zahlung
+    FOR EACH ROW EXECUTE FUNCTION zahlung_pruefen();
+
 -- ---------------------------------------------------------------------
 -- Abgeleitete Sichten (Knacknuss: Ausbildungsstand wird nicht gespeichert)
 -- ---------------------------------------------------------------------
@@ -251,15 +507,16 @@ FROM pruefung p;
 -- Ausbildungsstand zu einem beliebigen Stichtag
 CREATE FUNCTION ausbildungsstand(p_stichtag timestamp DEFAULT now()::timestamp)
 RETURNS TABLE (
-    ausbildung_id        integer,
-    schueler_id          integer,
-    klasse               varchar,
-    einheiten_gesamt     bigint,
-    sonderfahrten_offen  bigint,
-    theorie_bestanden    boolean,
-    praxis_bestanden     boolean,
-    praxis_versuche      bigint,
-    phase                text
+    ausbildung_id         integer,
+    schueler_id           integer,
+    klasse                varchar,
+    einheiten_gesamt      bigint,
+    pflichtstunden_offen  bigint,
+    theorie_bestanden     boolean,
+    praxis_bestanden      boolean,
+    praxis_versuche       bigint,
+    nachweise_ok          boolean,
+    phase                 text
 )
 LANGUAGE sql STABLE AS $$
     WITH st AS (
@@ -276,7 +533,7 @@ LANGUAGE sql STABLE AS $$
     ),
     offen AS (
         SELECT a.ausbildung_id,
-               SUM(GREATEST(pf.mindest_einheiten - COALESCE(st.einheiten, 0), 0))::bigint AS sonderfahrten_offen
+               SUM(GREATEST(pf.mindest_einheiten - COALESCE(st.einheiten, 0), 0))::bigint AS pflichtstunden_offen
         FROM fahrschule.ausbildung a
         JOIN fahrschule.pflichtstunden pf ON pf.klasse_id = a.klasse_id
         LEFT JOIN st ON st.ausbildung_id = a.ausbildung_id
@@ -296,10 +553,11 @@ LANGUAGE sql STABLE AS $$
            a.schueler_id,
            k.kuerzel,
            COALESCE(g.einheiten, 0),
-           COALESCE(o.sonderfahrten_offen, 0),
+           COALESCE(o.pflichtstunden_offen, 0),
            COALESCE(pr.theorie_bestanden, false),
            COALESCE(pr.praxis_bestanden, false),
            COALESCE(pr.praxis_versuche, 0),
+           k.ist_erweiterung OR fahrschule.nachweise_gueltig(a.schueler_id, p_stichtag::date),
            CASE
                WHEN COALESCE(pr.praxis_bestanden, false)               THEN 'abgeschlossen'
                WHEN a.abbruch_am IS NOT NULL AND a.abbruch_am < p_stichtag THEN 'abgebrochen'
@@ -318,29 +576,145 @@ $$;
 CREATE VIEW v_ausbildungsstand_heute AS
 SELECT * FROM ausbildungsstand();
 
+-- Alle Nachweise mit ihrem Ablaufdatum (leer = unbegrenzt gültig)
+CREATE VIEW v_nachweis AS
+SELECT n.*, na.bezeichnung AS art,
+       (n.datum + na.gueltig_monate * interval '1 month')::date AS gueltig_bis
+FROM nachweis n
+JOIN nachweisart na USING (nachweisart_id);
+
+-- Gültiger Preis einer Leistung an einem Tag (der jüngste Preis mit gueltig_ab <= Tag)
+CREATE FUNCTION preis_am(p_klasse integer, p_leistung varchar, p_stundenart integer, p_tag date)
+RETURNS numeric
+LANGUAGE sql STABLE AS $$
+    SELECT betrag
+    FROM fahrschule.preis
+    WHERE klasse_id = p_klasse AND leistung = p_leistung
+      AND stundenart_id IS NOT DISTINCT FROM p_stundenart
+      AND gueltig_ab <= p_tag
+    ORDER BY gueltig_ab DESC
+    LIMIT 1
+$$;
+
+-- Kontostand je Ausbildung: Die Forderungen werden aus den Leistungen berechnet, nicht gespeichert.
+-- Berechnet werden der Grundbetrag, durchgeführte und nicht wahrgenommene Fahrstunden (abgesagte nicht)
+-- sowie je Prüfungsversuch die Vorstellung durch die Fahrschule und die Prüfgebühr.
+CREATE VIEW v_kontostand AS
+WITH forderung AS (
+    SELECT a.ausbildung_id, preis_am(a.klasse_id, 'Grundbetrag', NULL, a.beginn_am) AS betrag
+    FROM ausbildung a
+    UNION ALL
+    SELECT f.ausbildung_id,
+           preis_am(a.klasse_id, 'Fahrstunde', f.stundenart_id, f.beginn::date) * f.dauer_min / 45
+    FROM fahrstunde f
+    JOIN ausbildung a USING (ausbildung_id)
+    WHERE f.status IN ('durchgeführt', 'nicht erschienen')
+    UNION ALL
+    SELECT p.ausbildung_id,
+           preis_am(a.klasse_id, 'Vorstellung ' || p.art, NULL, p.datum)
+         + preis_am(a.klasse_id, 'Prüfgebühr ' || p.art, NULL, p.datum)
+    FROM pruefung p
+    JOIN ausbildung a USING (ausbildung_id)
+),
+summe_forderung AS (
+    SELECT ausbildung_id, SUM(betrag) AS forderung FROM forderung GROUP BY ausbildung_id
+),
+summe_zahlung AS (
+    SELECT ausbildung_id, SUM(betrag) AS bezahlt FROM zahlung GROUP BY ausbildung_id
+)
+SELECT a.ausbildung_id,
+       a.schueler_id,
+       COALESCE(f.forderung, 0)                           AS forderung,
+       COALESCE(z.bezahlt, 0)                             AS bezahlt,
+       COALESCE(f.forderung, 0) - COALESCE(z.bezahlt, 0)  AS offen
+FROM ausbildung a
+LEFT JOIN summe_forderung f USING (ausbildung_id)
+LEFT JOIN summe_zahlung   z USING (ausbildung_id);
+
 -- ---------------------------------------------------------------------
 -- Referenzdaten (fest, keine Musterdaten)
--- Pflicht-Sonderfahrten nach Fahrschüler-Ausbildungsordnung, je 45 Minuten
+-- Die IDs (1, 2, 3, ...) entstehen aus der Reihenfolge der Zeilen. Reihenfolge nicht ändern,
+-- das Musterdaten-Skript verlässt sich darauf. Neue Werte immer hinten anhängen.
 -- ---------------------------------------------------------------------
 
-INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter) VALUES
-    ('B',  'Pkw bis 3,5 t',                       18),
-    ('BE', 'Pkw mit Anhänger',                    18),
-    ('A2', 'Motorrad bis 35 kW',                  18),
-    ('A',  'Motorrad unbeschränkt (Direkteinstieg)', 24);
+INSERT INTO lehrberechtigung (kuerzel, bezeichnung) VALUES
+    ('A', 'Fahrlehrerlaubnis Klasse A (Zweiräder)'),                -- lehrberechtigung_id 1
+    ('B', 'Fahrlehrerlaubnis Klasse B (Pkw, auch mit Anhänger)');   -- lehrberechtigung_id 2
+
+INSERT INTO ausbildungsklasse (kuerzel, bezeichnung, mindestalter, lehrberechtigung_id, mit_anhaenger, ist_erweiterung, bf17_moeglich) VALUES
+    ('B',    'Pkw bis 3,5 t',                                    18, 2, false, false, true),    -- klasse_id 1
+    ('BE',   'Pkw mit Anhänger (Erweiterung von B)',             18, 2, true,  true,  false),   -- 2
+    ('A2',   'Motorrad bis 35 kW',                               18, 1, false, false, false),   -- 3
+    ('A',    'Motorrad unbeschränkt (Direkteinstieg)',           24, 1, false, false, false),   -- 4
+    ('AM',   'Kleinkraftrad bis 45 km/h',                        16, 1, false, false, false),   -- 5
+    ('A1',   'Leichtkraftrad bis 125 cm³',                       16, 1, false, false, false),   -- 6
+    ('B197', 'Pkw, Ausbildung auf Automatik mit Schaltberechtigung', 18, 2, false, false, true),  -- 7 (Schlüsselzahl 197)
+    ('B78',  'Pkw, beschränkt auf Automatik',                    18, 2, false, false, true);    -- 8 (Schlüsselzahl 78)
+
+-- Sehtest: Die Bescheinigung darf höchstens 2 Jahre alt sein. Erste-Hilfe-Kurs: unbegrenzt gültig.
+INSERT INTO nachweisart (bezeichnung, gueltig_monate) VALUES
+    ('Sehtest',          24),     -- nachweisart_id 1
+    ('Erste-Hilfe-Kurs', NULL);   -- nachweisart_id 2
 
 INSERT INTO stundenart (bezeichnung, ist_sonderfahrt) VALUES
-    ('Übungsfahrt',     false),
-    ('Überland',        true),
-    ('Autobahn',        true),
-    ('Dämmerung/Nacht', true);
+    ('Übungsfahrt',     false),   -- stundenart_id 1: normale Fahrstunde
+    ('Überland',        true),    -- 2: Sonderfahrt über Land
+    ('Autobahn',        true),    -- 3: Sonderfahrt auf der Autobahn
+    ('Dämmerung/Nacht', true),    -- 4: Sonderfahrt bei Dämmerung oder Dunkelheit
+    ('Schaltwagen',     false);   -- 5: Pflichtstunde im Schaltwagen, nur B197
 
+-- Pflichtstunden nach Fahrschüler-Ausbildungsordnung, je 45 Minuten
 INSERT INTO pflichtstunden (klasse_id, stundenart_id, mindest_einheiten)
 SELECT k.klasse_id, s.stundenart_id, v.anzahl
-FROM (VALUES ('B',  'Überland', 5), ('B',  'Autobahn', 4), ('B',  'Dämmerung/Nacht', 3),
-             ('A2', 'Überland', 5), ('A2', 'Autobahn', 4), ('A2', 'Dämmerung/Nacht', 3),
-             ('A',  'Überland', 5), ('A',  'Autobahn', 4), ('A',  'Dämmerung/Nacht', 3),
-             ('BE', 'Überland', 3), ('BE', 'Autobahn', 1), ('BE', 'Dämmerung/Nacht', 1)
+FROM (VALUES ('B',    'Überland', 5), ('B',    'Autobahn', 4), ('B',    'Dämmerung/Nacht', 3),
+             ('B197', 'Überland', 5), ('B197', 'Autobahn', 4), ('B197', 'Dämmerung/Nacht', 3),
+             ('B197', 'Schaltwagen', 10),
+             ('B78',  'Überland', 5), ('B78',  'Autobahn', 4), ('B78',  'Dämmerung/Nacht', 3),
+             ('A1',   'Überland', 5), ('A1',   'Autobahn', 4), ('A1',   'Dämmerung/Nacht', 3),
+             ('A2',   'Überland', 5), ('A2',   'Autobahn', 4), ('A2',   'Dämmerung/Nacht', 3),
+             ('A',    'Überland', 5), ('A',    'Autobahn', 4), ('A',    'Dämmerung/Nacht', 3),
+             ('BE',   'Überland', 3), ('BE',   'Autobahn', 1), ('BE',   'Dämmerung/Nacht', 1)
+             -- AM: keine Pflicht-Sonderfahrten
      ) AS v(kuerzel, art, anzahl)
 JOIN ausbildungsklasse k ON k.kuerzel = v.kuerzel
 JOIN stundenart s        ON s.bezeichnung = v.art;
+
+-- Preisliste der Fahrschule (Annahme, übliche Preise 2024) und Gebühren von TÜV/DEKRA.
+-- Zum 01.01.2026 erhöht die Fahrschule ihre eigenen Preise um 5 %, die Prüfgebühren bleiben gleich.
+-- Fahrstunden: Preis je 45 Minuten. Sonderfahrten kosten mehr als Übungsfahrten.
+INSERT INTO preis (klasse_id, leistung, stundenart_id, betrag, gueltig_ab)
+SELECT k.klasse_id, l.leistung, s.stundenart_id,
+       round(l.betrag * g.faktor, 2), g.gueltig_ab
+FROM (VALUES
+        --  Klasse  Grund  Übung  Sonder  Vorst.Th.  Vorst.Pr.
+        ('B',    450,  65,  80,  80, 220),
+        ('B197', 450,  65,  80,  80, 250),     -- Vorstellung Praxis inkl. Testfahrt im Schaltwagen
+        ('B78',  450,  65,  80,  80, 220),
+        ('BE',   250,  85,  95,  80, 250),
+        ('A2',   400,  75,  90,  80, 230),
+        ('A',    400,  80,  95,  80, 240),
+        ('A1',   400,  70,  85,  80, 220),
+        ('AM',   300,  60,  60,  80, 180)
+     ) AS v(kuerzel, grund, uebung, sonder, vorst_theorie, vorst_praxis)
+JOIN ausbildungsklasse k ON k.kuerzel = v.kuerzel
+CROSS JOIN LATERAL (VALUES
+        ('Grundbetrag',         NULL,              v.grund),
+        ('Fahrstunde',          'Übungsfahrt',     v.uebung),
+        ('Fahrstunde',          'Überland',        v.sonder),
+        ('Fahrstunde',          'Autobahn',        v.sonder),
+        ('Fahrstunde',          'Dämmerung/Nacht', v.sonder),
+        ('Fahrstunde',          'Schaltwagen',     v.uebung),
+        ('Vorstellung Theorie', NULL,              v.vorst_theorie),
+        ('Vorstellung Praxis',  NULL,              v.vorst_praxis)
+     ) AS l(leistung, art, betrag)
+CROSS JOIN (VALUES (date '2020-01-01', 1.00), (date '2026-01-01', 1.05)) AS g(gueltig_ab, faktor)
+LEFT JOIN stundenart s ON s.bezeichnung = l.art
+WHERE l.art IS NULL
+   OR l.art = 'Übungsfahrt'
+   OR (l.art = 'Schaltwagen' AND v.kuerzel = 'B197')
+   OR (l.art IN ('Überland', 'Autobahn', 'Dämmerung/Nacht') AND v.kuerzel <> 'AM')
+UNION ALL
+-- Prüfgebühren von TÜV/DEKRA, gleich für alle Klassen
+SELECT k.klasse_id, g.leistung, NULL, g.betrag, date '2020-01-01'
+FROM ausbildungsklasse k
+CROSS JOIN (VALUES ('Prüfgebühr Theorie', 25.08), ('Prüfgebühr Praxis', 130.33)) AS g(leistung, betrag);
