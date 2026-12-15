@@ -1,0 +1,426 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2120 1400" width="2120" height="1400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="60" y="40" font-size="20" font-weight="600" fill="#222">ER-Modell Fahrschule</text>
+<text x="280" y="40" font-size="13" fill="#666">Kardinalitäten (min..max) an den Linienenden · PK = Primärschlüssel, FK = Fremdschlüssel · Stand 15.12.2026</text>
+<g fill="none" stroke="#333" stroke-width="1.4"><path d="M 535 550 L 535 640"/><path d="M 660 420 L 760 420"/><path d="M 1150 235 L 1150 300 L 960 300 L 960 330"/><path d="M 1010 350 L 1380 350 L 1380 280 L 1460 280"/><path d="M 1010 450 L 1460 450"/><path d="M 1010 480 L 1060 480 L 1060 580 L 1110 580"/><path d="M 885 517 L 885 860"/><path d="M 1360 130 L 1460 130"/><path d="M 1360 215 L 1405 215 L 1405 272 A 8 8 0 0 1 1405 288 L 1405 420 L 1460 420"/><path d="M 1110 140 L 1010 140"/><path d="M 660 140 L 760 140"/><path d="M 410 170 L 30 170 L 30 1040 L 760 1040"/><path d="M 310 400 L 410 400"/><path d="M 185 475 L 185 560"/><path d="M 660 830 L 710 830 L 710 500 L 760 500"/><path d="M 1710 255 L 1810 255"/><path d="M 1710 300 L 1810 300" stroke-dasharray="7 5"/><path d="M 1710 385 L 1810 385"/><path d="M 1710 420 L 1810 420" stroke-dasharray="7 5"/><path d="M 1935 438 L 1935 860"/><path d="M 1935 942 L 1935 1230 L 885 1230 L 885 1068"/><path d="M 1010 900 L 1110 900"/><path d="M 1360 900 L 1460 900"/><path d="M 1585 860 L 1585 589"/><path d="M 1010 990 L 1060 990 L 1060 1060 L 1110 1060"/><path d="M 1500 963 L 1500 1090 L 1360 1090"/></g>
+<g font-size="12.5" font-weight="700" fill="#b03a2e"><text x="542" y="567" text-anchor="start">0..n</text><text x="542" y="633" text-anchor="start">0..1</text><text x="666" y="414" text-anchor="start">1</text><text x="754" y="414" text-anchor="end">1..n</text><text x="1157" y="252" text-anchor="start">1</text><text x="967" y="323" text-anchor="start">0..n</text><text x="1016" y="344" text-anchor="start">1</text><text x="1454" y="274" text-anchor="end">0..n</text><text x="1016" y="444" text-anchor="start">1</text><text x="1454" y="444" text-anchor="end">0..n</text><text x="1016" y="474" text-anchor="start">1</text><text x="1104" y="574" text-anchor="end">0..n</text><text x="892" y="534" text-anchor="start">0..n</text><text x="892" y="853" text-anchor="start">1</text><text x="1366" y="124" text-anchor="start">0..1</text><text x="1454" y="124" text-anchor="end">0..n</text><text x="1366" y="209" text-anchor="start">1</text><text x="1454" y="414" text-anchor="end">0..n</text><text x="1104" y="134" text-anchor="end">1</text><text x="1016" y="134" text-anchor="start">1..n</text><text x="666" y="134" text-anchor="start">1</text><text x="754" y="134" text-anchor="end">0..n</text><text x="404" y="164" text-anchor="end">1</text><text x="754" y="1034" text-anchor="end">1..n</text><text x="316" y="394" text-anchor="start">0..n</text><text x="404" y="394" text-anchor="end">1</text><text x="192" y="492" text-anchor="start">0..n</text><text x="192" y="553" text-anchor="start">1</text><text x="666" y="824" text-anchor="start">0..n</text><text x="754" y="494" text-anchor="end">1</text><text x="1716" y="249" text-anchor="start">0..n</text><text x="1804" y="249" text-anchor="end">0..1</text><text x="1716" y="294" text-anchor="start">0..n</text><text x="1804" y="294" text-anchor="end">0..1</text><text x="1716" y="379" text-anchor="start">0..n</text><text x="1804" y="379" text-anchor="end">1</text><text x="1716" y="414" text-anchor="start">0..n</text><text x="1804" y="414" text-anchor="end">0..1</text><text x="1942" y="455" text-anchor="start">1</text><text x="1942" y="853" text-anchor="start">1..n</text><text x="1942" y="959" text-anchor="start">0..n</text><text x="892" y="1085" text-anchor="start">1</text><text x="1016" y="894" text-anchor="start">1</text><text x="1104" y="894" text-anchor="end">0..n</text><text x="1366" y="894" text-anchor="start">0..n</text><text x="1454" y="894" text-anchor="end">1</text><text x="1592" y="853" text-anchor="start">1</text><text x="1592" y="606" text-anchor="start">0..n</text><text x="1016" y="984" text-anchor="start">1</text><text x="1104" y="1054" text-anchor="end">1..n</text><text x="1507" y="980" text-anchor="start">0..1</text><text x="1366" y="1084" text-anchor="start">0..n</text></g>
+<g font-size="12" font-style="italic" fill="#444"><text x="527" y="600" text-anchor="end">wohnt in (1:n)</text><text x="710" y="440" text-anchor="middle">absolviert (1:n)</text><text x="1040" y="293" text-anchor="middle">ist Stammfahrlehrer von (1:n)</text><text x="1235" y="343" text-anchor="middle">hat Versuch (1:n)</text><text x="1235" y="468" text-anchor="middle">umfasst (1:n)</text><text x="1052" y="540" text-anchor="end">bezahlt durch (1:n)</text><text x="877" y="690" text-anchor="end">in Klasse (1:n)</text><text x="1410" y="80" text-anchor="middle">begleitet, nur Praxis (1:n)</text><text x="1397" y="400" text-anchor="end">erteilt (1:n)</text><text x="1060" y="160" text-anchor="middle">hat (1:n)</text><text x="710" y="80" text-anchor="middle">erteilt als (1:n)</text><text x="38" y="800" text-anchor="start">erforderlich für (1:n)</text><text x="360" y="440" text-anchor="middle">legt vor (1:n)</text><text x="177" y="522" text-anchor="end">ist Art von (1:n)</text><text x="718" y="650" text-anchor="start">begleitet von (1:n)</text><text x="1927" y="650" text-anchor="end">zugelassen für (1:n)</text><text x="1585" y="1248" text-anchor="middle">für Klasse (1:n)</text><text x="1060" y="920" text-anchor="middle">fordert (1:n)</text><text x="1410" y="852" text-anchor="middle">gefordert als (1:n)</text><text x="1577" y="740" text-anchor="end">ist Art von (1:n)</text><text x="1052" y="1100" text-anchor="end">hat Preis (1:n)</text><text x="1508" y="1040" text-anchor="start">bepreist, nur Fahrstunde (1:n)</text><text x="1718" y="205" text-anchor="start">genutzt in, nur Praxis (1:n)</text><text x="1718" y="222" text-anchor="start">gestrichelt: Anhänger, nur BE (1:n)</text><text x="1718" y="462" text-anchor="start">genutzt in (1:n)</text><text x="1718" y="479" text-anchor="start">gestrichelt: Anhänger, nur BE (1:n)</text></g>
+<g>
+<rect x="410" y="90" width="250" height="103" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 410 122 V 94 Q 410 90 414 90 H 656 Q 660 90 660 94 V 122 Z" fill="#3a5a78"/>
+<text x="535" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">LEHRBERECHTIGUNG</text>
+<text x="420" y="138" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">lehrberechtigung_id</text>
+<text x="575" y="138" font-size="11.5" fill="#888">int</text>
+<text x="650" y="138" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="418" y1="144" x2="652" y2="144" stroke="#eee"/>
+<text x="420" y="159" font-size="12.5" fill="#222">kuerzel</text>
+<text x="575" y="159" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="165" x2="652" y2="165" stroke="#eee"/>
+<text x="420" y="180" font-size="12.5" fill="#222">bezeichnung</text>
+<text x="575" y="180" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="760" y="90" width="250" height="103" rx="4" fill="#fff" stroke="#8a6327" stroke-width="1.6"/>
+<path d="M 760 122 V 94 Q 760 90 764 90 H 1006 Q 1010 90 1010 94 V 122 Z" fill="#8a6327"/>
+<text x="885" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRLEHRER_BERECHTIGUNG</text>
+<text x="770" y="138" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">fahrlehrer_id</text>
+<text x="925" y="138" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="138" text-anchor="end" font-size="11" font-weight="600" fill="#8a6327">PK, FK</text>
+<line x1="768" y1="144" x2="1002" y2="144" stroke="#eee"/>
+<text x="770" y="159" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">lehrberechtigung_id</text>
+<text x="925" y="159" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="159" text-anchor="end" font-size="11" font-weight="600" fill="#8a6327">PK, FK</text>
+<line x1="768" y1="165" x2="1002" y2="165" stroke="#eee"/>
+<text x="770" y="180" font-size="12.5" fill="#222">erteilt_am</text>
+<text x="925" y="180" font-size="11.5" fill="#888">date</text>
+</g>
+<g>
+<rect x="1110" y="90" width="250" height="145" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 1110 122 V 94 Q 1110 90 1114 90 H 1356 Q 1360 90 1360 94 V 122 Z" fill="#3a5a78"/>
+<text x="1235" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRLEHRER</text>
+<text x="1120" y="138" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">fahrlehrer_id</text>
+<text x="1275" y="138" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="138" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="1118" y1="144" x2="1352" y2="144" stroke="#eee"/>
+<text x="1120" y="159" font-size="12.5" fill="#222">vorname</text>
+<text x="1275" y="159" font-size="11.5" fill="#888">string</text>
+<line x1="1118" y1="165" x2="1352" y2="165" stroke="#eee"/>
+<text x="1120" y="180" font-size="12.5" fill="#222">nachname</text>
+<text x="1275" y="180" font-size="11.5" fill="#888">string</text>
+<line x1="1118" y1="186" x2="1352" y2="186" stroke="#eee"/>
+<text x="1120" y="201" font-size="12.5" fill="#222">eintritt_am</text>
+<text x="1275" y="201" font-size="11.5" fill="#888">date</text>
+<line x1="1118" y1="207" x2="1352" y2="207" stroke="#eee"/>
+<text x="1120" y="222" font-size="12.5" fill="#222">austritt_am</text>
+<text x="1275" y="222" font-size="11.5" fill="#888">date</text>
+</g>
+<g>
+<rect x="1460" y="90" width="250" height="229" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<path d="M 1460 122 V 94 Q 1460 90 1464 90 H 1706 Q 1710 90 1710 94 V 122 Z" fill="#2f6b4f"/>
+<text x="1585" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">PRUEFUNG</text>
+<text x="1470" y="138" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">pruefung_id</text>
+<text x="1625" y="138" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="138" text-anchor="end" font-size="11" font-weight="600" fill="#2f6b4f">PK</text>
+<line x1="1468" y1="144" x2="1702" y2="144" stroke="#eee"/>
+<text x="1470" y="159" font-size="12.5" fill="#222">ausbildung_id</text>
+<text x="1625" y="159" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="159" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="165" x2="1702" y2="165" stroke="#eee"/>
+<text x="1470" y="180" font-size="12.5" fill="#222">art</text>
+<text x="1625" y="180" font-size="11.5" fill="#888">string</text>
+<line x1="1468" y1="186" x2="1702" y2="186" stroke="#eee"/>
+<text x="1470" y="201" font-size="12.5" fill="#222">datum</text>
+<text x="1625" y="201" font-size="11.5" fill="#888">date</text>
+<line x1="1468" y1="207" x2="1702" y2="207" stroke="#eee"/>
+<text x="1470" y="222" font-size="12.5" fill="#222">uhrzeit</text>
+<text x="1625" y="222" font-size="11.5" fill="#888">time</text>
+<line x1="1468" y1="228" x2="1702" y2="228" stroke="#eee"/>
+<text x="1470" y="243" font-size="12.5" fill="#222">bestanden</text>
+<text x="1625" y="243" font-size="11.5" fill="#888">boolean</text>
+<line x1="1468" y1="249" x2="1702" y2="249" stroke="#eee"/>
+<text x="1470" y="264" font-size="12.5" fill="#222">fahrlehrer_id</text>
+<text x="1625" y="264" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="264" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="270" x2="1702" y2="270" stroke="#eee"/>
+<text x="1470" y="285" font-size="12.5" fill="#222">fahrzeug_id</text>
+<text x="1625" y="285" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="285" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="291" x2="1702" y2="291" stroke="#eee"/>
+<text x="1470" y="306" font-size="12.5" fill="#222">anhaenger_id</text>
+<text x="1625" y="306" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="306" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+</g>
+<g>
+<rect x="1810" y="230" width="250" height="208" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 1810 262 V 234 Q 1810 230 1814 230 H 2056 Q 2060 230 2060 234 V 262 Z" fill="#3a5a78"/>
+<text x="1935" y="251" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRZEUG</text>
+<text x="1820" y="278" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">fahrzeug_id</text>
+<text x="1975" y="278" font-size="11.5" fill="#888">int</text>
+<text x="2050" y="278" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="1818" y1="284" x2="2052" y2="284" stroke="#eee"/>
+<text x="1820" y="299" font-size="12.5" fill="#222">kennzeichen</text>
+<text x="1975" y="299" font-size="11.5" fill="#888">string</text>
+<line x1="1818" y1="305" x2="2052" y2="305" stroke="#eee"/>
+<text x="1820" y="320" font-size="12.5" fill="#222">fahrzeugart</text>
+<text x="1975" y="320" font-size="11.5" fill="#888">string</text>
+<line x1="1818" y1="326" x2="2052" y2="326" stroke="#eee"/>
+<text x="1820" y="341" font-size="12.5" fill="#222">marke</text>
+<text x="1975" y="341" font-size="11.5" fill="#888">string</text>
+<line x1="1818" y1="347" x2="2052" y2="347" stroke="#eee"/>
+<text x="1820" y="362" font-size="12.5" fill="#222">modell</text>
+<text x="1975" y="362" font-size="11.5" fill="#888">string</text>
+<line x1="1818" y1="368" x2="2052" y2="368" stroke="#eee"/>
+<text x="1820" y="383" font-size="12.5" fill="#222">getriebe</text>
+<text x="1975" y="383" font-size="11.5" fill="#888">string</text>
+<line x1="1818" y1="389" x2="2052" y2="389" stroke="#eee"/>
+<text x="1820" y="404" font-size="12.5" fill="#222">in_betrieb_ab</text>
+<text x="1975" y="404" font-size="11.5" fill="#888">date</text>
+<line x1="1818" y1="410" x2="2052" y2="410" stroke="#eee"/>
+<text x="1820" y="425" font-size="12.5" fill="#222">in_betrieb_bis</text>
+<text x="1975" y="425" font-size="11.5" fill="#888">date</text>
+</g>
+<g>
+<rect x="410" y="300" width="250" height="250" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 410 332 V 304 Q 410 300 414 300 H 656 Q 660 300 660 304 V 332 Z" fill="#3a5a78"/>
+<text x="535" y="321" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRSCHUELER</text>
+<text x="420" y="348" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">schueler_id</text>
+<text x="575" y="348" font-size="11.5" fill="#888">int</text>
+<text x="650" y="348" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="418" y1="354" x2="652" y2="354" stroke="#eee"/>
+<text x="420" y="369" font-size="12.5" fill="#222">vorname</text>
+<text x="575" y="369" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="375" x2="652" y2="375" stroke="#eee"/>
+<text x="420" y="390" font-size="12.5" fill="#222">nachname</text>
+<text x="575" y="390" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="396" x2="652" y2="396" stroke="#eee"/>
+<text x="420" y="411" font-size="12.5" fill="#222">geburtsdatum</text>
+<text x="575" y="411" font-size="11.5" fill="#888">date</text>
+<line x1="418" y1="417" x2="652" y2="417" stroke="#eee"/>
+<text x="420" y="432" font-size="12.5" fill="#222">ort_id</text>
+<text x="575" y="432" font-size="11.5" fill="#888">int</text>
+<text x="650" y="432" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="418" y1="438" x2="652" y2="438" stroke="#eee"/>
+<text x="420" y="453" font-size="12.5" fill="#222">telefon</text>
+<text x="575" y="453" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="459" x2="652" y2="459" stroke="#eee"/>
+<text x="420" y="474" font-size="12.5" fill="#222">email</text>
+<text x="575" y="474" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="480" x2="652" y2="480" stroke="#eee"/>
+<text x="420" y="495" font-size="12.5" fill="#222">angemeldet_am</text>
+<text x="575" y="495" font-size="11.5" fill="#888">date</text>
+<line x1="418" y1="501" x2="652" y2="501" stroke="#eee"/>
+<text x="420" y="516" font-size="12.5" fill="#222">iban</text>
+<text x="575" y="516" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="522" x2="652" y2="522" stroke="#eee"/>
+<text x="420" y="537" font-size="12.5" fill="#222">kontoinhaber</text>
+<text x="575" y="537" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="760" y="330" width="250" height="187" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<path d="M 760 362 V 334 Q 760 330 764 330 H 1006 Q 1010 330 1010 334 V 362 Z" fill="#2f6b4f"/>
+<text x="885" y="351" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">AUSBILDUNG</text>
+<text x="770" y="378" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">ausbildung_id</text>
+<text x="925" y="378" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="378" text-anchor="end" font-size="11" font-weight="600" fill="#2f6b4f">PK</text>
+<line x1="768" y1="384" x2="1002" y2="384" stroke="#eee"/>
+<text x="770" y="399" font-size="12.5" fill="#222">schueler_id</text>
+<text x="925" y="399" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="399" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="768" y1="405" x2="1002" y2="405" stroke="#eee"/>
+<text x="770" y="420" font-size="12.5" fill="#222">klasse_id</text>
+<text x="925" y="420" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="420" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="768" y1="426" x2="1002" y2="426" stroke="#eee"/>
+<text x="770" y="441" font-size="12.5" fill="#222">stammfahrlehrer_id</text>
+<text x="925" y="441" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="441" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="768" y1="447" x2="1002" y2="447" stroke="#eee"/>
+<text x="770" y="462" font-size="12.5" fill="#222">beginn_am</text>
+<text x="925" y="462" font-size="11.5" fill="#888">date</text>
+<line x1="768" y1="468" x2="1002" y2="468" stroke="#eee"/>
+<text x="770" y="483" font-size="12.5" fill="#222">abbruch_am</text>
+<text x="925" y="483" font-size="11.5" fill="#888">date</text>
+<line x1="768" y1="489" x2="1002" y2="489" stroke="#eee"/>
+<text x="770" y="504" font-size="12.5" fill="#222">begleitetes_fahren</text>
+<text x="925" y="504" font-size="11.5" fill="#888">boolean</text>
+</g>
+<g>
+<rect x="60" y="330" width="250" height="145" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<path d="M 60 362 V 334 Q 60 330 64 330 H 306 Q 310 330 310 334 V 362 Z" fill="#2f6b4f"/>
+<text x="185" y="351" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">NACHWEIS</text>
+<text x="70" y="378" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">nachweis_id</text>
+<text x="225" y="378" font-size="11.5" fill="#888">int</text>
+<text x="300" y="378" text-anchor="end" font-size="11" font-weight="600" fill="#2f6b4f">PK</text>
+<line x1="68" y1="384" x2="302" y2="384" stroke="#eee"/>
+<text x="70" y="399" font-size="12.5" fill="#222">schueler_id</text>
+<text x="225" y="399" font-size="11.5" fill="#888">int</text>
+<text x="300" y="399" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="68" y1="405" x2="302" y2="405" stroke="#eee"/>
+<text x="70" y="420" font-size="12.5" fill="#222">nachweisart_id</text>
+<text x="225" y="420" font-size="11.5" fill="#888">int</text>
+<text x="300" y="420" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="68" y1="426" x2="302" y2="426" stroke="#eee"/>
+<text x="70" y="441" font-size="12.5" fill="#222">datum</text>
+<text x="225" y="441" font-size="11.5" fill="#888">date</text>
+<line x1="68" y1="447" x2="302" y2="447" stroke="#eee"/>
+<text x="70" y="462" font-size="12.5" fill="#222">ausgestellt_von</text>
+<text x="225" y="462" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="60" y="560" width="250" height="103" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 60 592 V 564 Q 60 560 64 560 H 306 Q 310 560 310 564 V 592 Z" fill="#3a5a78"/>
+<text x="185" y="581" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">NACHWEISART</text>
+<text x="70" y="608" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">nachweisart_id</text>
+<text x="225" y="608" font-size="11.5" fill="#888">int</text>
+<text x="300" y="608" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="68" y1="614" x2="302" y2="614" stroke="#eee"/>
+<text x="70" y="629" font-size="12.5" fill="#222">bezeichnung</text>
+<text x="225" y="629" font-size="11.5" fill="#888">string</text>
+<line x1="68" y1="635" x2="302" y2="635" stroke="#eee"/>
+<text x="70" y="650" font-size="12.5" fill="#222">gueltig_monate</text>
+<text x="225" y="650" font-size="11.5" fill="#888">int</text>
+</g>
+<g>
+<rect x="410" y="800" width="250" height="166" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<path d="M 410 832 V 804 Q 410 800 414 800 H 656 Q 660 800 660 804 V 832 Z" fill="#2f6b4f"/>
+<text x="535" y="821" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">BEGLEITPERSON</text>
+<text x="420" y="848" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">begleitperson_id</text>
+<text x="575" y="848" font-size="11.5" fill="#888">int</text>
+<text x="650" y="848" text-anchor="end" font-size="11" font-weight="600" fill="#2f6b4f">PK</text>
+<line x1="418" y1="854" x2="652" y2="854" stroke="#eee"/>
+<text x="420" y="869" font-size="12.5" fill="#222">ausbildung_id</text>
+<text x="575" y="869" font-size="11.5" fill="#888">int</text>
+<text x="650" y="869" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="418" y1="875" x2="652" y2="875" stroke="#eee"/>
+<text x="420" y="890" font-size="12.5" fill="#222">vorname</text>
+<text x="575" y="890" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="896" x2="652" y2="896" stroke="#eee"/>
+<text x="420" y="911" font-size="12.5" fill="#222">nachname</text>
+<text x="575" y="911" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="917" x2="652" y2="917" stroke="#eee"/>
+<text x="420" y="932" font-size="12.5" fill="#222">geburtsdatum</text>
+<text x="575" y="932" font-size="11.5" fill="#888">date</text>
+<line x1="418" y1="938" x2="652" y2="938" stroke="#eee"/>
+<text x="420" y="953" font-size="12.5" fill="#222">fuehrerschein_b_seit</text>
+<text x="575" y="953" font-size="11.5" fill="#888">date</text>
+</g>
+<g>
+<rect x="1460" y="360" width="250" height="229" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<path d="M 1460 392 V 364 Q 1460 360 1464 360 H 1706 Q 1710 360 1710 364 V 392 Z" fill="#2f6b4f"/>
+<text x="1585" y="381" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRSTUNDE</text>
+<text x="1470" y="408" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">fahrstunde_id</text>
+<text x="1625" y="408" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="408" text-anchor="end" font-size="11" font-weight="600" fill="#2f6b4f">PK</text>
+<line x1="1468" y1="414" x2="1702" y2="414" stroke="#eee"/>
+<text x="1470" y="429" font-size="12.5" fill="#222">ausbildung_id</text>
+<text x="1625" y="429" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="429" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="435" x2="1702" y2="435" stroke="#eee"/>
+<text x="1470" y="450" font-size="12.5" fill="#222">fahrlehrer_id</text>
+<text x="1625" y="450" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="450" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="456" x2="1702" y2="456" stroke="#eee"/>
+<text x="1470" y="471" font-size="12.5" fill="#222">fahrzeug_id</text>
+<text x="1625" y="471" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="471" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="477" x2="1702" y2="477" stroke="#eee"/>
+<text x="1470" y="492" font-size="12.5" fill="#222">anhaenger_id</text>
+<text x="1625" y="492" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="492" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="498" x2="1702" y2="498" stroke="#eee"/>
+<text x="1470" y="513" font-size="12.5" fill="#222">stundenart_id</text>
+<text x="1625" y="513" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="513" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1468" y1="519" x2="1702" y2="519" stroke="#eee"/>
+<text x="1470" y="534" font-size="12.5" fill="#222">beginn</text>
+<text x="1625" y="534" font-size="11.5" fill="#888">timestamp</text>
+<line x1="1468" y1="540" x2="1702" y2="540" stroke="#eee"/>
+<text x="1470" y="555" font-size="12.5" fill="#222">dauer_min</text>
+<text x="1625" y="555" font-size="11.5" fill="#888">int</text>
+<line x1="1468" y1="561" x2="1702" y2="561" stroke="#eee"/>
+<text x="1470" y="576" font-size="12.5" fill="#222">status</text>
+<text x="1625" y="576" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="1110" y="520" width="250" height="145" rx="4" fill="#fff" stroke="#2f6b4f" stroke-width="1.6"/>
+<path d="M 1110 552 V 524 Q 1110 520 1114 520 H 1356 Q 1360 520 1360 524 V 552 Z" fill="#2f6b4f"/>
+<text x="1235" y="541" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">ZAHLUNG</text>
+<text x="1120" y="568" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">zahlung_id</text>
+<text x="1275" y="568" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="568" text-anchor="end" font-size="11" font-weight="600" fill="#2f6b4f">PK</text>
+<line x1="1118" y1="574" x2="1352" y2="574" stroke="#eee"/>
+<text x="1120" y="589" font-size="12.5" fill="#222">ausbildung_id</text>
+<text x="1275" y="589" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="589" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1118" y1="595" x2="1352" y2="595" stroke="#eee"/>
+<text x="1120" y="610" font-size="12.5" fill="#222">datum</text>
+<text x="1275" y="610" font-size="11.5" fill="#888">date</text>
+<line x1="1118" y1="616" x2="1352" y2="616" stroke="#eee"/>
+<text x="1120" y="631" font-size="12.5" fill="#222">betrag</text>
+<text x="1275" y="631" font-size="11.5" fill="#888">decimal</text>
+<line x1="1118" y1="637" x2="1352" y2="637" stroke="#eee"/>
+<text x="1120" y="652" font-size="12.5" fill="#222">zahlart</text>
+<text x="1275" y="652" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="410" y="640" width="250" height="103" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 410 672 V 644 Q 410 640 414 640 H 656 Q 660 640 660 644 V 672 Z" fill="#3a5a78"/>
+<text x="535" y="661" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">ORT</text>
+<text x="420" y="688" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">ort_id</text>
+<text x="575" y="688" font-size="11.5" fill="#888">int</text>
+<text x="650" y="688" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="418" y1="694" x2="652" y2="694" stroke="#eee"/>
+<text x="420" y="709" font-size="12.5" fill="#222">plz</text>
+<text x="575" y="709" font-size="11.5" fill="#888">string</text>
+<line x1="418" y1="715" x2="652" y2="715" stroke="#eee"/>
+<text x="420" y="730" font-size="12.5" fill="#222">ortsname</text>
+<text x="575" y="730" font-size="11.5" fill="#888">string</text>
+</g>
+<g>
+<rect x="760" y="860" width="250" height="208" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 760 892 V 864 Q 760 860 764 860 H 1006 Q 1010 860 1010 864 V 892 Z" fill="#3a5a78"/>
+<text x="885" y="881" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">AUSBILDUNGSKLASSE</text>
+<text x="770" y="908" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">klasse_id</text>
+<text x="925" y="908" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="908" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="768" y1="914" x2="1002" y2="914" stroke="#eee"/>
+<text x="770" y="929" font-size="12.5" fill="#222">kuerzel</text>
+<text x="925" y="929" font-size="11.5" fill="#888">string</text>
+<line x1="768" y1="935" x2="1002" y2="935" stroke="#eee"/>
+<text x="770" y="950" font-size="12.5" fill="#222">bezeichnung</text>
+<text x="925" y="950" font-size="11.5" fill="#888">string</text>
+<line x1="768" y1="956" x2="1002" y2="956" stroke="#eee"/>
+<text x="770" y="971" font-size="12.5" fill="#222">mindestalter</text>
+<text x="925" y="971" font-size="11.5" fill="#888">int</text>
+<line x1="768" y1="977" x2="1002" y2="977" stroke="#eee"/>
+<text x="770" y="992" font-size="12.5" fill="#222">lehrberechtigung_id</text>
+<text x="925" y="992" font-size="11.5" fill="#888">int</text>
+<text x="1000" y="992" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="768" y1="998" x2="1002" y2="998" stroke="#eee"/>
+<text x="770" y="1013" font-size="12.5" fill="#222">mit_anhaenger</text>
+<text x="925" y="1013" font-size="11.5" fill="#888">boolean</text>
+<line x1="768" y1="1019" x2="1002" y2="1019" stroke="#eee"/>
+<text x="770" y="1034" font-size="12.5" fill="#222">ist_erweiterung</text>
+<text x="925" y="1034" font-size="11.5" fill="#888">boolean</text>
+<line x1="768" y1="1040" x2="1002" y2="1040" stroke="#eee"/>
+<text x="770" y="1055" font-size="12.5" fill="#222">bf17_moeglich</text>
+<text x="925" y="1055" font-size="11.5" fill="#888">boolean</text>
+</g>
+<g>
+<rect x="1110" y="860" width="250" height="103" rx="4" fill="#fff" stroke="#8a6327" stroke-width="1.6"/>
+<path d="M 1110 892 V 864 Q 1110 860 1114 860 H 1356 Q 1360 860 1360 864 V 892 Z" fill="#8a6327"/>
+<text x="1235" y="881" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">PFLICHTSTUNDEN</text>
+<text x="1120" y="908" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">klasse_id</text>
+<text x="1275" y="908" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="908" text-anchor="end" font-size="11" font-weight="600" fill="#8a6327">PK, FK</text>
+<line x1="1118" y1="914" x2="1352" y2="914" stroke="#eee"/>
+<text x="1120" y="929" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">stundenart_id</text>
+<text x="1275" y="929" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="929" text-anchor="end" font-size="11" font-weight="600" fill="#8a6327">PK, FK</text>
+<line x1="1118" y1="935" x2="1352" y2="935" stroke="#eee"/>
+<text x="1120" y="950" font-size="12.5" fill="#222">mindest_einheiten</text>
+<text x="1275" y="950" font-size="11.5" fill="#888">int</text>
+</g>
+<g>
+<rect x="1460" y="860" width="250" height="103" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 1460 892 V 864 Q 1460 860 1464 860 H 1706 Q 1710 860 1710 864 V 892 Z" fill="#3a5a78"/>
+<text x="1585" y="881" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">STUNDENART</text>
+<text x="1470" y="908" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">stundenart_id</text>
+<text x="1625" y="908" font-size="11.5" fill="#888">int</text>
+<text x="1700" y="908" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="1468" y1="914" x2="1702" y2="914" stroke="#eee"/>
+<text x="1470" y="929" font-size="12.5" fill="#222">bezeichnung</text>
+<text x="1625" y="929" font-size="11.5" fill="#888">string</text>
+<line x1="1468" y1="935" x2="1702" y2="935" stroke="#eee"/>
+<text x="1470" y="950" font-size="12.5" fill="#222">ist_sonderfahrt</text>
+<text x="1625" y="950" font-size="11.5" fill="#888">boolean</text>
+</g>
+<g>
+<rect x="1810" y="860" width="250" height="82" rx="4" fill="#fff" stroke="#8a6327" stroke-width="1.6"/>
+<path d="M 1810 892 V 864 Q 1810 860 1814 860 H 2056 Q 2060 860 2060 864 V 892 Z" fill="#8a6327"/>
+<text x="1935" y="881" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">FAHRZEUG_KLASSE</text>
+<text x="1820" y="908" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">fahrzeug_id</text>
+<text x="1975" y="908" font-size="11.5" fill="#888">int</text>
+<text x="2050" y="908" text-anchor="end" font-size="11" font-weight="600" fill="#8a6327">PK, FK</text>
+<line x1="1818" y1="914" x2="2052" y2="914" stroke="#eee"/>
+<text x="1820" y="929" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">klasse_id</text>
+<text x="1975" y="929" font-size="11.5" fill="#888">int</text>
+<text x="2050" y="929" text-anchor="end" font-size="11" font-weight="600" fill="#8a6327">PK, FK</text>
+</g>
+<g>
+<rect x="1110" y="1010" width="250" height="166" rx="4" fill="#fff" stroke="#3a5a78" stroke-width="1.6"/>
+<path d="M 1110 1042 V 1014 Q 1110 1010 1114 1010 H 1356 Q 1360 1010 1360 1014 V 1042 Z" fill="#3a5a78"/>
+<text x="1235" y="1031" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff" letter-spacing="0.3">PREIS</text>
+<text x="1120" y="1058" font-size="12.5" fill="#222" font-weight="700" text-decoration="underline">preis_id</text>
+<text x="1275" y="1058" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="1058" text-anchor="end" font-size="11" font-weight="600" fill="#3a5a78">PK</text>
+<line x1="1118" y1="1064" x2="1352" y2="1064" stroke="#eee"/>
+<text x="1120" y="1079" font-size="12.5" fill="#222">klasse_id</text>
+<text x="1275" y="1079" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="1079" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1118" y1="1085" x2="1352" y2="1085" stroke="#eee"/>
+<text x="1120" y="1100" font-size="12.5" fill="#222">leistung</text>
+<text x="1275" y="1100" font-size="11.5" fill="#888">string</text>
+<line x1="1118" y1="1106" x2="1352" y2="1106" stroke="#eee"/>
+<text x="1120" y="1121" font-size="12.5" fill="#222">stundenart_id</text>
+<text x="1275" y="1121" font-size="11.5" fill="#888">int</text>
+<text x="1350" y="1121" text-anchor="end" font-size="11" font-weight="600" fill="#666">FK</text>
+<line x1="1118" y1="1127" x2="1352" y2="1127" stroke="#eee"/>
+<text x="1120" y="1142" font-size="12.5" fill="#222">betrag</text>
+<text x="1275" y="1142" font-size="11.5" fill="#888">decimal</text>
+<line x1="1118" y1="1148" x2="1352" y2="1148" stroke="#eee"/>
+<text x="1120" y="1163" font-size="12.5" fill="#222">gueltig_ab</text>
+<text x="1275" y="1163" font-size="11.5" fill="#888">date</text>
+</g>
+<line x1="60" y1="1275" x2="2060" y2="1275" stroke="#ddd"/>
+<text x="60" y="1300" font-size="13" font-weight="600" fill="#222">Legende</text>
+<text x="60" y="1326" font-size="12.5" fill="#333" xml:space="preserve"><tspan font-weight="700" fill="#b03a2e">1</tspan> genau eins   ·   <tspan font-weight="700" fill="#b03a2e">0..1</tspan> keins oder eins   ·   <tspan font-weight="700" fill="#b03a2e">1..n</tspan> eins oder mehr   ·   <tspan font-weight="700" fill="#b03a2e">0..n</tspan> keins oder mehr</text>
+<text x="60" y="1348" font-size="12.5" fill="#333" xml:space="preserve">Die Zahl am Linienende gilt für die Tabelle, an der sie steht. In Klammern steht der Beziehungstyp. Gestrichelt: Anhänger (ein eigenes Fahrzeug in FAHRZEUG, Fremdschlüssel anhaenger_id).</text>
+<text x="60" y="1370" font-size="12.5" fill="#333" xml:space="preserve">n:m-Beziehungen, aufgelöst über eigene Tabellen: Fahrlehrer und Lehrberechtigung (FAHRLEHRER_BERECHTIGUNG), Fahrzeug und Klasse (FAHRZEUG_KLASSE), Klasse und Stundenart (PFLICHTSTUNDEN), Schüler und Klasse (AUSBILDUNG). Nachweise gehören zum Schüler, Begleitpersonen (nur BF17) zur Ausbildung.</text>
+<rect x="1650" y="1288" width="14" height="14" rx="3" fill="#3a5a78"/>
+<text x="1670" y="1300" font-size="12.5" fill="#333">Stammdaten</text>
+<rect x="1780" y="1288" width="14" height="14" rx="3" fill="#2f6b4f"/>
+<text x="1800" y="1300" font-size="12.5" fill="#333">Bewegungsdaten</text>
+<rect x="1930" y="1288" width="14" height="14" rx="3" fill="#8a6327"/>
+<text x="1950" y="1300" font-size="12.5" fill="#333">n:m-Tabelle</text>
+</svg>

@@ -17,7 +17,7 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 
 | # | Datei | Was drinsteht | ca. Lesezeit |
 |---|---|---|---|
-| 1 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | Was wir abbilden (und was nicht), alle Tabellen, ER-Diagramm, Kardinalitäten, die Knacknuss „Ausbildungsstand", Geschäftsregeln R1–R10, **offene Punkte fürs Team** | 15 min |
+| 1 | [docs/01_miniwelt_er_modell.md](docs/01_miniwelt_er_modell.md) | Was wir abbilden (und was nicht), alle Tabellen, ER-Diagramm, Kardinalitäten, die Knacknuss „Ausbildungsstand", Geschäftsregeln R1–R15, **offene Punkte fürs Team** | 15 min |
 | 2 | [docs/02_normalisierung.md](docs/02_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform | 10 min |
 | 3 | [sql/01_schema.sql](sql/01_schema.sql) | Das fertige Datenbankskript: Tabellen, Regeln, Auswertungsfunktion, feste Daten | 10 min |
 | 4 | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
@@ -34,8 +34,8 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | 1 | Miniwelt, was bewusst nicht abgebildet wird | ✅ Entwurf, im Team abstimmen | 01 · Abschnitt 1 |
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
-| 4 | Relationales Modell und angelegte Datenbank | ✅ in Supabase angelegt und getestet | sql/01_schema.sql |
-| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript im Repo, Daten in Supabase geladen (14.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
+| 4 | Relationales Modell und angelegte Datenbank | ✅ überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt | sql/01_schema.sql |
+| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
 | 6 | Abfragen, die fachliche Fragen beantworten | ⏳ erste Bausteine vorhanden | 01 · Abschnitt 3 |
 | – | KI-Transparenz | 🟡 begonnen, Team muss ergänzen | ki_transparenz.md |
 
@@ -58,14 +58,16 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 - **Zugang in PyCharm:** Database-Fenster (Zylinder rechts) → globale Verbindung über den Session Pooler
 - **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
-- **Inhalt aktuell:** Musterdaten geladen (Seed 2026): 252 Schüler, 255 Ausbildungen, 7.357 Fahrstunden,
-  718 Prüfungen, 12 Fahrlehrer, 14 Fahrzeuge, 16 Orte. Alle Regeln R1–R10 eingehalten, R8-Prüfabfrage: 0 Verstöße.
+- **Inhalt aktuell (Supabase, seit 15.12.2026):** überarbeitetes Schema mit den neuen Musterdaten (Seed 2026):
+  253 Schüler, 255 Ausbildungen, davon 66 mit begleitetem Fahren, 7.299 Fahrstunden, 711 Prüfungen, 474 Nachweise,
+  109 Begleitpersonen, 1.289 Zahlungen, 17 Fahrzeuge. Alle Regeln R1–R15 eingehalten.
 
 ```sql
 -- Zum Ausprobieren
 SELECT * FROM fahrschule.ausbildungsklasse;
 SELECT * FROM fahrschule.pflichtstunden;
 SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');   -- Stand aller Ausbildungen zum Stichtag
+SELECT * FROM fahrschule.v_kontostand WHERE offen > 0;      -- offene Beträge
 ```
 
 ---

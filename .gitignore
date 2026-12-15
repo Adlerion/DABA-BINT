@@ -9,3 +9,9 @@ venv/
 
 # Musterdaten: werden vom Skript erzeugt (reproduzierbar über den Seed)
 musterdaten_csv/
+
+# BI-Exporte: werden aus den Musterdaten erzeugt
+bi/bi_csv/
+
+# Präsentationsplan: nur lokal, gehört nicht ins Repo
+docs/praesentation_plan.md

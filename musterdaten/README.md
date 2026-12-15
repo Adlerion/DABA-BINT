@@ -16,40 +16,48 @@ ebenso stimmigen Datenbestand.
 |---|---|
 | Namen, Städte, Mail-Anbieter | Bibliothek Faker (deutsch) |
 | Orte | eine Zufallsstadt mit mehreren PLZ, dazu Umlandgemeinden; eine PLZ deckt zwei Orte ab |
-| Fahrlehrer | Name, Eintrittsdatum, Berechtigungen für Motorrad/Anhänger zufällig verteilt |
-| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Klasse, Kennzeichen aus dem Stadtnamen |
-| Schüler | Name, Alter, Geschlecht, Wohnort, Telefon, E-Mail, Anmeldedatum (Saisoneffekt) |
-| Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre, hält die Regeln R1–R10 ein |
+| Fahrlehrer | Name, Eintrittsdatum; alle haben die Lehrberechtigung B, die Lehrberechtigung A (Zweiräder) ist zufällig verteilt |
+| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp, Kennzeichen aus dem Stadtnamen; der Anhänger ist ein eigenes Fahrzeug; welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
+| Schüler | Name, Alter, Wohnort, Telefon, E-Mail, Anmeldedatum (Saisoneffekt), bei rund 65 % eine (erfundene) IBAN, bei jungen Schülern oft mit den Eltern als Kontoinhaber |
+| Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in acht Klassen (B, B197, B78, BE, A2, A, A1, AM), rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R15 ein |
+| Nachweise | Sehtest und Erste-Hilfe-Kurs je Schüler, meist kurz vor oder nach der Anmeldung; ein neuer Sehtest, wenn der alte bei einer Prüfung älter als 2 Jahre wäre; bei BE keine |
+| Begleitpersonen | ein oder zwei Elternteile je BF17-Ausbildung, 38–56 Jahre alt, Führerschein seit dem 18.–25. Lebensjahr |
+| Zahlungen | monatliche Abrechnung nach der Preisliste in `sql/01_schema.sql`; säumige Zahler hinterlassen offene Posten |
 | Muster und Auffälligkeiten | **welcher** Fahrlehrer welche Rolle hat, **wie stark** der Effekt ist und **wann** etwas passiert, wird gezogen |
 | Unsauberkeiten | Menge je Art zufällig, die genauen Zahlen stehen in `bericht.json` |
 
 Fest vorgegeben sind nur die **Bereiche und Quoten** in Teil 1 (z. B. Bestehensquote, Stunden je Woche) und
-die Referenzdaten, die schon in der Datenbank stehen (Klassen, Stundenarten, Pflichtstunden).
+die Referenzdaten, die schon in der Datenbank stehen (Klassen, Lehrberechtigungen, Nachweisarten, Stundenarten, Pflichtstunden, Preise).
 
 ## Ergebnis des aktuellen Laufs (Seed 2026)
 
 | Tabelle | Zeilen |
 |---|---|
 | ort | 16 |
-| fahrschueler | 252 (250 + 2 Dubletten) |
+| fahrschueler | 253 (250 + 3 Dubletten) |
+| nachweis | 474 |
 | fahrlehrer | 12 |
-| fahrzeug | 14 |
-| fahrlehrer_berechtigung | 23 |
-| ausbildung | 255 |
-| fahrstunde | 7.357 |
-| pruefung | 718 |
+| fahrzeug | 17 (10 Pkw, 4 Motorräder, 1 Leichtkraftrad, 1 Kleinkraftrad, 1 Anhänger) |
+| fahrzeug_klasse | 34 |
+| fahrlehrer_berechtigung | 16 |
+| ausbildung | 255 (66 mit begleitetem Fahren) |
+| begleitperson | 109 |
+| fahrstunde | 7.299 |
+| pruefung | 711 |
+| zahlung | 1.289 |
 
-Alle Regeln R1–R10 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
+Alle Regeln R1–R15 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
 mit allen Triggern und Constraints.
 
 Gezogene Rollen und Ereignisse in diesem Lauf (stehen auch in `bericht.json`):
-- Fahrlehrer **7** schickt früh zur Prüfung (Bestehensquote im 1. Versuch nur 15 %)
-- Fahrlehrer **2** ist sehr gründlich (mehr Stunden, Quote 80 %)
+- Fahrlehrer **7** schickt früh zur Prüfung (Bestehensquote im 1. Versuch 47 %, zusammen mit Fahrlehrer 6 der niedrigste Wert)
+- Fahrlehrer **2** ist sehr gründlich (mehr Stunden, Quote 62 %; in diesem Lauf kaum sichtbar)
 - Fahrlehrer **10** bekommt bevorzugt ältere Schüler (Störfaktor)
 - Fahrlehrer **9** wird am 17.10.2024 neu eingestellt (Einarbeitung)
-- Fahrlehrer **12** scheidet am 05.08.2025 aus (danach nur Vertretung für seine Schüler)
+- Fahrlehrer **12** scheidet am 05.08.2025 aus (in diesem Lauf waren seine Ausbildungen bis dahin schon beendet)
 - Pkw **CL-FS 103** fällt am 23.03.2025 aus und wird ersetzt
 - Glatteiswoche ab 27.01.2025
+- 17 säumige Zahler; insgesamt sind am 30.06.2026 rund 72.900 € offen (Sicht `v_kontostand`)
 
 ## Annahmen prüfen
 
@@ -61,8 +69,8 @@ Prüft deshalb jede Annahme, ändert, was ihr anders seht, und begründet sie in
 `LADEN = True` ist eingeschaltet: Wer das Notebook ausführt, schreibt die Daten am Ende direkt in Supabase.
 
 - **Mehrfach ausführen ist kein Problem.** Jeder Lauf leert die Tabellen mit Musterdaten und lädt alles neu.
-  Mit gleichem Seed sieht die Datenbank danach genauso aus wie vorher. Klassen, Stundenarten und Pflichtstunden
-  bleiben unberührt.
+  Mit gleichem Seed sieht die Datenbank danach genauso aus wie vorher. Klassen, Lehrberechtigungen, Nachweisarten,
+  Stundenarten, Pflichtstunden und Preise bleiben unberührt.
 - **Alles oder nichts:** Der Lauf ist eine einzige Transaktion. Bei einem Fehler (Passwort, Verbindung, Regel
   verletzt) wird alles zurückgerollt, die alten Daten bleiben stehen.
 - **Passwort:** In Colab links unter „Secrets" (Schlüssel-Symbol) als `SUPABASE_PASSWORT` hinterlegen und den
@@ -74,5 +82,5 @@ Prüft deshalb jede Annahme, ändert, was ihr anders seht, und begründet sie in
 ## Begriffe in den Daten
 
 Alle Werte sind deutsch: Status `durchgeführt` / `abgesagt` / `nicht erschienen`, Prüfungsart `Theorie` /
-`Praxis`, Getriebe `Schaltgetriebe` / `Automatik`. Nur `bestanden` steht als `true`/`false` in der Datenbank,
+`Praxis`, Getriebe `Schaltgetriebe` / `Automatik`, Zahlart `Überweisung` / `Lastschrift` / `bar` / `EC-Karte`. Nur `bestanden` steht als `true`/`false` in der Datenbank,
 weil es ein echter Wahrheitswert (boolean) ist.
