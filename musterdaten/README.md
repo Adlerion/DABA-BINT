@@ -17,7 +17,7 @@ ebenso stimmigen Datenbestand.
 | Namen, Städte, Mail-Anbieter | Bibliothek Faker (deutsch) |
 | Orte | eine Zufallsstadt mit mehreren PLZ, dazu Umlandgemeinden; eine PLZ deckt zwei Orte ab |
 | Fahrlehrer | Name, Eintrittsdatum; alle haben die Lehrberechtigung B, die Lehrberechtigung A (Zweiräder) ist zufällig verteilt |
-| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp, Kennzeichen aus dem Stadtnamen; der Anhänger ist ein eigenes Fahrzeug; welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
+| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp (Schwerpunkt BMW, Mercedes-Benz und Audi), Kennzeichen aus dem Stadtnamen; der Anhänger ist ein eigenes Fahrzeug; welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
 | Schüler | Name, Alter, Wohnort, Telefon, E-Mail, Anmeldedatum (Saisoneffekt), bei rund 65 % eine (erfundene) IBAN, bei jungen Schülern oft mit den Eltern als Kontoinhaber |
 | Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in acht Klassen (B, B197, B78, BE, A2, A, A1, AM), rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R15 ein |
 | Nachweise | Sehtest und Erste-Hilfe-Kurs je Schüler, meist kurz vor oder nach der Anmeldung; ein neuer Sehtest, wenn der alte bei einer Prüfung älter als 2 Jahre wäre; bei BE keine |
