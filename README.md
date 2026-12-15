@@ -34,21 +34,21 @@ Am besten in dieser Reihenfolge lesen. Jede Datei baut auf der vorherigen auf.
 | 1 | Miniwelt, was bewusst nicht abgebildet wird | ✅ Entwurf, im Team abstimmen | 01 · Abschnitt 1 |
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 01 · Abschnitte 2, 4, 5 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 02 |
-| 4 | Relationales Modell und angelegte Datenbank | ✅ überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt | sql/01_schema.sql |
+| 4 | Relationales Modell und angelegte Datenbank | ✅ Überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt | sql/01_schema.sql |
 | 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
-| 6 | Abfragen, die fachliche Fragen beantworten | ⏳ erste Bausteine vorhanden | 01 · Abschnitt 3 |
-| – | KI-Transparenz | 🟡 begonnen, Team muss ergänzen | ki_transparenz.md |
+| 6 | Abfragen, die fachliche Fragen beantworten | ⏳ Erste Bausteine vorhanden | 01 · Abschnitt 3 |
+| – | KI-Transparenz | 🟡 Begonnen, Team muss ergänzen | ki_transparenz.md |
 
 ### BINT
 
 | # | Abgabepunkt | Stand |
 |---|---|---|
-| 1 | Datenbasis beschrieben und aufbereitet | ⏳ nach den Musterdaten |
+| 1 | Datenbasis beschrieben und aufbereitet | ⏳ Nach den Musterdaten |
 | 2 | Kennzahlen definiert und begründet | 🟡 Kennzahlen im Modell schon ableitbar (01 · Abschnitt 7) |
 | 3 | Sternschema | ⏳ |
 | 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
 | 5 | Eine Kennzahl auf zweitem Weg gegengerechnet | ⏳ |
-| 6 | Grenzen benannt | 🟡 erste Grenze notiert: Vertretungsstunden verwässern die Zurechnung zum Fahrlehrer |
+| 6 | Grenzen benannt | 🟡 Erste Grenze notiert: Vertretungsstunden verwässern die Zurechnung zum Fahrlehrer |
 
 ---
 

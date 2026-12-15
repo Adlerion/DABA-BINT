@@ -105,8 +105,8 @@ Bei AUSBILDUNG_1NF ist das an zwei Stellen verletzt. Name, Adresse und die übri
 
 | Abhängigkeit | Warum partiell |
 |---|---|
-| SchuelerNr → Vorname, Nachname, Geburtsdatum, PLZ, Ort, Telefon, Email, AngemeldetAm, IBAN, Kontoinhaber | hängt nur vom Schüler ab |
-| Klasse → Klassenbezeichnung, Mindestalter, Lehrberechtigung, Fahrerlaubnisklasse | hängt nur von der Klasse ab |
+| SchuelerNr → Vorname, Nachname, Geburtsdatum, PLZ, Ort, Telefon, Email, AngemeldetAm, IBAN, Kontoinhaber | Hängt nur vom Schüler ab |
+| Klasse → Klassenbezeichnung, Mindestalter, Lehrberechtigung, Fahrerlaubnisklasse | Hängt nur von der Klasse ab |
 
 Beide Gruppen bekommen eine eigene Relation:
 
@@ -148,13 +148,13 @@ Gut sieht man das Problem beim Stammlehrer: Aus der Ausbildung ergibt sich die S
 
 | Relation | Transitive Abhängigkeit | Auflösung |
 |---|---|---|
-| AUSBILDUNG_2NF | (SchuelerNr, Klasse, Beginn) → StammlehrerNr → StammlehrerName | eigene Relation FAHRLEHRER |
-| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → LehrerNr → LehrerName | ebenfalls FAHRLEHRER |
-| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → Kennzeichen → Fahrzeugart, Marke, Modell, Getriebe | eigene Relation FAHRZEUG |
-| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → AnhaengerKennzeichen → AnhaengerMarke, AnhaengerModell | ebenfalls FAHRZEUG, denn ein Anhänger ist ein Fahrzeug |
-| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → Stundenart → IstSonderfahrt | eigene Relation STUNDENART |
-| THEORIESTUNDE_2NF | (Theoriedatum, Theoriezeit) → Thema → Themenbezeichnung, Stoff, ThemaLehrberechtigung | eigene Relation THEMA |
-| THEORIESTUNDE_2NF | (Theoriedatum, Theoriezeit) → TheorieLehrerNr → TheorieLehrerName | ebenfalls FAHRLEHRER |
+| AUSBILDUNG_2NF | (SchuelerNr, Klasse, Beginn) → StammlehrerNr → StammlehrerName | Eigene Relation FAHRLEHRER |
+| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → LehrerNr → LehrerName | Ebenfalls FAHRLEHRER |
+| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → Kennzeichen → Fahrzeugart, Marke, Modell, Getriebe | Eigene Relation FAHRZEUG |
+| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → AnhaengerKennzeichen → AnhaengerMarke, AnhaengerModell | Ebenfalls FAHRZEUG, denn ein Anhänger ist ein Fahrzeug |
+| FAHRSTUNDE_1NF | (SchuelerNr, Datum, Uhrzeit) → Stundenart → IstSonderfahrt | Eigene Relation STUNDENART |
+| THEORIESTUNDE_2NF | (Theoriedatum, Theoriezeit) → Thema → Themenbezeichnung, Stoff, ThemaLehrberechtigung | Eigene Relation THEMA |
+| THEORIESTUNDE_2NF | (Theoriedatum, Theoriezeit) → TheorieLehrerNr → TheorieLehrerName | Ebenfalls FAHRLEHRER |
 
 PRUEFUNG_1NF ist schon in 3NF. Sie enthält nur die Nummer des Fahrlehrers und die Kennzeichen, aber keine Attribute, die davon abhängen.
 
@@ -211,11 +211,11 @@ Elf Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildung
 |---|---|---|
 | FAHRLEHRER | eintritt_am, austritt_am | Beschäftigungszeitraum; austritt_am leer heißt: noch aktiv |
 | FAHRZEUG | in_betrieb_ab, in_betrieb_bis | Zeitraum, in dem das Fahrzeug genutzt wird |
-| AUSBILDUNGSKLASSE | mit_anhaenger | ob Fahrstunden und Praxisprüfung mit Anhänger stattfinden (nur BE) |
-| AUSBILDUNGSKLASSE | voraussetzung_id, voraussetzung_monate | welche Fahrerlaubnis man seit wie vielen Monaten schon haben muss (BE: B; Aufstieg: A1 bzw. A2 seit 24 Monaten); dann liegen auch Sehtest und Erste Hilfe schon vor |
-| AUSBILDUNGSKLASSE | theorie_noetig | ob es eine Theorieprüfung gibt (nicht bei BE und beim Aufstieg) |
-| AUSBILDUNGSKLASSE | theorie_grundstoff, theorie_zusatzstoff | wie viele verschiedene Themen Grund- und Zusatzstoff vor der Theorieprüfung besucht sein müssen (12 und 2 bzw. 4) |
-| AUSBILDUNGSKLASSE | bf17_moeglich | ob begleitetes Fahren ab 17 möglich ist (B, B197, B78) |
+| AUSBILDUNGSKLASSE | mit_anhaenger | Ob Fahrstunden und Praxisprüfung mit Anhänger stattfinden (nur BE) |
+| AUSBILDUNGSKLASSE | voraussetzung_id, voraussetzung_monate | Welche Fahrerlaubnis man seit wie vielen Monaten schon haben muss (BE: B; Aufstieg: A1 bzw. A2 seit 24 Monaten); dann liegen auch Sehtest und Erste Hilfe schon vor |
+| AUSBILDUNGSKLASSE | theorie_noetig | Ob es eine Theorieprüfung gibt (nicht bei BE und beim Aufstieg) |
+| AUSBILDUNGSKLASSE | theorie_grundstoff, theorie_zusatzstoff | Wie viele verschiedene Themen Grund- und Zusatzstoff vor der Theorieprüfung besucht sein müssen (12 und 2 bzw. 4) |
+| AUSBILDUNGSKLASSE | bf17_moeglich | Ob begleitetes Fahren ab 17 möglich ist (B, B197, B78) |
 
 Außerdem heißen einige Attribute im Schema anders als auf der Karte. LehrerName teilen wir in vorname und nachname auf, aus Datum und Uhrzeit einer Fahrstunde wird ein gemeinsamer Zeitstempel beginn, Dauer heißt dauer_min, Klasse heißt kuerzel und Klassenbezeichnung heißt bezeichnung. Die übrigen Unterschiede sind nur Schreibweise, etwa Pruefungsart → art oder Beginn → beginn_am.
 
@@ -229,7 +229,7 @@ Die natürlichen Schlüssel von der Karte, etwa (SchuelerNr, Datum, Uhrzeit) ode
 | AUSBILDUNGSKLASSE | kuerzel | |
 | LEHRBERECHTIGUNG | kuerzel | |
 | FAHRERLAUBNISKLASSE | kuerzel | |
-| VORBESITZ | (schueler_id, fahrerlaubnisklasse_id) | natürlicher Schlüssel als Primärschlüssel, wie bei den anderen n:m-Tabellen |
+| VORBESITZ | (schueler_id, fahrerlaubnisklasse_id) | Natürlicher Schlüssel als Primärschlüssel, wie bei den anderen n:m-Tabellen |
 | PREIS | (klasse_id, leistung, stundenart_id, gueltig_ab) | stundenart_id ist nur bei Fahrstunden gefüllt, leere Werte gelten beim Vergleich als gleich (NULLS NOT DISTINCT). |
 | ORT | (plz, ortsname) | |
 | AUSBILDUNG | (schueler_id, klasse_id, beginn_am) | Nach einem Abbruch kann man dieselbe Klasse neu beginnen. |
@@ -238,7 +238,7 @@ Die natürlichen Schlüssel von der Karte, etwa (SchuelerNr, Datum, Uhrzeit) ode
 | NACHWEIS | (schueler_id, nachweisart_id, datum) | |
 | THEMA | nummer | |
 | THEORIESTUNDE | beginn | Ein Exclusion-Constraint verhindert, dass sich zwei Theoriestunden überschneiden (ein Raum). |
-| ANWESENHEIT | (ausbildung_id, theoriestunde_id) | natürlicher Schlüssel als Primärschlüssel |
+| ANWESENHEIT | (ausbildung_id, theoriestunde_id) | Natürlicher Schlüssel als Primärschlüssel |
 | BEGLEITPERSON | kein UNIQUE | Den natürlichen Schlüssel (Ausbildung, Vor- und Nachname) sichern wir nicht ab, weil Namen sich ändern oder falsch geschrieben sein können. |
 | ZAHLUNG | kein UNIQUE | Die Annahme „höchstens eine Zahlung je Ausbildung und Tag" lassen wir in der Datenbank offen, weil z. B. eine Barzahlung und eine Lastschrift auf denselben Tag fallen können. |
 

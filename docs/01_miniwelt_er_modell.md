@@ -87,13 +87,13 @@ Alle Primärschlüssel sind künstliche Ganzzahl-IDs. Warum wir die natürlichen
 | FAHRLEHRER | fahrlehrer_id | vorname, nachname, eintritt_am, austritt_am | austritt_am leer heißt: noch aktiv |
 | LEHRBERECHTIGUNG | lehrberechtigung_id | kuerzel, bezeichnung | A (Zweiräder) oder B (Pkw, auch mit Anhänger) |
 | FAHRERLAUBNISKLASSE | fahrerlaubnisklasse_id | kuerzel, bezeichnung | AM, A1, A2, A, B, BE: was am Ende im Führerschein steht |
-| AUSBILDUNGSKLASSE | klasse_id | kuerzel, bezeichnung, mindestalter, lehrberechtigung_id (FK), mit_anhaenger, bf17_moeglich, fahrerlaubnisklasse_id (FK), voraussetzung_id (FK), voraussetzung_monate, theorie_noetig, theorie_grundstoff, theorie_zusatzstoff | der Ausbildungsweg: B, BE, A2, A, AM, A1, B197, B78, A2-Aufstieg, A-Aufstieg, A80; voraussetzung_id verweist auf die Fahrerlaubnisklasse, die man schon haben muss (BE: B, Aufstieg: A1 bzw. A2 seit 24 Monaten); theorie_grundstoff und theorie_zusatzstoff: Pflicht-Doppelstunden |
+| AUSBILDUNGSKLASSE | klasse_id | kuerzel, bezeichnung, mindestalter, lehrberechtigung_id (FK), mit_anhaenger, bf17_moeglich, fahrerlaubnisklasse_id (FK), voraussetzung_id (FK), voraussetzung_monate, theorie_noetig, theorie_grundstoff, theorie_zusatzstoff | Der Ausbildungsweg: B, BE, A2, A, AM, A1, B197, B78, A2-Aufstieg, A-Aufstieg, A80; voraussetzung_id verweist auf die Fahrerlaubnisklasse, die man schon haben muss (BE: B, Aufstieg: A1 bzw. A2 seit 24 Monaten); theorie_grundstoff und theorie_zusatzstoff: Pflicht-Doppelstunden |
 | FAHRZEUG | fahrzeug_id | kennzeichen, fahrzeugart, marke, modell, getriebe, in_betrieb_ab, in_betrieb_bis | kennzeichen ist eindeutig; fahrzeugart ist Pkw, Motorrad, Leichtkraftrad, Kleinkraftrad oder Anhänger; getriebe bei jedem Kraftfahrzeug, leer nur beim Anhänger |
-| STUNDENART | stundenart_id | bezeichnung, ist_sonderfahrt | siehe unten |
+| STUNDENART | stundenart_id | bezeichnung, ist_sonderfahrt | Siehe unten |
 | AUSBILDUNG | ausbildung_id | schueler_id (FK), klasse_id (FK), stammfahrlehrer_id (FK), beginn_am, abbruch_am, begleitetes_fahren | abbruch_am leer heißt: nicht abgebrochen; begleitetes_fahren = BF17 |
-| BEGLEITPERSON | begleitperson_id | ausbildung_id (FK), vorname, nachname, geburtsdatum, fuehrerschein_b_seit | nur bei BF17; mindestens 30 Jahre alt, Führerschein B seit mindestens 5 Jahren |
+| BEGLEITPERSON | begleitperson_id | ausbildung_id (FK), vorname, nachname, geburtsdatum, fuehrerschein_b_seit | Nur bei BF17; mindestens 30 Jahre alt, Führerschein B seit mindestens 5 Jahren |
 | THEMA | thema_id | nummer, bezeichnung, stoff, lehrberechtigung_id (FK) | stoff ist Grundstoff oder Zusatzstoff; lehrberechtigung_id nur beim Zusatzstoff (A = Zweirad, B = Pkw) |
-| THEORIESTUNDE | theoriestunde_id | thema_id (FK), fahrlehrer_id (FK), beginn, dauer_min | eine Doppelstunde, dauer_min immer 90 |
+| THEORIESTUNDE | theoriestunde_id | thema_id (FK), fahrlehrer_id (FK), beginn, dauer_min | Eine Doppelstunde, dauer_min immer 90 |
 | NACHWEISART | nachweisart_id | bezeichnung, gueltig_monate | Sehtest (24 Monate gültig), Erste-Hilfe-Kurs (leer = unbegrenzt) |
 | NACHWEIS | nachweis_id | schueler_id (FK), nachweisart_id (FK), datum, ausgestellt_von | ausgestellt_von ist z. B. der Optiker oder die Hilfsorganisation |
 | FAHRSTUNDE | fahrstunde_id | ausbildung_id (FK), fahrlehrer_id (FK), fahrzeug_id (FK), anhaenger_id (FK), stundenart_id (FK), beginn, dauer_min, status | beginn mit Datum und Uhrzeit; dauer_min 45 oder 90; status durchgeführt, abgesagt oder nicht erschienen; anhaenger_id verweist auf FAHRZEUG und ist nur bei BE gefüllt |
@@ -174,15 +174,15 @@ Die Funktion `fahrschule.ausbildungsstand(stichtag)` in [`sql/01_schema.sql`](..
 
 | Spalte | Bedeutung |
 |---|---|
-| einheiten_gesamt | absolvierte 45-Minuten-Einheiten (eine Doppelstunde zählt doppelt) |
+| einheiten_gesamt | Absolvierte 45-Minuten-Einheiten (eine Doppelstunde zählt doppelt) |
 | pflichtstunden_offen | Pflichtstunden (Sonderfahrten, bei B197 auch Schaltwagen), die laut PFLICHTSTUNDEN noch fehlen |
-| theorie_bestanden, praxis_bestanden | ob die jeweilige Prüfung bis zum Stichtag bestanden war |
+| theorie_bestanden, praxis_bestanden | Ob die jeweilige Prüfung bis zum Stichtag bestanden war |
 | praxis_versuche | Zahl der Praxisversuche bis zum Stichtag |
-| theoriestunden | besuchte Theoriestunden bis zum Stichtag |
+| theoriestunden | Besuchte Theoriestunden bis zum Stichtag |
 | theorie_themen_offen | Pflichtthemen im Theorieunterricht, die noch fehlen |
-| nachweise_ok | ob der Schüler am Stichtag einen gültigen Sehtest und einen Erste-Hilfe-Kurs hat (bei Klassen mit Voraussetzung immer ja) |
+| nachweise_ok | Ob der Schüler am Stichtag einen gültigen Sehtest und einen Erste-Hilfe-Kurs hat (bei Klassen mit Voraussetzung immer ja) |
 | phase | Grundausbildung, praktische Ausbildung, abgeschlossen oder abgebrochen |
-| naechster_schritt | was als Nächstes ansteht, in der Reihenfolge der Regeln: Nachweise, Theorieunterricht, Theorieprüfung, Sonderfahrten, Praxisprüfung |
+| naechster_schritt | Was als Nächstes ansteht, in der Reihenfolge der Regeln: Nachweise, Theorieunterricht, Theorieprüfung, Sonderfahrten, Praxisprüfung |
 
 Wie viele und welche Stunden einem Schüler noch fehlen, zeigt die Funktion `fahrschule.ausbildungsfortschritt(stichtag)`. Sie liefert für jede Ausbildung eine Checkliste mit einer Zeile je Anforderung: die beiden Nachweise, Grund- und Zusatzstoff im Theorieunterricht, die Theorieprüfung, die Begleitperson bei BF17, die Übungsfahrten, jede Pflicht-Stundenart und die Praxisprüfung. Jede Zeile hat `soll`, `ist`, `offen` und `erledigt`. In `fehlt` steht, was genau noch fehlt, beim Theorieunterricht etwa „4 Vorfahrt und Verkehrsregelungen, 6 Andere Verkehrsteilnehmer“. Für Übungsfahrten gibt es keine Mindestzahl: Wann ein Schüler reif für die Prüfung ist, entscheidet der Fahrlehrer. Die Nachweise zählen bis zur bestandenen Praxisprüfung; läuft der Sehtest danach ab, bleibt die Ausbildung trotzdem vollständig. Die Sicht `v_offene_anforderungen` zeigt für alle laufenden Ausbildungen nur die Punkte, die heute noch offen sind.
 
@@ -197,7 +197,7 @@ SELECT * FROM fahrschule.ausbildungsstand('2026-06-30');
 -- Heutiger Stand
 SELECT * FROM fahrschule.v_ausbildungsstand_heute;
 
--- Checkliste einer Ausbildung: was ist erledigt, was fehlt noch?
+-- Checkliste einer Ausbildung: Was ist erledigt, was fehlt noch?
 SELECT schritt, bereich, anforderung, soll, ist, offen, fehlt
 FROM fahrschule.ausbildungsfortschritt('2026-06-30')
 WHERE ausbildung_id = 42
