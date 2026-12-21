@@ -87,23 +87,20 @@ Pflichtteil in DABA und BINT. Die Gliederung folgt den 7 Punkten aus dem Moodle-
   3NF-Ergebnis und den späteren Designentscheidungen (ORT, Regeltabellen, ergänzte Attribute, künstliche
   Schlüssel). Claude hat die Fassung fachlich geprüft (Prompt 5), die Korrekturen haben wir selbst eingearbeitet.
 - **Fachliche Vorgaben und Korrekturen:** Umgesetzt hat sie Claude, die Idee und die Entscheidung kamen jeweils von uns.
-  - Aus unseren Notizen: Geschlecht streichen, Preise und Gebühren, Klassen AM, A1, B197 und B78, Lehrberechtigung A und B, Kontoinformationen, Anhänger als eigenes Fahrzeug (Prompt 9)
-  - Sehtest und Erste-Hilfe-Kurs mit Gültigkeit, begleitetes Fahren ab 17 (Prompt 10)
-  - Einstieg auch mit AM, weitere Voraussetzungen bei A, A80, mehr Automatik als Schaltwagen, Getriebe bei Motorrad und Roller (Prompt 12)
-  - Theorieunterricht mit Anwesenheit (Prompt 13)
-  - Ausbildungsstand als Checkliste und Stundenübersicht je Schüler (Prompts 14 und 15)
-  - Mindestalter AM 15 und keine Sonderfahrten bei AM (Prompt 16, Fehler 15)
-  - Bei Zweirädern fährt der Fahrlehrer in einem eigenen Fahrzeug hinterher, genauso wie beim Anhänger zwei Fahrzeuge beteiligt sind (Prompt 17)
+  - Aus unseren Notizen: Geschlecht streichen, Preise und Gebühren, Klassen AM, A1, B197 und B78, Lehrberechtigung A und B, Kontoinformationen, Anhänger als eigenes Fahrzeug 
+  - Sehtest und Erste-Hilfe-Kurs mit Gültigkeit, begleitetes Fahren ab 17 
+  - Einstieg auch mit AM, weitere Voraussetzungen bei A, A80, mehr Automatik als Schaltwagen, Getriebe bei Motorrad und Roller 
+  - Theorieunterricht mit Anwesenheit 
+  - Ausbildungsstand als Checkliste und Stundenübersicht je Schüler 
+  - Mindestalter AM 15 und keine Sonderfahrten bei AM 
+  - Bei Zweirädern fährt der Fahrlehrer in einem eigenen Fahrzeug hinterher, genauso wie beim Anhänger zwei Fahrzeuge beteiligt sind 
 - **Entwurfsentscheidungen:**
   - Den Ausbildungsstand zusätzlich speichern statt nur abzuleiten (Prompt 18)
-  - Die Dokumentation nach den Beispielprojekten unseres Dozenten gliedern
   - Das ER-Modell in Schritt 2 in Chen-Notation, das Tabellendiagramm gehört als relationales Modell in Schritt 4
-  - Als zweite Datenquelle nur die KBA-Prüfstatistik, keine Wetterdaten (Prompt 22)
+  - Als zweite Datenquelle nur die KBA-Prüfstatistik
 - **Kontrolle:**
   - Musterdaten-Skript und Daten in Colab durchgesehen, bevor etwas in Supabase geladen wurde
   - Jede Änderung an der Datenbank in Supabase erst nach unserer ausdrücklichen Freigabe
-  - Die Bewertungskriterien (Mail von Prof. Butscher) besorgt und daraus die nächsten Schritte abgeleitet
-  - Schreibregeln für alle Texte vorgegeben: kein Komma vor „und“, einheitliche Groß- und Kleinschreibung
 - ✍️ Weitere Eigenanteile (Entscheidungen zu den offenen Punkten, Musterdaten …)
 
 ## 5 · Gegenprobe ✍️
