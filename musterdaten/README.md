@@ -26,7 +26,7 @@ ebenso stimmigen Datenbestand.
 | Begleitpersonen | Ein oder zwei Elternteile je BF17-Ausbildung, 38–56 Jahre alt, Führerschein seit dem 18.–25. Lebensjahr |
 | Zahlungen | Monatliche Abrechnung nach der Preisliste in `sql/01_schema.sql`; säumige Zahler hinterlassen offene Posten |
 | Muster und Auffälligkeiten | **Welcher** Fahrlehrer welche Rolle hat, **wie stark** der Effekt ist und **wann** etwas passiert, wird gezogen |
-| Unsauberkeiten | Menge je Art zufällig, die genauen Zahlen stehen in `bericht.json` |
+| Unsauberkeiten | Menge je Art zufällig, die genauen Zahlen stehen in `bericht.json`; gefunden und bereinigt in [`sql/03_datenqualitaet.sql`](../sql/03_datenqualitaet.sql), Zahlen in [Schritt 6, Abschnitt 6.5](../docs/06_daten.md) |
 
 Fest vorgegeben sind nur die **Bereiche und Quoten** in Teil 1 (z. B. Bestehensquote, Stunden je Woche) und
 die Referenzdaten, die schon in der Datenbank stehen (Klassen, Lehrberechtigungen, Themen, Nachweisarten, Stundenarten, Pflichtstunden, Preise).

@@ -27,7 +27,7 @@ flowchart LR
 | 3. Normalisierung | [docs/03_normalisierung.md](docs/03_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform, was wir speichern und was wir berechnen | 10 min |
 | 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom ER-Modell und 3NF-Ergebnis zu den Tabellen, Diagramm des relationalen Modells, alle Tabellen und Attribute | 7 min |
 | 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R20, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
-| 6. Daten | [docs/06_daten.md](docs/06_daten.md), [musterdaten/README.md](musterdaten/README.md), [kba/README.md](kba/README.md) | Zwei Quellen: selbst erzeugte Musterdaten und die amtliche KBA-Prüfstatistik; Datenqualität, Gegenprobe, Abgleich der Durchfallquoten | 10 min |
+| 6. Daten | [docs/06_daten.md](docs/06_daten.md), [sql/03_datenqualitaet.sql](sql/03_datenqualitaet.sql), [musterdaten/README.md](musterdaten/README.md), [kba/README.md](kba/README.md) | Zwei Quellen: selbst erzeugte Musterdaten und die amtliche KBA-Prüfstatistik; Datenqualität beider Quellen mit Zahlen vorher und nachher, Gegenprobe, Abgleich der Durchfallquoten | 14 min |
 | 7. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
 | KI-Nutzung | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
 
@@ -51,7 +51,7 @@ flowchart LR
 
 | # | Abgabepunkt | Stand |
 |---|---|---|
-| 1 | Datenbasis beschrieben und aufbereitet | 🟡 Zwei Quellen beschrieben, Datenqualität der KBA-Daten geprüft (06); Prüfung der Musterdaten-Unsauberkeiten fehlt noch |
+| 1 | Datenbasis beschrieben und aufbereitet | ✅ Zwei Quellen beschrieben, Datenqualität der KBA-Daten geprüft; Unsauberkeiten der Musterdaten gefunden und im Schema `bereinigt` behoben, mit Zahlen vorher und nachher (06 · Abschnitt 6.5, 21.12.2026). Gefunden: PLZ und Ort passen nicht zusammen, das lässt sich nur im Skript beheben |
 | 2 | Kennzahlen definiert und begründet | 🟡 Kennzahlen im Modell schon ableitbar (01 · Abschnitt 1.3) |
 | 3 | Sternschema | ⏳ |
 | 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
@@ -67,6 +67,7 @@ flowchart LR
 - **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
 - **KBA-Prüfstatistik (seit 21.12.2026):** Schema **`kba`** mit 1.080 Zeilen für 2024 und 2025, Vergleichssicht `kba.v_vergleich`.
+- **Bereinigte Musterdaten:** Schema **`bereinigt`** aus [`sql/03_datenqualitaet.sql`](sql/03_datenqualitaet.sql) mit Sichten auf `fahrschule`: 250 Schüler ohne Dubletten, einheitliche Telefonnummern, reparierte E-Mail-Adressen. Befunde vorher und nachher in `bereinigt.v_datenqualitaet`. Lokal geprüft, in Supabase noch nicht eingespielt.
 - **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht, Begleitfahrzeug und gespeichertem Ausbildungsstand, dazu die Musterdaten (Seed 2026):
   252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden (1.288 davon mit Begleitfahrzeug), 620 Prüfungen, 418 Theoriestunden
   mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R20 eingehalten.
@@ -102,7 +103,8 @@ DABA-BINT/
 │   └── ki_transparenz.md
 ├── sql/
 │   ├── 01_schema.sql          ← Schema fahrschule (Betrieb der Fahrschule)
-│   └── 02_kba.sql             ← Schema kba (KBA-Prüfstatistik, Vergleichssichten)
+│   ├── 02_kba.sql             ← Schema kba (KBA-Prüfstatistik, Vergleichssichten)
+│   └── 03_datenqualitaet.sql  ← Schema bereinigt (Prüfregeln, Bereinigung, vorher und nachher)
 ├── musterdaten/
 │   ├── README.md              ← Schritt 6: was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
 │   ├── musterdaten_fahrschule.py

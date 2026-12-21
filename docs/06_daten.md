@@ -84,4 +84,75 @@ SELECT * FROM kba.v_vergleich WHERE jahr = 2025 ORDER BY kba_klasse, art, versuc
 SELECT * FROM kba.v_bundeslaender WHERE jahr = 2025 AND kba_klasse = 'B' ORDER BY durchfallquote DESC;
 ```
 
+## 6.5 Datenqualität der Musterdaten
+
+Das Musterdaten-Skript baut absichtlich Fehler ein, wie sie in echten Anmeldedaten vorkommen. Wir haben sie gesucht, ohne in das Protokoll des Skripts zu schauen. Die Prüfregeln und die Bereinigung stehen in [`sql/03_datenqualitaet.sql`](../sql/03_datenqualitaet.sql).
+
+### So gehen wir vor
+
+Die Rohdaten im Schema `fahrschule` ändern wir nicht. Bereinigt wird mit Sichten im eigenen Schema `bereinigt`. Das hat drei Vorteile:
+
+- Vorher und nachher lassen sich jederzeit vergleichen. Beides steht in der Datenbank.
+- Neu laden müssen wir nichts. Die Regeln R1 bis R20 gelten weiter für die Rohdaten.
+- Das Sternschema für BINT liest die Schüler aus `bereinigt` und nicht aus `fahrschule`.
+
+Bereinigt werden die Schüler, ihre Ausbildungen, Nachweise und mitgebrachten Fahrerlaubnisse. Fahrstunden, Prüfungen und Zahlungen hängen an der Ausbildung. Sie brauchen keine eigene Bereinigung.
+
+### Befunde vorher und nachher
+
+Stand: Musterdaten mit Seed 2026, 252 Schüler.
+
+| # | Prüfung | Regel | vorher | nachher | Behandlung |
+|---|---|---|---|---|---|
+| 1 | Dubletten | gleicher Vorname, Nachname und Geburtsdatum | 2 | 0 | zusammengeführt, der älteste Datensatz bleibt |
+| 2 | Telefon fehlt | Feld leer | 8 | 8 | nicht reparierbar, markiert |
+| 3 | Telefon uneinheitlich | nicht im Format `0170 1234567` | 29 | 0 | `+49` durch `0` ersetzt |
+| 4 | E-Mail fehlt | Feld leer | 6 | 6 | nicht reparierbar, markiert |
+| 5 | E-Mail ohne @ | kein @ in der Adresse | 2 | 0 | @ vor der bekannten Domain eingefügt |
+| 6 | E-Mail mit Akzent | é, á usw. vor dem @ | 2 | 0 | durch einfachen Buchstaben ersetzt |
+| 7 | Alter auffällig | 65 oder älter bei der Anmeldung | 1 | 1 | möglich, aber selten: bleibt, ist markiert |
+| 8 | Vorbesitz doppelt | mitgebrachte Fahrerlaubnis wurde bei uns erworben | 1 | 0 | Zeile entfällt |
+| 9 | PLZ passt nicht zum Ort | Bundesland laut PLZ ungleich Bundesland laut Ort | 14 von 16 Orten | 14 | nicht bereinigt, siehe unten |
+
+Zu den einzelnen Befunden:
+
+- **Dubletten.** Die beiden Schüler haben sich für eine Folgeausbildung neu angemeldet: einmal B und danach BE, einmal B und danach A2. Dabei entstand ein zweiter Datensatz mit denselben Daten. Nach dem Zusammenführen hat jeder Schüler beide Ausbildungen. In den Rohdaten hat kein Schüler mehr als eine Ausbildung, bereinigt sind es zwei. Ohne Bereinigung sähe es also so aus, als käme nie jemand für eine zweite Klasse wieder.
+- **E-Mail ohne @.** Der Fehler lässt sich sicher reparieren, weil die Domain bekannt ist. Aus `zeljko.baum58gmx.de` wird `zeljko.baum58@gmx.de`. Welche Domains es gibt, lesen wir aus den gültigen Adressen ab.
+- **E-Mail mit Akzent.** Diesen Fehler hat das Skript nicht absichtlich eingebaut. Es ersetzt ä, ö, ü und ß, aber nicht é. So entstanden `rené.plath84@gmail.com` und `josé.nette21@hotmail.de`. Wir haben ihn mit derselben Regel gefunden wie die Adressen ohne @.
+- **Vorbesitz doppelt.** Auch das ist eine Folge der Dubletten. Für BE braucht man B. Der zweite Datensatz hatte B deshalb als mitgebrachte Fahrerlaubnis eingetragen, mit dem Datum der bestandenen Prüfung bei uns. Nach dem Zusammenführen ist diese Zeile überflüssig.
+- **Fehlende Werte.** Eine fehlende Telefonnummer oder E-Mail-Adresse erfinden wir nicht. Die Felder bleiben leer und die Spalten `telefon_status` und `email_status` sagen, warum.
+
+### Gefunden: PLZ und Ort passen nicht zusammen
+
+Alle 16 Orte haben eine Postleitzahl, die mit 98 beginnt. Diese Leitregion liegt in Thüringen. Die Ortsnamen stammen aber aus ganz Deutschland: Cloppenburg liegt in Niedersachsen, Schwerin in Mecklenburg-Vorpommern und Rottweil in Baden-Württemberg. Bei 14 der 16 Orte stimmt deshalb nicht einmal das Bundesland. Betroffen sind 228 der 252 Schüler. Bei Pößneck und Meiningen passt zwar das Bundesland, die PLZ ist aber trotzdem falsch.
+
+Die Ursache liegt im Musterdaten-Skript. Es zieht die Ortsnamen zufällig und zählt die PLZ von einem zufälligen Startwert aus hoch. Ein falscher Wert in einzelnen Zeilen ist das also nicht, die ganze Tabelle `ort` ist erfunden und passt nicht zusammen. In der Datenbank lässt sich das nicht sinnvoll bereinigen. Wir wüssten nicht, ob die PLZ oder der Ortsname stimmen soll.
+
+Was das für die Auswertung heißt:
+
+- Die PLZ werten wir nicht aus. Der Ortsname bleibt als Merkmal erhalten, zum Beispiel für den Anteil der Schüler aus der Stadt und aus dem Umland.
+- Beheben lässt sich der Fehler nur im Skript, mit echten Paaren aus PLZ und Ort. Dann müssten wir die Musterdaten neu laden. Dazu gehört auch die offene Frage, in welchem Bundesland unsere Fahrschule liegt (siehe [Schritt 1](01_vorueberlegungen.md), Abschnitt 1.5, Punkt 7).
+- Das Bundesland je Ortsname haben wir selbst nachgeschlagen (Tabelle `bereinigt.ort_referenz`). Vor der Abgabe gleichen wir es mit einem amtlichen PLZ-Verzeichnis ab.
+
+### Gegenprobe
+
+Beim Bereinigen darf nichts verloren gehen. Die Sicht `bereinigt.v_gegenprobe` zählt deshalb vorher und nachher:
+
+| Was | roh | bereinigt | erwartet |
+|---|---|---|---|
+| Schüler | 252 | 250 | 2 weniger (Dubletten) |
+| Ausbildungen | 252 | 252 | gleich |
+| Ausbildungen ohne Schüler | 0 | 0 | 0 |
+| Nachweise | 436 | 436 | gleich |
+| Schüler mit mehreren Ausbildungen | 0 | 2 | 2 mehr (Dubletten) |
+
+Die Mengen passen außerdem zu den Bereichen, die das Skript in Teil 1 vorgibt (zum Beispiel 8 bis 15 fehlende Telefonnummern oder 2 bis 5 Dubletten).
+
+```sql
+SELECT * FROM bereinigt.v_datenqualitaet;   -- Befunde vorher und nachher
+SELECT * FROM bereinigt.v_gegenprobe;       -- geht etwas verloren?
+SELECT * FROM bereinigt.v_ort_pruefung;     -- PLZ gegen Ort
+SELECT * FROM bereinigt.fahrschueler WHERE email_status <> 'unverändert' OR telefon_status <> 'unverändert';
+```
+
 **Weiter:** [Schritt 7: Auswertung (BINT)](../bi/)
