@@ -43,7 +43,7 @@ flowchart LR
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 02 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 03 |
 | 4 | Relationales Modell und angelegte Datenbank | ✅ Überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt; Begleitfahrzeug bei Zweirädern (R20), AM ab 15 und gespeicherter Ausbildungsstand am 15.12.2026 neu aufgesetzt | 04, 05, sql/01_schema.sql |
-| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); ✅ zweite Quelle KBA-Prüfstatistik aufbereitet, geprüft und lokal getestet (21.12.2026); 🟡 Begründung der Annahmen fehlt | 06, musterdaten/, kba/ |
+| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); ✅ zweite Quelle KBA-Prüfstatistik aufbereitet, geprüft und in Supabase eingespielt (Schema `kba`, 21.12.2026); 🟡 Begründung der Annahmen fehlt | 06, musterdaten/, kba/ |
 | 6 | Abfragen, die fachliche Fragen beantworten | ⏳ Erste Bausteine vorhanden | 05 · Abschnitt 5.3 |
 | – | KI-Transparenz | 🟡 Begonnen, Team muss ergänzen | ki_transparenz.md |
 
@@ -66,6 +66,7 @@ flowchart LR
 - **Zugang in PyCharm:** Database-Fenster (Zylinder rechts) → globale Verbindung über den Session Pooler
 - **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
+- **KBA-Prüfstatistik (seit 21.12.2026):** Schema **`kba`** mit 1.080 Zeilen für 2024 und 2025, Vergleichssicht `kba.v_vergleich`.
 - **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht, Begleitfahrzeug und gespeichertem Ausbildungsstand, dazu die Musterdaten (Seed 2026):
   252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden (1.288 davon mit Begleitfahrzeug), 620 Prüfungen, 418 Theoriestunden
   mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R20 eingehalten.
