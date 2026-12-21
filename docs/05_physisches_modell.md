@@ -97,4 +97,17 @@ SELECT * FROM fahrschule.v_kontostand WHERE offen > 0 ORDER BY offen DESC;
 
 Diese Abfragen können wir für DABA-Punkt 6 („Abfragen, die fachliche Fragen beantworten") direkt wiederverwenden.
 
-**Weiter:** [Schritt 6: Musterdaten](../musterdaten/README.md)
+## 5.4 Zweites Schema für die KBA-Statistik
+
+Die amtliche Prüfstatistik des KBA (zweite Datenquelle, siehe [Schritt 6](06_daten.md)) liegt in einem eigenen Schema `kba`, getrennt vom Betriebsmodell der Fahrschule. Das Skript [`sql/02_kba.sql`](../sql/02_kba.sql) legt zwei Tabellen und zwei Sichten an:
+
+| Objekt | Inhalt |
+|---|---|
+| `kba.klasse` | Klassen, wie sie in der KBA-Statistik stehen, mit Verweis auf unsere FAHRERLAUBNISKLASSE (BF17 zählt zu B mit begleitetem Fahren) |
+| `kba.pruefung` | Durchgeführte und nicht bestandene Prüfungen je Jahr, Gebiet, Klasse, Prüfungsart und Versuch |
+| `kba.v_vergleich` | Unsere Durchfallquoten neben denen für Deutschland |
+| `kba.v_bundeslaender` | Durchfallquoten je Bundesland |
+
+Das Schema `fahrschule` bleibt dadurch unverändert: Die vierundzwanzig Tabellen aus Schritt 4 beschreiben weiter nur den Betrieb der Fahrschule.
+
+**Weiter:** [Schritt 6: Daten beschaffen, prüfen und abgleichen](06_daten.md)

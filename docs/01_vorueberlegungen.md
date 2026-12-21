@@ -104,7 +104,7 @@ Von der Miniwelt bis zur Auswertung gehen wir in festen Schritten vor. Jeder Sch
 
 ```mermaid
 flowchart LR
-    A["Miniwelt und\nAnforderungen"] --> B["ER-Modell"] --> C["Normalisierung\n1NF bis 3NF"] --> D["Relationales\nModell"] --> E["PostgreSQL-Schema\nin Supabase"] --> F["Musterdaten"] --> G["Auswertung\n(BINT)"]
+    A["Miniwelt und\nAnforderungen"] --> B["ER-Modell"] --> C["Normalisierung\n1NF bis 3NF"] --> D["Relationales\nModell"] --> E["PostgreSQL-Schema\nin Supabase"] --> F["Daten: Musterdaten\nund KBA-Statistik"] --> G["Auswertung\n(BINT)"]
 ```
 
 | Schritt | Dokument |
@@ -114,7 +114,7 @@ flowchart LR
 | 3. Normalisierung: von der Ausbildungskarte zur 3NF | [03_normalisierung.md](03_normalisierung.md) |
 | 4. Logischer Entwurf: relationales Modell mit Diagramm, alle Tabellen | [04_relationales_modell.md](04_relationales_modell.md) |
 | 5. Physischer Entwurf: PostgreSQL, Geschäftsregeln, Ausbildungsstand | [05_physisches_modell.md](05_physisches_modell.md) und [`sql/01_schema.sql`](../sql/01_schema.sql) |
-| 6. Musterdaten | [musterdaten/README.md](../musterdaten/README.md) |
+| 6. Daten: Musterdaten und KBA-Prüfstatistik, Datenqualität, Abgleich | [06_daten.md](06_daten.md) |
 | 7. Auswertung (BINT) | [bi/](../bi/) |
 
 Wie wir die KI eingesetzt haben, steht in [ki_transparenz.md](ki_transparenz.md).
@@ -126,6 +126,8 @@ Wie wir die KI eingesetzt haben, steht in [ki_transparenz.md](ki_transparenz.md)
 3. Die Klasse AM ordnen wir der Lehrberechtigung A (Zweiräder) zu. Das sollten wir noch einmal nachprüfen.
 4. Die Regeln für A80 (ab 21, bis 24 nur Maschinen bis 35 kW, danach ohne Prüfung alle) stammen aus Ratgeberseiten. Vor der Abgabe sollten wir sie mit der Fahrerlaubnis-Verordnung (Anlage 9, Schlüsselzahlen) abgleichen. Die Beschränkung bis 24 bilden wir nicht ab, weil sie nur das Fahren nach der Prüfung betrifft.
 5. Themen und Umfang des Theorieunterrichts (12 Doppelstunden Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2) hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt. Die Themennamen sind gekürzt und die Zahlen nicht im Wortlaut geprüft; vor der Abgabe mit der Verordnung abgleichen.
+6. Die Bestehensquoten im Musterdaten-Skript sind für alle Klassen und Versuche gleich. Laut KBA-Statistik fallen bei Motorrad und Anhänger viel weniger durch und bei Wiederholungsprüfungen mehr (siehe Schritt 6, Abschnitt 6.4). Sollen wir die Quoten je Klasse und Versuch aus der KBA-Statistik übernehmen? Dann ändern sich alle Musterdaten.
+7. In welchem Bundesland liegt unsere Fahrschule? Die Musterdaten nennen Cloppenburg (Niedersachsen), die Postleitzahlen passen aber nicht dazu. Für den Vergleich mit einem Bundesland in `kba.v_bundeslaender` müssen wir uns festlegen.
 
 Schon entschieden sind die Klassen: B, B197, B78, BE, A2, A, A1 und AM. In den Musterdaten macht B trotzdem den Großteil aus, etwa 60 % der Ausbildungen. Ebenfalls entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `04_relationales_modell.md`, Abschnitt 4.2.
 

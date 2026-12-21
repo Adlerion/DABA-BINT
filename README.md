@@ -17,7 +17,7 @@ Die Dokumentation folgt dem klassischen Entwurfsweg, aufgebaut wie die Beispielp
 
 ```mermaid
 flowchart LR
-    A["Miniwelt und\nAnforderungen"] --> B["ER-Modell"] --> C["Normalisierung\n1NF bis 3NF"] --> D["Relationales\nModell"] --> E["PostgreSQL-Schema\nin Supabase"] --> F["Musterdaten"] --> G["Auswertung\n(BINT)"]
+    A["Miniwelt und\nAnforderungen"] --> B["ER-Modell"] --> C["Normalisierung\n1NF bis 3NF"] --> D["Relationales\nModell"] --> E["PostgreSQL-Schema\nin Supabase"] --> F["Daten: Musterdaten\nund KBA-Statistik"] --> G["Auswertung\n(BINT)"]
 ```
 
 | Schritt | Dokument | Was drinsteht | ca. Lesezeit |
@@ -27,7 +27,7 @@ flowchart LR
 | 3. Normalisierung | [docs/03_normalisierung.md](docs/03_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform, was wir speichern und was wir berechnen | 10 min |
 | 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom ER-Modell und 3NF-Ergebnis zu den Tabellen, Diagramm des relationalen Modells, alle Tabellen und Attribute | 7 min |
 | 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R20, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
-| 6. Musterdaten | [musterdaten/README.md](musterdaten/README.md) | Wie die Musterdaten entstehen, welche Muster und Fehler eingebaut sind, wie man sie nach Supabase lädt | 5 min |
+| 6. Daten | [docs/06_daten.md](docs/06_daten.md), [musterdaten/README.md](musterdaten/README.md), [kba/README.md](kba/README.md) | Zwei Quellen: selbst erzeugte Musterdaten und die amtliche KBA-Prüfstatistik; Datenqualität, Gegenprobe, Abgleich der Durchfallquoten | 10 min |
 | 7. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
 | KI-Nutzung | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
 
@@ -43,7 +43,7 @@ flowchart LR
 | 2 | ER-Modell mit Kardinalitäten | ✅ Entwurf | 02 |
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 03 |
 | 4 | Relationales Modell und angelegte Datenbank | ✅ Überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt; Begleitfahrzeug bei Zweirädern (R20), AM ab 15 und gespeicherter Ausbildungsstand am 15.12.2026 neu aufgesetzt | 04, 05, sql/01_schema.sql |
-| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); 🟡 Begründung der Annahmen fehlt | musterdaten/ |
+| 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); ✅ zweite Quelle KBA-Prüfstatistik aufbereitet, geprüft und lokal getestet (21.12.2026); 🟡 Begründung der Annahmen fehlt | 06, musterdaten/, kba/ |
 | 6 | Abfragen, die fachliche Fragen beantworten | ⏳ Erste Bausteine vorhanden | 05 · Abschnitt 5.3 |
 | – | KI-Transparenz | 🟡 Begonnen, Team muss ergänzen | ki_transparenz.md |
 
@@ -51,7 +51,7 @@ flowchart LR
 
 | # | Abgabepunkt | Stand |
 |---|---|---|
-| 1 | Datenbasis beschrieben und aufbereitet | ⏳ Nach den Musterdaten |
+| 1 | Datenbasis beschrieben und aufbereitet | 🟡 Zwei Quellen beschrieben, Datenqualität der KBA-Daten geprüft (06); Prüfung der Musterdaten-Unsauberkeiten fehlt noch |
 | 2 | Kennzahlen definiert und begründet | 🟡 Kennzahlen im Modell schon ableitbar (01 · Abschnitt 1.3) |
 | 3 | Sternschema | ⏳ |
 | 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
@@ -97,14 +97,17 @@ DABA-BINT/
 │   ├── 04_relationales_modell.md
 │   ├── relationales_modell.svg  ← Tabellendiagramm, eingebunden in 04
 │   ├── 05_physisches_modell.md
+│   ├── 06_daten.md
 │   └── ki_transparenz.md
 ├── sql/
-│   └── 01_schema.sql
+│   ├── 01_schema.sql          ← Schema fahrschule (Betrieb der Fahrschule)
+│   └── 02_kba.sql             ← Schema kba (KBA-Prüfstatistik, Vergleichssichten)
 ├── musterdaten/
 │   ├── README.md              ← Schritt 6: was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
 │   ├── musterdaten_fahrschule.py
 │   ├── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
 │   └── sql/                   ← dieselben Daten als SQL für den Supabase-Editor (daten_1 bis daten_3) und das Skript, das sie erzeugt
+├── kba/                       ← zweite Datenquelle: KBA-Rohdateien, Aufbereitungsskript, CSV und SQL
 └── bi/                        ← Schritt 7: Aufbereitung für die Dashboards
 ```
 
