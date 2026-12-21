@@ -67,7 +67,7 @@ flowchart LR
 - **Neu aufsetzen:** [`sql/01_schema.sql`](sql/01_schema.sql) öffnen, Verbindung wählen, alles markieren, **Strg + Enter**.
   ⚠️ Das Skript löscht dabei das Schema `fahrschule` samt Daten und legt es neu an.
 - **KBA-Prüfstatistik (seit 21.12.2026):** Schema **`kba`** mit 1.080 Zeilen für 2024 und 2025, Vergleichssicht `kba.v_vergleich`.
-- **Bereinigte Musterdaten:** Schema **`bereinigt`** aus [`sql/03_datenqualitaet.sql`](sql/03_datenqualitaet.sql) mit Sichten auf `fahrschule`: 250 Schüler ohne Dubletten, einheitliche Telefonnummern, reparierte E-Mail-Adressen. Befunde vorher und nachher in `bereinigt.v_datenqualitaet`. Lokal geprüft, in Supabase noch nicht eingespielt.
+- **Bereinigte Musterdaten:** Schema **`bereinigt`** aus [`sql/03_datenqualitaet.sql`](sql/03_datenqualitaet.sql) mit Sichten auf `fahrschule`: 250 Schüler ohne Dubletten, einheitliche Telefonnummern, reparierte E-Mail-Adressen. Befunde vorher und nachher in `bereinigt.v_datenqualitaet`. In Supabase eingespielt am 21.12.2026, Zahlen gleich wie im lokalen Test.
 - **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht, Begleitfahrzeug und gespeichertem Ausbildungsstand, dazu die Musterdaten (Seed 2026):
   252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden (1.288 davon mit Begleitfahrzeug), 620 Prüfungen, 418 Theoriestunden
   mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R20 eingehalten.
