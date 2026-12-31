@@ -16,7 +16,7 @@ Die Abfragen stehen in [`sql/06_kennzahlen.sql`](../sql/06_kennzahlen.sql). Sie 
 | 6 | Umsatzanteil je Fahrlehrer | Umsatz aus eigenen Fahrstunden und begleiteten Praxisprüfungen durch den gesamten Umsatz | ✅ berechnet |
 | 7 | Kosten je Fahrzeug | feste Kosten je Monat plus Kosten je Einheit | ✅ berechnet mit Annahmen (8.3) |
 | 8 | Kosten je Fahrlehrer | vergütete Einheiten mal Kosten je Einheit, dazu Theorieunterricht | ✅ berechnet mit Annahmen (8.3) |
-| 9 | Anzahl an Materialien | Unterschriftenfelder, Anträge BF17, Fahrschul-Apps | 🟡 nur Anträge BF17 ableitbar |
+| 9 | Verbrauch an Materialien | App-Zugänge je Ausbildung, Anträge für begleitetes Fahren (BF17) | ✅ berechnet mit Annahmen (8.3) |
 | 10 | Umsatz je Zeitraum | Grundbeträge, Fahrstunden und Vorstellungen zur Prüfung, ohne Prüfgebühren | ✅ berechnet |
 | 11 | Durchschnittliche Führerscheinkosten | alles, was ein Schüler bis zum Bestehen zahlt, je Klasse und über alle Klassen | ✅ berechnet |
 | 12 | Abbruchquote | abgebrochene durch beendete Ausbildungen | ✅ berechnet |
@@ -169,6 +169,24 @@ Bezahlt wird je Einheit: Fahrstunden, Prüfungsfahrten mit 25 % Zuschlag und The
 
 **Einordnung:** Der Rest ist kein Gewinn. Davon müssen noch Fahrzeuge, Räume, Büro und Verwaltung bezahlt werden. Die Reihenfolge folgt fast genau der Zahl der Einheiten, denn alle Fahrlehrer bekommen denselben Satz. Wer gut unterrichtet, zeigt diese Kennzahl nicht. Wir rechnen je Einheit und nicht mit einem vollen Gehalt, weil unsere Fahrlehrer höchstens 10,8 Einheiten pro Woche fahren (Kennzahl 15).
 
+### Kennzahl 9: Verbrauch an Materialien
+
+Gezählt wird, was je Schüler anfällt: ein App-Zugang je begonnener Ausbildung und ein Antrag je Ausbildung mit begleitetem Fahren (BF17).
+
+| Quartal | App-Zugänge | davon mit Theorie | Anträge BF17 |
+|---|---|---|---|
+| 2024 Q3 | 47 | 45 | 6 |
+| 2024 Q4 | 28 | 25 | 7 |
+| 2025 Q1 | 18 | 18 | 3 |
+| 2025 Q2 | 36 | 29 | 7 |
+| 2025 Q3 | 38 | 32 | 7 |
+| 2025 Q4 | 32 | 28 | 7 |
+| 2026 Q1 | 31 | 29 | 8 |
+| 2026 Q2 | 24 | 21 | 5 |
+| **gesamt** | **254** | **227** | **50** |
+
+**Einordnung:** Die App-Zugänge sind dieselbe Zahl wie die Neuanmeldungen (Kennzahl 2) und zeigen nichts Neues. Neu sind nur die Anträge: Jede fünfte Ausbildung läuft als begleitetes Fahren. 27 Ausbildungen (BE und die Aufstiege) haben keine Theorie. Wer dort keine Lern-App ausgibt, braucht nur 227 Zugänge.
+
 ### Kennzahl 10: Umsatz
 
 Es gilt dieselbe Festlegung wie bei Kennzahl 6: Umsatz ist, was wir berechnet haben, ohne Prüfgebühren.
@@ -309,7 +327,7 @@ Wir nehmen an, dass unsere Preisliste 19 % Umsatzsteuer enthält.
 
 ### Materialien
 
-Ableiten lassen sich nur 50 Anträge für begleitetes Fahren. Offen ist, was gezählt werden soll: der Bestand der Fahrschule (Unterschriftenfelder) oder der Verbrauch je Schüler (App-Zugänge).
+Wir zählen den Verbrauch je Schüler und nicht den Bestand der Fahrschule. Dass jede Ausbildung genau einen App-Zugang bekommt, ist unsere Annahme. Die Anträge für begleitetes Fahren folgen aus dem Feld `begleitetes_fahren`. Unterschriftenfelder zählen wir nicht, weil ihr Bestand nirgends steht.
 
 ### Quellen
 
@@ -337,7 +355,7 @@ Siebzehn Kennzahlen sind für ein Dashboard zu viele. Gut ist eine Kennzahl für
 | Ergänzung | 16 · Offene Beträge | die Fahrschule kann direkt mahnen |
 | Schwach | 6 · Umsatzanteil je Fahrlehrer | zeigt fast nur, wer viel fährt; der Rest nach Kosten (8) sagt mehr |
 | Ergänzung | 7 und 8 · Kosten | zeigen, was ein schlecht genutztes Fahrzeug kostet und was ein Fahrlehrer einbringt; beruhen aber auf Annahmen (8.3) |
-| Schwach | 9 · Materialien | reine Bestandszahl, hilft bei der Leitfrage nicht |
+| Schwach | 9 · Materialien | folgt direkt aus den Neuanmeldungen, hilft bei der Leitfrage nicht |
 
 **Die Geschichte dahinter:** Ziegert braucht wenige Einheiten bis zum Bestehen (37,1) und wirkt damit gut. Die Durchfallquote von 62,5 % zeigt die andere Seite. Rogge braucht mit 36,9 fast gleich wenige Einheiten, dort fallen aber nur 18,8 % durch. Erst beide Kennzahlen zusammen beantworten die Leitfrage. Hinter beiden Fahrlehrern stehen je 16 Erstversuche, also eher viele für unsere Daten.
 
@@ -354,6 +372,7 @@ Alle Abfragen liefen auf einer lokalen Kopie mit denselben Musterdaten wie in Su
 | 6 | Umsatz und Anteil, alle 12 Fahrlehrer | gleich |
 | 7 | Einheiten, Kosten und Kosten je Einheit, alle 19 Fahrzeuge und Summe | gleich |
 | 8 | Einheiten, Kosten, Umsatz und Rest, alle 12 Fahrlehrer und Summe | gleich |
+| 9 | App-Zugänge, Ausbildungen mit Theorie und Anträge BF17, alle Quartale und gesamt | gleich |
 | 10 | Umsatz, alle Quartale und gesamt | gleich |
 | 11 | Schnitt und Median, alle Klassen | gleich (auf 1 Cent) |
 | 12 | Ausbildungen und Quote, alle Halbjahre | gleich |

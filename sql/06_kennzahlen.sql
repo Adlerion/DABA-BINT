@@ -224,6 +224,26 @@ ORDER BY GROUPING(nachname), rest_euro DESC;
 
 
 -- ---------------------------------------------------------------------
+-- Kennzahl 9 · Verbrauch an Materialien je Quartal
+-- Annahme: ein App-Zugang je begonnener Ausbildung, ein Antrag je Ausbildung mit begleitetem Fahren (BF17).
+-- BE und die Aufstiege haben keine Theorie. Deshalb steht die Zahl der Ausbildungen mit Theorie daneben.
+-- Gezählt wird im Quartal des Beginns. Unterschriftenfelder stehen nicht in der Datenbank.
+-- ---------------------------------------------------------------------
+WITH a AS (
+    SELECT date_trunc('quarter', a.beginn_am) AS quartal, a.begleitetes_fahren, k.theorie_noetig
+    FROM fahrschule.ausbildung a
+    JOIN fahrschule.ausbildungsklasse k USING (klasse_id)
+)
+SELECT COALESCE(to_char(quartal, 'YYYY "Q"Q'), 'gesamt')      AS quartal,
+       count(*)                                               AS app_zugaenge,
+       count(*) FILTER (WHERE theorie_noetig)                 AS davon_mit_theorie,
+       count(*) FILTER (WHERE begleitetes_fahren)             AS antraege_bf17
+FROM a
+GROUP BY ROLLUP (a.quartal)
+ORDER BY GROUPING(a.quartal), a.quartal;
+
+
+-- ---------------------------------------------------------------------
 -- Kennzahl 10 · Umsatz je Monat, Quartal, Halbjahr und Jahr
 -- Umsatz ist, was die Fahrschule berechnet, auch wenn es noch nicht bezahlt ist. Prüfgebühren sind nicht enthalten.
 -- ---------------------------------------------------------------------
