@@ -121,3 +121,148 @@ FROM umsatz u
 LEFT JOIN fahrschule.fahrlehrer l USING (fahrlehrer_id)
 GROUP BY u.fahrlehrer_id, l.nachname
 ORDER BY u.fahrlehrer_id IS NULL, umsatz_euro DESC;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 10 · Umsatz je Monat, Quartal, Halbjahr und Jahr
+-- Umsatz ist, was die Fahrschule berechnet, auch wenn es noch nicht bezahlt ist. Prüfgebühren sind nicht enthalten.
+-- ---------------------------------------------------------------------
+WITH umsatz AS (
+    SELECT a.beginn_am AS tag, 'Grundbetrag' AS herkunft,
+           fahrschule.preis_am(a.klasse_id, 'Grundbetrag', NULL, a.beginn_am) AS betrag
+    FROM fahrschule.ausbildung a
+    UNION ALL
+    SELECT f.beginn::date, 'Fahrstunden',
+           fahrschule.preis_am(a.klasse_id, 'Fahrstunde', f.stundenart_id, f.beginn::date) * f.dauer_min / 45
+    FROM fahrschule.fahrstunde f
+    JOIN fahrschule.ausbildung a USING (ausbildung_id)
+    WHERE f.status IN ('durchgeführt', 'nicht erschienen')
+    UNION ALL
+    SELECT p.datum, 'Vorstellung', fahrschule.preis_am(a.klasse_id, 'Vorstellung ' || p.art, NULL, p.datum)
+    FROM fahrschule.pruefung p
+    JOIN fahrschule.ausbildung a USING (ausbildung_id)
+)
+SELECT z.ebene, z.zeitraum,
+       round(sum(u.betrag), 2)                                                    AS umsatz_euro,
+       round(COALESCE(sum(u.betrag) FILTER (WHERE u.herkunft = 'Fahrstunden'), 0), 2) AS fahrstunden,
+       round(COALESCE(sum(u.betrag) FILTER (WHERE u.herkunft = 'Grundbetrag'), 0), 2) AS grundbetrag,
+       round(COALESCE(sum(u.betrag) FILTER (WHERE u.herkunft = 'Vorstellung'), 0), 2) AS vorstellung
+FROM umsatz u
+CROSS JOIN LATERAL (VALUES
+    ('0 gesamt',   DATE '2024-07-01',                    'gesamt'),
+    ('1 Jahr',     date_trunc('year', u.tag)::date,      to_char(u.tag, 'YYYY')),
+    ('2 Halbjahr', make_date(extract(year FROM u.tag)::int, CASE WHEN extract(month FROM u.tag) <= 6 THEN 1 ELSE 7 END, 1),
+                   to_char(u.tag, 'YYYY') || CASE WHEN extract(month FROM u.tag) <= 6 THEN ' H1' ELSE ' H2' END),
+    ('3 Quartal',  date_trunc('quarter', u.tag)::date,   to_char(u.tag, 'YYYY "Q"Q')),
+    ('4 Monat',    date_trunc('month', u.tag)::date,     to_char(u.tag, 'YYYY-MM'))
+) AS z (ebene, beginn, zeitraum)
+GROUP BY z.ebene, z.beginn, z.zeitraum
+ORDER BY z.ebene, z.beginn;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 11 · Durchschnittliche Führerscheinkosten je Klasse und über alle Klassen
+-- Sicht des Schülers: alles, was er der Fahrschule zahlt, mit Prüfgebühren. Nur abgeschlossene Ausbildungen.
+-- ---------------------------------------------------------------------
+SELECT COALESCE(k.kuerzel, 'alle Klassen')                                                       AS klasse,
+       count(*)                                                                                  AS abgeschlossen,
+       round(avg(ko.forderung), 2)                                                               AS kosten_schnitt,
+       round(percentile_cont(0.5) WITHIN GROUP (ORDER BY ko.forderung)::numeric, 2)              AS kosten_median
+FROM fahrschule.v_kontostand ko
+JOIN fahrschule.ausbildung a        USING (ausbildung_id)
+JOIN fahrschule.ausbildungsklasse k USING (klasse_id)
+JOIN fahrschule.pruefung p          ON p.ausbildung_id = a.ausbildung_id AND p.art = 'Praxis' AND p.bestanden
+GROUP BY ROLLUP (k.kuerzel)
+ORDER BY GROUPING(k.kuerzel), kosten_schnitt DESC;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 12 · Abbruchquote nach Halbjahr des Ausbildungsbeginns
+-- Abgebrochene geteilt durch beendete Ausbildungen (abgeschlossen oder abgebrochen). Laufende zählen nicht mit.
+-- ---------------------------------------------------------------------
+SELECT COALESCE(to_char(a.beginn_am, 'YYYY') || CASE WHEN extract(month FROM a.beginn_am) <= 6 THEN ' H1' ELSE ' H2' END,
+                'gesamt')                                                              AS beginn,
+       count(*)                                                                        AS begonnen,
+       count(p.ausbildung_id)                                                          AS abgeschlossen,
+       count(a.abbruch_am)                                                             AS abgebrochen,
+       count(*) - count(p.ausbildung_id) - count(a.abbruch_am)                         AS laeuft_noch,
+       round(100.0 * count(a.abbruch_am)
+             / nullif(count(a.abbruch_am) + count(p.ausbildung_id), 0), 1)             AS abbruch_prozent
+FROM fahrschule.ausbildung a
+LEFT JOIN fahrschule.pruefung p ON p.ausbildung_id = a.ausbildung_id AND p.art = 'Praxis' AND p.bestanden
+GROUP BY ROLLUP (to_char(a.beginn_am, 'YYYY') || CASE WHEN extract(month FROM a.beginn_am) <= 6 THEN ' H1' ELSE ' H2' END)
+ORDER BY 1;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 13 · Absagequote je Monat, Quartal, Halbjahr und Jahr
+-- Abgesagte geteilt durch alle geplanten Fahrstunden. Nicht erschienen steht getrennt, weil der Schüler dann zahlt.
+-- ---------------------------------------------------------------------
+SELECT z.ebene, z.zeitraum,
+       count(*)                                                                         AS geplant,
+       count(*) FILTER (WHERE f.status = 'abgesagt')                                    AS abgesagt,
+       round(100.0 * count(*) FILTER (WHERE f.status = 'abgesagt') / count(*), 1)       AS absage_prozent,
+       round(100.0 * count(*) FILTER (WHERE f.status = 'nicht erschienen') / count(*), 1) AS nicht_erschienen_prozent
+FROM fahrschule.fahrstunde f
+CROSS JOIN LATERAL (VALUES
+    ('0 gesamt',   DATE '2024-07-01',                       'gesamt'),
+    ('1 Jahr',     date_trunc('year', f.beginn)::date,      to_char(f.beginn, 'YYYY')),
+    ('2 Halbjahr', make_date(extract(year FROM f.beginn)::int, CASE WHEN extract(month FROM f.beginn) <= 6 THEN 1 ELSE 7 END, 1),
+                   to_char(f.beginn, 'YYYY') || CASE WHEN extract(month FROM f.beginn) <= 6 THEN ' H1' ELSE ' H2' END),
+    ('3 Quartal',  date_trunc('quarter', f.beginn)::date,   to_char(f.beginn, 'YYYY "Q"Q')),
+    ('4 Monat',    date_trunc('month', f.beginn)::date,     to_char(f.beginn, 'YYYY-MM'))
+) AS z (ebene, beginn, zeitraum)
+GROUP BY z.ebene, z.beginn, z.zeitraum
+ORDER BY z.ebene, z.beginn;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 14 und 15 · Einheiten bis zur bestandenen Praxisprüfung und Einheiten je Woche, je Fahrlehrer
+-- 14 ist die Leitfrage: nur Pkw, zugerechnet dem Stammfahrlehrer (wie Abfrage 3 in 04_abfragen.sql).
+-- 15 zählt, was der Fahrlehrer selbst gefahren ist, mit Praxisprüfungen und geteilt durch seine Wochen im Betrieb.
+-- ---------------------------------------------------------------------
+WITH bis_bestanden AS (
+    SELECT a.ausbildung_id, a.stammfahrlehrer_id AS fahrlehrer_id, sum(f.dauer_min) / 45.0 AS einheiten
+    FROM fahrschule.ausbildung a
+    JOIN fahrschule.ausbildungsklasse k USING (klasse_id)
+    JOIN fahrschule.pruefung p   ON p.ausbildung_id = a.ausbildung_id AND p.art = 'Praxis' AND p.bestanden
+    JOIN fahrschule.fahrstunde f ON f.ausbildung_id = a.ausbildung_id AND f.status = 'durchgeführt'
+                                AND f.beginn < p.datum + p.uhrzeit
+    WHERE k.kuerzel IN ('B', 'B197', 'B78')
+    GROUP BY a.ausbildung_id, a.stammfahrlehrer_id
+), einsatz AS (
+    SELECT fahrlehrer_id, sum(einheiten) AS einheiten
+    FROM fahrschule.v_einsatz
+    WHERE status = 'durchgeführt'
+    GROUP BY fahrlehrer_id
+)
+SELECT l.nachname                                                     AS fahrlehrer,
+       (SELECT count(*) FROM bis_bestanden b WHERE b.fahrlehrer_id = l.fahrlehrer_id)                AS bestanden,
+       (SELECT round(avg(b.einheiten), 1) FROM bis_bestanden b WHERE b.fahrlehrer_id = l.fahrlehrer_id) AS einheiten_bis_bestanden,
+       e.einheiten                                                    AS gefahrene_einheiten,
+       round(e.einheiten / ((LEAST(COALESCE(l.austritt_am, DATE '2026-06-30'), DATE '2026-06-30')
+                             - GREATEST(l.eintritt_am, DATE '2024-07-01') + 1) / 7.0), 1)            AS einheiten_je_woche
+FROM fahrschule.fahrlehrer l
+JOIN einsatz e USING (fahrlehrer_id)
+ORDER BY einheiten_bis_bestanden DESC;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 16 · Anteil der offenen Beträge an allen Forderungen
+-- ---------------------------------------------------------------------
+SELECT CASE WHEN p.ausbildung_id IS NOT NULL THEN 'abgeschlossen'
+            WHEN a.abbruch_am IS NOT NULL    THEN 'abgebrochen'
+            ELSE 'läuft noch' END                                     AS status,
+       sum(ko.forderung)::numeric(12,2)                               AS forderung_euro,
+       sum(ko.offen)::numeric(12,2)                                   AS offen_euro,
+       round(100 * sum(ko.offen) / sum(ko.forderung), 1)              AS offen_prozent
+FROM fahrschule.v_kontostand ko
+JOIN fahrschule.ausbildung a USING (ausbildung_id)
+LEFT JOIN fahrschule.pruefung p ON p.ausbildung_id = a.ausbildung_id AND p.art = 'Praxis' AND p.bestanden
+GROUP BY 1
+ORDER BY offen_euro DESC;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 17 · Abstand der Durchfallquote zum Bundesschnitt (KBA) steht in Abfrage 5 in 04_abfragen.sql
+-- ---------------------------------------------------------------------

@@ -29,7 +29,7 @@ flowchart LR
 | 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R21, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
 | 6. Daten | [docs/06_daten.md](docs/06_daten.md), [sql/03_datenqualitaet.sql](sql/03_datenqualitaet.sql), [musterdaten/README.md](musterdaten/README.md), [kba/README.md](kba/README.md) | Zwei Quellen: selbst erzeugte Musterdaten und die amtliche KBA-Prüfstatistik; Datenqualität beider Quellen mit Zahlen vorher und nachher, Gegenprobe, Abgleich der Durchfallquoten | 14 min |
 | 7. Abfragen | [docs/07_abfragen.md](docs/07_abfragen.md), [sql/04_abfragen.sql](sql/04_abfragen.sql) | Zehn fachliche Fragen, jeweils mit SQL, Ergebnis und Interpretation, dazu die Nachrechnung auf einem zweiten Weg | 15 min |
-| 8. Kennzahlen (BINT) | [docs/08_kennzahlen.md](docs/08_kennzahlen.md), [sql/06_kennzahlen.sql](sql/06_kennzahlen.sql) | Neun Kennzahlen: Definition, Ergebnis, was noch fehlt | 6 min |
+| 8. Kennzahlen (BINT) | [docs/08_kennzahlen.md](docs/08_kennzahlen.md), [sql/06_kennzahlen.sql](sql/06_kennzahlen.sql) | Siebzehn Kennzahlen: Definition, Ergebnis, Vorschlag fürs Dashboard, was noch fehlt | 12 min |
 | Dashboards (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
 | KI-Nutzung | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
 
@@ -54,7 +54,7 @@ flowchart LR
 | # | Abgabepunkt | Stand |
 |---|---|---|
 | 1 | Datenbasis beschrieben und aufbereitet | ✅ Zwei Quellen beschrieben, Datenqualität der KBA-Daten geprüft; Unsauberkeiten der Musterdaten gefunden und im Schema `bereinigt` behoben, mit Zahlen vorher und nachher (06 · Abschnitt 6.5, 21.12.2026). PLZ und Ort passten nicht zusammen, das ist im Skript behoben und neu geladen (31.12.2026) |
-| 2 | Kennzahlen definiert und begründet | 🟡 Sechs von neun Kennzahlen definiert und berechnet (08), Kosten und Materialien fehlen im Modell; Begründung im Team abstimmen |
+| 2 | Kennzahlen definiert und begründet | 🟡 Siebzehn Kennzahlen definiert, vierzehn davon berechnet (08), Kosten und Materialien fehlen im Modell; Begründung im Team abstimmen |
 | 3 | Sternschema | ⏳ |
 | 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
 | 5 | Eine Kennzahl auf zweitem Weg gegengerechnet | ⏳ |

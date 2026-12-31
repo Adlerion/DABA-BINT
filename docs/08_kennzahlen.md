@@ -17,6 +17,14 @@ Die Abfragen stehen in [`sql/06_kennzahlen.sql`](../sql/06_kennzahlen.sql). Sie 
 | 7 | Kosten je Fahrzeug | feste Kosten je Monat plus Kosten je Einheit | ❌ Kosten fehlen im Modell |
 | 8 | Kosten je Fahrlehrer | vergütete Einheiten mal Stundenlohn, dazu Theorieunterricht | ❌ Stundenlohn fehlt im Modell |
 | 9 | Anzahl an Materialien | Unterschriftenfelder, Anträge BF17, Fahrschul-Apps | 🟡 nur Anträge BF17 ableitbar |
+| 10 | Umsatz je Zeitraum | Grundbeträge, Fahrstunden und Vorstellungen zur Prüfung, ohne Prüfgebühren | ✅ berechnet |
+| 11 | Durchschnittliche Führerscheinkosten | alles, was ein Schüler bis zum Bestehen zahlt, je Klasse und über alle Klassen | ✅ berechnet |
+| 12 | Abbruchquote | abgebrochene durch beendete Ausbildungen | ✅ berechnet |
+| 13 | Absagequote je Zeitraum | abgesagte durch geplante Fahrstunden | ✅ berechnet |
+| 14 | Einheiten bis zur bestandenen Praxisprüfung | Einheiten vor dem Bestehen, je Stammfahrlehrer, nur Pkw (**Leitfrage**) | ✅ ergänzt |
+| 15 | Einheiten je Woche und Fahrlehrer | selbst gefahrene Einheiten durch Wochen im Betrieb | ✅ ergänzt |
+| 16 | Anteil offener Beträge | noch offen durch berechnet | ✅ ergänzt |
+| 17 | Abstand zum Bundesschnitt | eigene Durchfallquote minus KBA-Quote | ✅ ergänzt |
 
 ## 8.2 Die berechneten Kennzahlen
 
@@ -110,6 +118,111 @@ Hier zählt nicht der Stammfahrlehrer, sondern wer die Stunde wirklich gefahren 
 
 **Einordnung:** Ein hoher Anteil heißt vor allem, dass jemand viel fährt. Über die Qualität sagt er nichts. Wagenknecht kam erst am 17.10.2024 dazu und Schaaf ging am 26.01.2026, ihre Anteile sind deshalb nicht direkt vergleichbar. Grundbetrag und Vorstellung zur Theorieprüfung lassen sich keinem Fahrlehrer zuordnen.
 
+### Kennzahl 10: Umsatz
+
+Es gilt dieselbe Festlegung wie bei Kennzahl 6: Umsatz ist, was wir berechnet haben, ohne Prüfgebühren.
+
+| Quartal | Umsatz in € | Fahrstunden | Grundbetrag | Vorstellung zur Prüfung |
+|---|---|---|---|---|
+| 2024 Q3 | 55.350,00 | 34.760,00 | 19.950,00 | 640,00 |
+| 2024 Q4 | 105.740,00 | 84.910,00 | 11.600,00 | 9.230,00 |
+| 2025 Q1 | 85.270,00 | 62.320,00 | 7.600,00 | 15.350,00 |
+| 2025 Q2 | 86.120,00 | 61.940,00 | 14.400,00 | 9.780,00 |
+| 2025 Q3 | 113.215,00 | 84.925,00 | 15.350,00 | 12.940,00 |
+| 2025 Q4 | 127.375,00 | 98.395,00 | 13.350,00 | 15.630,00 |
+| 2026 Q1 | 119.663,25 | 89.024,25 | 13.912,50 | 16.726,50 |
+| 2026 Q2 | 108.816,75 | 84.047,25 | 10.290,00 | 14.479,50 |
+| **gesamt** | **801.550,00** | **600.321,50** | **106.452,50** | **94.776,00** |
+
+**Einordnung:** Drei Viertel des Umsatzes kommen aus Fahrstunden. Das erste Halbjahr 2026 bringt 228.480 €, das sind 33 % mehr als im ersten Halbjahr 2025 (171.390 €). Dahinter stecken vor allem mehr Fahrstunden (1.960 statt 1.560 geplante). Dazu kommen die Preise, die seit dem 01.01.2026 um 5 % höher sind.
+
+### Kennzahl 11: Durchschnittliche Führerscheinkosten
+
+Das ist die Sicht des Schülers: alles, was er bis zur bestandenen Prüfung an die Fahrschule zahlt, mit Prüfgebühren.
+
+| Klasse | Abgeschlossen | Kosten im Schnitt in € | Median in € |
+|---|---|---|---|
+| B197 | 53 | 4.387,09 | 4.175,74 |
+| B | 59 | 4.032,61 | 3.815,41 |
+| A80 | 6 | 3.806,47 | 3.677,91 |
+| A | 5 | 3.687,28 | 3.565,41 |
+| B78 | 14 | 3.628,50 | 3.454,45 |
+| A1 | 11 | 3.048,91 | 3.095,41 |
+| A2 | 11 | 2.890,68 | 2.901,16 |
+| A-Aufstieg | 6 | 2.071,66 | 1.974,33 |
+| BE | 12 | 1.783,77 | 1.708,33 |
+| A2-Aufstieg | 7 | 1.718,08 | 1.885,33 |
+| AM | 10 | 1.603,17 | 1.517,95 |
+| **alle Klassen** | **194** | **3.555,38** | **3.522,66** |
+
+**Einordnung:** Der Wert über alle Klassen (3.555 €) hängt stark davon ab, wie viele Pkw- und wie viele Zweiradschüler wir haben. Niemand zahlt genau diesen Preis. Als einzelne Zahl im Dashboard taugt er nur mit einem Filter auf die Klasse.
+
+### Kennzahl 12: Abbruchquote
+
+Gerechnet wird mit beendeten Ausbildungen: abgebrochene geteilt durch abgebrochene plus abgeschlossene. Laufende zählen nicht mit, weil ihr Ausgang noch offen ist.
+
+| Beginn der Ausbildung | Begonnen | Abgeschlossen | Abgebrochen | Läuft noch | Abbruchquote in % |
+|---|---|---|---|---|---|
+| 2024 H2 | 75 | 68 | 7 | 0 | 9,3 |
+| 2025 H1 | 54 | 49 | 5 | 0 | 9,3 |
+| 2025 H2 | 70 | 63 | 6 | 1 | 8,7 |
+| 2026 H1 | 55 | 14 | 2 | 39 | 12,5 |
+| **gesamt** | **254** | **194** | **20** | **40** | **9,3** |
+
+**Einordnung:** Rund jede elfte beendete Ausbildung wird abgebrochen, über die Zeit ändert sich daran nichts. Der Wert für das erste Halbjahr 2026 ist noch nicht brauchbar, weil 39 der 55 Ausbildungen laufen. Einen Grund für den Abbruch speichern wir nicht.
+
+### Kennzahl 13: Absagequote
+
+| Quartal | Geplante Fahrstunden | Abgesagt | Absagequote in % | Nicht erschienen in % |
+|---|---|---|---|---|
+| 2024 Q3 | 454 | 30 | 6,6 | 3,3 |
+| 2024 Q4 | 951 | 50 | 5,3 | 3,8 |
+| 2025 Q1 | 805 | 91 | 11,3 | 3,6 |
+| 2025 Q2 | 755 | 36 | 4,8 | 2,8 |
+| 2025 Q3 | 1.012 | 42 | 4,2 | 2,7 |
+| 2025 Q4 | 1.203 | 87 | 7,2 | 3,6 |
+| 2026 Q1 | 1.021 | 67 | 6,6 | 2,4 |
+| 2026 Q2 | 939 | 37 | 3,9 | 3,3 |
+| **gesamt** | **7.140** | **440** | **6,2** | **3,2** |
+
+**Einordnung:** Im ersten Quartal 2025 ist die Quote am höchsten. Dort liegen der eingebaute Winterzuschlag und die Glatteiswoche. „Nicht erschienen“ steht getrennt, weil der Schüler dann trotzdem zahlt.
+
+### Kennzahl 14 und 15: Einheiten bis zur bestandenen Prüfung und Einheiten je Woche
+
+Diese beiden haben wir ergänzt. Kennzahl 14 ist unsere Leitfrage und fehlte in der Liste. Sie gilt für Pkw-Ausbildungen und den Stammfahrlehrer. Kennzahl 15 zählt, was der Fahrlehrer selbst gefahren ist (mit Praxisprüfungen), geteilt durch seine Wochen im Betrieb.
+
+| Fahrlehrer | Bestandene Ausbildungen | Einheiten bis zum Bestehen | Gefahrene Einheiten | Einheiten je Woche |
+|---|---|---|---|---|
+| Wagenknecht | 4 | 49,8 | 566 | 6,4 |
+| Peukert | 5 | 49,2 | 692 | 6,6 |
+| Röhricht | 10 | 46,4 | 543 | 5,2 |
+| Schinke | 8 | 42,9 | 850 | 8,2 |
+| Wilmsen | 7 | 42,1 | 444 | 4,3 |
+| Hauffer | 20 | 41,8 | 1.031 | 9,9 |
+| Weitzel | 14 | 41,8 | 1.124 | 10,8 |
+| Schaaf | 7 | 39,1 | 344 | 4,2 |
+| Dobes | 8 | 37,9 | 480 | 4,6 |
+| Ziegert | 15 | 37,1 | 739 | 7,1 |
+| Rogge | 15 | 36,9 | 1.095 | 10,5 |
+| Juncken | 13 | 35,0 | 645 | 6,2 |
+
+**Einordnung:** Die Leitfrage ist in [Schritt 7](07_abfragen.md), Abfrage 3 ausführlich besprochen. Kennzahl 15 zeigt eine **Schwäche unserer Musterdaten**: Selbst Weitzel fährt nur 10,8 Einheiten pro Woche, das sind rund acht Stunden. Für zwölf Fahrlehrer gibt es viel zu wenige Schüler. Mit einem vollen Gehalt je Fahrlehrer käme bei Kennzahl 8 deshalb ein hoher Verlust heraus, der nur an den Musterdaten liegt.
+
+### Kennzahl 16: Anteil offener Beträge
+
+| Ausbildung | Berechnet in € | Noch offen in € | Offen in % |
+|---|---|---|---|
+| abgeschlossen | 689.743,19 | 35.852,49 | 5,2 |
+| läuft noch | 96.230,04 | 25.202,21 | 26,2 |
+| abgebrochen | 60.967,64 | 7.884,81 | 12,9 |
+| **gesamt** | **846.940,87** | **68.939,51** | **8,1** |
+
+**Einordnung:** Bei laufenden Ausbildungen ist ein offener Betrag normal, weil wir monatlich abrechnen. Wichtig sind die beiden anderen Zeilen: Diese Schüler kommen nicht mehr in die Fahrschule.
+
+### Kennzahl 17: Abstand zum Bundesschnitt
+
+Unsere Durchfallquote minus die Quote des KBA, in Prozentpunkten. Zahlen und Abfrage stehen in [Schritt 7](07_abfragen.md), Abfrage 5. Diese Kennzahl bringt unsere zweite Datenquelle ins Dashboard. Weil das Skript die KBA-Werte als Vorgabe nutzt, prüft sie bei uns vor allem das Skript.
+
 ## 8.3 Was für die Kennzahlen 7 bis 9 fehlt
 
 Zu Kosten und Materialien steht nichts in der Datenbank. Erfundene Werte tragen wir nicht stillschweigend ein. Wir brauchen eine Quelle oder eine Annahme, die das Team begründen kann.
@@ -117,14 +230,37 @@ Zu Kosten und Materialien steht nichts in der Datenbank. Erfundene Werte tragen 
 | Kennzahl | Schon vorhanden | Fehlt |
 |---|---|---|
 | 7 · Kosten je Fahrzeug | Einheiten und Monate im Betrieb je Fahrzeug (Abfrage 10 in Schritt 7) | feste Kosten je Monat (Leasing oder Abschreibung, Versicherung, Steuer) und Kosten je Einheit (Kraftstoff oder Strom, Verschleiß), je Fahrzeugart |
-| 8 · Kosten je Fahrlehrer | vergütete Einheiten mit 25 % Zuschlag für Prüfungsfahrten (Sicht `v_einsatz`), gehaltene Theoriestunden | Lohn je Einheit und Aufschlag für Sozialabgaben |
+| 8 · Kosten je Fahrlehrer | vergütete Einheiten mit 25 % Zuschlag für Prüfungsfahrten (Sicht `v_einsatz`), gehaltene Theoriestunden | Lohn je Einheit und Aufschlag für Sozialabgaben (kein volles Gehalt, siehe Kennzahl 15) |
 | 9 · Materialien | 50 Ausbildungen mit begleitetem Fahren, also 50 Anträge BF17 | Bestand und Verbrauch: Zahl der Unterschriftenfelder und der App-Zugänge |
 
 Bei Kennzahl 9 ist noch offen, was genau gezählt werden soll: der Bestand der Fahrschule oder der Verbrauch je Schüler.
 
 Mit den Kosten ließe sich auch sagen, was von einem Fahrlehrer übrig bleibt: Umsatz (Kennzahl 6) minus Kosten (Kennzahl 8).
 
-## 8.4 Wie wir gerechnet und geprüft haben
+## 8.4 Welche Kennzahlen ins Dashboard gehören (Vorschlag)
+
+Siebzehn Kennzahlen sind für ein Dashboard zu viele. Gut ist eine Kennzahl für uns, wenn sie bei der Leitfrage hilft, wenn genug Daten dahinterstehen und wenn die Fahrschule danach etwas anders machen kann. Der Vorschlag kommt von Claude, das Team entscheidet.
+
+| Rang | Kennzahl | Warum |
+|---|---|---|
+| **Kern** | 14 · Einheiten bis zum Bestehen | beantwortet die Leitfrage direkt |
+| **Kern** | 4 · Durchfallquote je Fahrlehrer | zeigt neben Kennzahl 14, ob wenige Stunden gut sind oder nur zu früh geprüft wurde |
+| **Kern** | 1 und 3 mit 17 · Durchfallquoten mit Bundesschnitt | ordnet unsere Zahlen ein und nutzt die zweite Datenquelle |
+| **Kern** | 5 · Durchlaufzeit | für Schüler und Planung wichtig, leicht zu verstehen |
+| **Kern** | 10 · Umsatz | zeigt, wie es dem Betrieb geht |
+| **Kern** | 13 · Absagequote | die Fahrschule kann direkt handeln, zum Beispiel mit einer Stornoregel |
+| Ergänzung | 2 · Neuanmeldungen | erklärt den Umsatz der nächsten Monate |
+| Ergänzung | 11 · Führerscheinkosten | gut für die Beratung, aber nur je Klasse |
+| Ergänzung | 12 · Abbruchquote | wichtig, aber nur 20 Fälle und kein Grund gespeichert |
+| Ergänzung | 15 · Einheiten je Woche | nötig, um Umsatz und Kosten je Fahrlehrer fair zu vergleichen |
+| Ergänzung | 16 · Offene Beträge | die Fahrschule kann direkt mahnen |
+| Schwach | 6 · Umsatzanteil je Fahrlehrer | zeigt fast nur, wer viel fährt; mit Kosten (8) wird daraus ein Ergebnis je Fahrlehrer |
+| Offen | 7 und 8 · Kosten | fachlich sehr gut, aber bisher ohne Daten |
+| Schwach | 9 · Materialien | reine Bestandszahl, hilft bei der Leitfrage nicht |
+
+**Die Geschichte dahinter:** Ziegert braucht wenige Einheiten bis zum Bestehen (37,1) und wirkt damit gut. Die Durchfallquote von 62,5 % zeigt die andere Seite. Rogge braucht mit 36,9 fast gleich wenige Einheiten, dort fallen aber nur 18,8 % durch. Erst beide Kennzahlen zusammen beantworten die Leitfrage. Hinter beiden Fahrlehrern stehen je 16 Erstversuche, also eher viele für unsere Daten.
+
+## 8.5 Wie wir gerechnet und geprüft haben
 
 Alle Abfragen liefen auf einer lokalen Kopie mit denselben Musterdaten wie in Supabase. Danach haben wir die Zahlen mit einem JavaScript-Programm nachgerechnet, das nur die Rohzeilen liest:
 
@@ -135,6 +271,13 @@ Alle Abfragen liefen auf einer lokalen Kopie mit denselben Musterdaten wie in Su
 | 4 | Erstversuche und Durchgefallene, alle 12 Fahrlehrer | gleich |
 | 5 | Schnitt und Median für alle Ausbildungen und für beide Pkw-Gruppen | gleich |
 | 6 | Umsatz und Anteil, alle 12 Fahrlehrer | gleich |
+| 10 | Umsatz, alle Quartale und gesamt | gleich |
+| 11 | Schnitt und Median, alle Klassen | gleich (auf 1 Cent) |
+| 12 | Ausbildungen und Quote, alle Halbjahre | gleich |
+| 13 | Fahrstunden und Quoten, alle Quartale | gleich |
+| 14 und 17 | schon in Schritt 7 nachgerechnet (Abfragen 3 und 5) | gleich |
+| 15 | Einheiten gesamt und je Woche, alle 12 Fahrlehrer | gleich |
+| 16 | berechnete und offene Beträge, alle Gruppen | gleich |
 
 Für den Umsatz gibt es noch eine dritte Probe: Alle Forderungen aus `v_kontostand` minus die Prüfgebühren ergeben ebenfalls 801.550,00 €.
 
