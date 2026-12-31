@@ -115,7 +115,8 @@ flowchart LR
 | 4. Logischer Entwurf: relationales Modell mit Diagramm, alle Tabellen | [04_relationales_modell.md](04_relationales_modell.md) |
 | 5. Physischer Entwurf: PostgreSQL, Geschäftsregeln, Ausbildungsstand | [05_physisches_modell.md](05_physisches_modell.md) und [`sql/01_schema.sql`](../sql/01_schema.sql) |
 | 6. Daten: Musterdaten und KBA-Prüfstatistik, Datenqualität, Abgleich | [06_daten.md](06_daten.md) |
-| 7. Auswertung (BINT) | [bi/](../bi/) |
+| 7. Abfragen zu fachlichen Fragen | [07_abfragen.md](07_abfragen.md) |
+| 8. Auswertung (BINT) | [bi/](../bi/) |
 
 Wie wir die KI eingesetzt haben, steht in [ki_transparenz.md](ki_transparenz.md).
 

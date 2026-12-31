@@ -28,7 +28,8 @@ flowchart LR
 | 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom ER-Modell und 3NF-Ergebnis zu den Tabellen, Diagramm des relationalen Modells, alle Tabellen und Attribute | 7 min |
 | 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R20, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
 | 6. Daten | [docs/06_daten.md](docs/06_daten.md), [sql/03_datenqualitaet.sql](sql/03_datenqualitaet.sql), [musterdaten/README.md](musterdaten/README.md), [kba/README.md](kba/README.md) | Zwei Quellen: selbst erzeugte Musterdaten und die amtliche KBA-Prüfstatistik; Datenqualität beider Quellen mit Zahlen vorher und nachher, Gegenprobe, Abgleich der Durchfallquoten | 14 min |
-| 7. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
+| 7. Abfragen | [docs/07_abfragen.md](docs/07_abfragen.md), [sql/04_abfragen.sql](sql/04_abfragen.sql) | Zehn fachliche Fragen, jeweils mit SQL, Ergebnis und Interpretation, dazu die Nachrechnung auf einem zweiten Weg | 15 min |
+| 8. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
 | KI-Nutzung | [docs/ki_transparenz.md](docs/ki_transparenz.md) | Was die KI gemacht hat, wo sie falsch lag und was **wir noch selbst ausfüllen** müssen | 5 min |
 
 ---
@@ -44,7 +45,7 @@ flowchart LR
 | 3 | Normalisierung bis 3NF, Schritte dokumentiert | ✅ Entwurf | 03 |
 | 4 | Relationales Modell und angelegte Datenbank | ✅ Überarbeitet am 15.12.2026 (Lehrberechtigung, Klassen, Anhänger, Preise, Zahlungen, Sehtest/Erste Hilfe, begleitetes Fahren), lokal getestet und in Supabase angelegt; Fahrerlaubnisklassen, Aufstieg, A80, Theorieunterricht mit Anwesenheit, R16–R19 und Ausbildungsstand als Checkliste ebenfalls am 15.12.2026 eingespielt; Begleitfahrzeug bei Zweirädern (R20), AM ab 15 und gespeicherter Ausbildungsstand am 15.12.2026 neu aufgesetzt | 04, 05, sql/01_schema.sql |
 | 5 | Daten geladen (Musterdaten mit Skript und Begründung) | ✅ Skript an das überarbeitete Schema angepasst, Daten in Supabase geladen (15.12.2026); ✅ zweite Quelle KBA-Prüfstatistik aufbereitet, geprüft und in Supabase eingespielt (Schema `kba`, 21.12.2026); 🟡 Begründung der Annahmen fehlt | 06, musterdaten/, kba/ |
-| 6 | Abfragen, die fachliche Fragen beantworten | ⏳ Erste Bausteine vorhanden | 05 · Abschnitt 5.3 |
+| 6 | Abfragen, die fachliche Fragen beantworten | ✅ Zehn Abfragen mit Ergebnis und Interpretation, lokal getestet und nachgerechnet (31.12.2026); Interpretation im Team abstimmen | 07, sql/04_abfragen.sql |
 | – | KI-Transparenz | 🟡 Begonnen, Team muss ergänzen | ki_transparenz.md |
 
 ### BINT
@@ -100,23 +101,24 @@ DABA-BINT/
 │   ├── relationales_modell.svg  ← Tabellendiagramm, eingebunden in 04
 │   ├── 05_physisches_modell.md
 │   ├── 06_daten.md
+│   ├── 07_abfragen.md
 │   └── ki_transparenz.md
 ├── sql/
 │   ├── 01_schema.sql          ← Schema fahrschule (Betrieb der Fahrschule)
 │   ├── 02_kba.sql             ← Schema kba (KBA-Prüfstatistik, Vergleichssichten)
-│   └── 03_datenqualitaet.sql  ← Schema bereinigt (Prüfregeln, Bereinigung, vorher und nachher)
+│   ├── 03_datenqualitaet.sql  ← Schema bereinigt (Prüfregeln, Bereinigung, vorher und nachher)
+│   └── 04_abfragen.sql        ← zehn Abfragen zu fachlichen Fragen (nur lesend)
 ├── musterdaten/
 │   ├── README.md              ← Schritt 6: was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
 │   ├── musterdaten_fahrschule.py
 │   ├── musterdaten_fahrschule.ipynb   ← dasselbe für Google Colab (aus der .py erzeugt)
 │   └── sql/                   ← dieselben Daten als SQL für den Supabase-Editor (daten_1 bis daten_3) und das Skript, das sie erzeugt
 ├── kba/                       ← zweite Datenquelle: KBA-Rohdateien, Aufbereitungsskript, CSV und SQL
-└── bi/                        ← Schritt 7: Aufbereitung für die Dashboards
+└── bi/                        ← Schritt 8: Aufbereitung für die Dashboards
 ```
 
 ## Nächste Schritte
 
 1. **Team:** die offenen Punkte in `01_vorueberlegungen.md`, Abschnitt 1.5, entscheiden
 2. **Team:** die Annahmen in Teil 1 des Musterdaten-Skripts prüfen und in eigenen Worten begründen
-3. SQL-Abfragen für DABA-Punkt 6
-4. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung
+3. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung

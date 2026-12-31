@@ -155,4 +155,4 @@ SELECT * FROM bereinigt.v_ort_pruefung;     -- PLZ gegen Ort
 SELECT * FROM bereinigt.fahrschueler WHERE email_status <> 'unverändert' OR telefon_status <> 'unverändert';
 ```
 
-**Weiter:** [Schritt 7: Auswertung (BINT)](../bi/)
+**Weiter:** [Schritt 7: Abfragen](07_abfragen.md)

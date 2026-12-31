@@ -95,7 +95,7 @@ SELECT * FROM fahrschule.v_pruefung_versuch WHERE versuch_nr = 1;
 SELECT * FROM fahrschule.v_kontostand WHERE offen > 0 ORDER BY offen DESC;
 ```
 
-Diese Abfragen können wir für DABA-Punkt 6 („Abfragen, die fachliche Fragen beantworten") direkt wiederverwenden.
+Zehn ausgearbeitete Abfragen mit Ergebnis und Interpretation (DABA-Punkt 6) stehen in [Schritt 7](07_abfragen.md).
 
 ## 5.4 Zweites Schema für die KBA-Statistik
 
