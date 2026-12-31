@@ -124,6 +124,106 @@ ORDER BY u.fahrlehrer_id IS NULL, umsatz_euro DESC;
 
 
 -- ---------------------------------------------------------------------
+-- Kennzahl 7 · Kosten je Fahrzeug
+-- Die Kosten sind Annahmen (docs/08_kennzahlen.md, Abschnitt 8.3) und stehen nur hier, nicht in der Datenbank.
+-- Gezählt werden alle drei Rollen: vom Schüler gefahren, als Anhänger und als Begleitfahrzeug.
+-- ---------------------------------------------------------------------
+WITH annahme (fahrzeugart, fest_je_monat, je_km) AS (
+    VALUES ('Pkw',            580.00, 0.25),    -- aus der ADAC-Tabelle berechnet
+           ('Motorrad',       150.00, 0.15),    -- Schätzung ohne Quelle
+           ('Leichtkraftrad',  60.00, 0.15),    -- Schätzung ohne Quelle
+           ('Kleinkraftrad',   60.00, 0.15),    -- Schätzung ohne Quelle
+           ('Anhänger',        30.00, 0.02)     -- Schätzung ohne Quelle
+), strecke (km_je_einheit) AS (
+    VALUES (25)                                 -- MOVING-Branchenreport 2018
+), betrieb AS (
+    SELECT fahrzeug_id, kennzeichen, fahrzeugart,
+           (LEAST(COALESCE(in_betrieb_bis, DATE '2026-06-30'), DATE '2026-06-30')
+            - GREATEST(in_betrieb_ab, DATE '2024-07-01') + 1) / 30.4375 AS monate
+    FROM fahrschule.fahrzeug
+), nutzung AS (
+    SELECT r.fahrzeug_id, sum(e.einheiten) AS einheiten
+    FROM fahrschule.v_einsatz e
+    CROSS JOIN LATERAL (VALUES (e.fahrzeug_id), (e.anhaenger_id), (e.begleitfahrzeug_id)) AS r (fahrzeug_id)
+    WHERE e.status = 'durchgeführt' AND r.fahrzeug_id IS NOT NULL
+    GROUP BY r.fahrzeug_id
+), kosten AS (
+    SELECT b.kennzeichen, b.fahrzeugart, b.monate, COALESCE(n.einheiten, 0) AS einheiten,
+           b.monate * a.fest_je_monat                                   AS fest,
+           COALESCE(n.einheiten, 0) * s.km_je_einheit * a.je_km         AS variabel
+    FROM betrieb b
+    JOIN annahme a USING (fahrzeugart)
+    CROSS JOIN strecke s
+    LEFT JOIN nutzung n USING (fahrzeug_id)
+)
+SELECT COALESCE(kennzeichen, 'gesamt')                                  AS kennzeichen,
+       CASE WHEN kennzeichen IS NOT NULL THEN min(fahrzeugart) END      AS fahrzeugart,
+       round(sum(monate), 1)                                            AS monate,
+       sum(einheiten)                                                   AS einheiten,
+       round(sum(fest))                                                 AS fest_euro,
+       round(sum(variabel))                                             AS variabel_euro,
+       round(sum(fest + variabel))                                      AS kosten_euro,
+       round(sum(fest + variabel) / nullif(sum(einheiten), 0), 2)       AS euro_je_einheit
+FROM kosten
+GROUP BY ROLLUP (kennzeichen)
+ORDER BY GROUPING(kennzeichen), kosten_euro DESC;
+
+
+-- ---------------------------------------------------------------------
+-- Kennzahl 8 · Kosten je Fahrlehrer und was vom Umsatz übrig bleibt
+-- Kosten: vergütete Einheiten (Prüfungsfahrt mit 25 % Zuschlag) und Theorieunterricht, jeweils zum selben Satz.
+-- Umsatz wie in Kennzahl 6, hier ohne 19 % Umsatzsteuer. Vom Rest gehen noch Fahrzeuge, Räume und Verwaltung ab.
+-- ---------------------------------------------------------------------
+WITH annahme (lohn_je_einheit, arbeitgeber_faktor, umsatzsteuer) AS (
+    VALUES (21.60, 1.4455, 1.19)                -- MOVING 2025, DVPI 2024, gesetzlicher Steuersatz
+), praxis AS (
+    SELECT fahrlehrer_id, sum(verguetete_einheiten) AS einheiten
+    FROM fahrschule.v_einsatz
+    WHERE status = 'durchgeführt'
+    GROUP BY fahrlehrer_id
+), theorie AS (
+    SELECT fahrlehrer_id, sum(dauer_min) / 45.0 AS einheiten
+    FROM fahrschule.theoriestunde
+    GROUP BY fahrlehrer_id
+), umsatz AS (
+    SELECT u.fahrlehrer_id, sum(u.betrag) AS betrag
+    FROM (
+        SELECT f.fahrlehrer_id,
+               fahrschule.preis_am(a.klasse_id, 'Fahrstunde', f.stundenart_id, f.beginn::date) * f.dauer_min / 45 AS betrag
+        FROM fahrschule.fahrstunde f
+        JOIN fahrschule.ausbildung a USING (ausbildung_id)
+        WHERE f.status IN ('durchgeführt', 'nicht erschienen')
+        UNION ALL
+        SELECT p.fahrlehrer_id, fahrschule.preis_am(a.klasse_id, 'Vorstellung Praxis', NULL, p.datum)
+        FROM fahrschule.pruefung p
+        JOIN fahrschule.ausbildung a USING (ausbildung_id)
+        WHERE p.art = 'Praxis'
+    ) u
+    GROUP BY u.fahrlehrer_id
+), je_fahrlehrer AS (
+    SELECT l.nachname,
+           COALESCE(p.einheiten, 0)                                                          AS praxis_einheiten,
+           COALESCE(t.einheiten, 0)                                                          AS theorie_einheiten,
+           (COALESCE(p.einheiten, 0) + COALESCE(t.einheiten, 0)) * n.lohn_je_einheit * n.arbeitgeber_faktor AS kosten,
+           COALESCE(u.betrag, 0) / n.umsatzsteuer                                            AS umsatz_netto
+    FROM fahrschule.fahrlehrer l
+    CROSS JOIN annahme n
+    LEFT JOIN praxis p  USING (fahrlehrer_id)
+    LEFT JOIN theorie t USING (fahrlehrer_id)
+    LEFT JOIN umsatz u  USING (fahrlehrer_id)
+)
+SELECT COALESCE(nachname, 'gesamt')                AS fahrlehrer,
+       sum(praxis_einheiten)                       AS verguetete_einheiten,
+       round(sum(theorie_einheiten))               AS theorie_einheiten,
+       round(sum(kosten))                          AS kosten_euro,
+       round(sum(umsatz_netto))                    AS umsatz_netto_euro,
+       round(sum(umsatz_netto - kosten))           AS rest_euro
+FROM je_fahrlehrer
+GROUP BY ROLLUP (nachname)
+ORDER BY GROUPING(nachname), rest_euro DESC;
+
+
+-- ---------------------------------------------------------------------
 -- Kennzahl 10 · Umsatz je Monat, Quartal, Halbjahr und Jahr
 -- Umsatz ist, was die Fahrschule berechnet, auch wenn es noch nicht bezahlt ist. Prüfgebühren sind nicht enthalten.
 -- ---------------------------------------------------------------------

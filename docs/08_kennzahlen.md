@@ -14,8 +14,8 @@ Die Abfragen stehen in [`sql/06_kennzahlen.sql`](../sql/06_kennzahlen.sql). Sie 
 | 4 | Durchfallquote je Fahrlehrer | nicht bestandene durch alle Erstversuche in der Praxis, nur Pkw, je Stammfahrlehrer | ✅ berechnet |
 | 5 | Durchlaufzeit | Tage von Ausbildungsbeginn bis zur bestandenen Praxisprüfung | ✅ berechnet |
 | 6 | Umsatzanteil je Fahrlehrer | Umsatz aus eigenen Fahrstunden und begleiteten Praxisprüfungen durch den gesamten Umsatz | ✅ berechnet |
-| 7 | Kosten je Fahrzeug | feste Kosten je Monat plus Kosten je Einheit | 🟡 Annahmen vorgeschlagen (8.3) |
-| 8 | Kosten je Fahrlehrer | vergütete Einheiten mal Stundenlohn, dazu Theorieunterricht | 🟡 Annahmen vorgeschlagen (8.3) |
+| 7 | Kosten je Fahrzeug | feste Kosten je Monat plus Kosten je Einheit | ✅ berechnet mit Annahmen (8.3) |
+| 8 | Kosten je Fahrlehrer | vergütete Einheiten mal Kosten je Einheit, dazu Theorieunterricht | ✅ berechnet mit Annahmen (8.3) |
 | 9 | Anzahl an Materialien | Unterschriftenfelder, Anträge BF17, Fahrschul-Apps | 🟡 nur Anträge BF17 ableitbar |
 | 10 | Umsatz je Zeitraum | Grundbeträge, Fahrstunden und Vorstellungen zur Prüfung, ohne Prüfgebühren | ✅ berechnet |
 | 11 | Durchschnittliche Führerscheinkosten | alles, was ein Schüler bis zum Bestehen zahlt, je Klasse und über alle Klassen | ✅ berechnet |
@@ -117,6 +117,57 @@ Hier zählt nicht der Stammfahrlehrer, sondern wer die Stunde wirklich gefahren 
 | **gesamt** | **801.550,00** | **100** | **100** |
 
 **Einordnung:** Ein hoher Anteil heißt vor allem, dass jemand viel fährt. Über die Qualität sagt er nichts. Wagenknecht kam erst am 17.10.2024 dazu und Schaaf ging am 26.01.2026, ihre Anteile sind deshalb nicht direkt vergleichbar. Grundbetrag und Vorstellung zur Theorieprüfung lassen sich keinem Fahrlehrer zuordnen.
+
+### Kennzahl 7: Kosten je Fahrzeug
+
+Gerechnet wird mit den Annahmen aus Abschnitt 8.3: feste Kosten je Monat plus Kosten je Kilometer. Einheiten als Begleitfahrzeug zählen mit.
+
+| Kennzeichen | Art | Monate | Einheiten | Feste Kosten in € | Kosten nach Strecke in € | Gesamt in € | Je Einheit in € |
+|---|---|---|---|---|---|---|---|
+| SHL-FS 101 | Pkw | 24,0 | 3.194 | 13.910 | 19.963 | 33.873 | 10,61 |
+| SHL-FS 205 | Pkw | 24,0 | 2.605 | 13.910 | 16.281 | 30.192 | 11,59 |
+| SHL-FS 103 | Pkw | 24,0 | 901 | 13.910 | 5.631 | 19.542 | 21,69 |
+| SHL-FS 206 | Pkw | 24,0 | 640 | 13.910 | 4.000 | 17.910 | 27,99 |
+| SHL-FS 104 | Pkw | 24,0 | 289 | 13.910 | 1.806 | 15.717 | 54,38 |
+| SHL-FS 207 | Pkw | 24,0 | 242 | 13.910 | 1.513 | 15.423 | 63,73 |
+| SHL-FS 208 | Pkw | 24,0 | 197 | 13.910 | 1.231 | 15.142 | 76,86 |
+| SHL-FS 209 | Pkw | 24,0 | 160 | 13.910 | 1.000 | 14.910 | 93,19 |
+| SHL-FS 210 | Pkw | 24,0 | 140 | 13.910 | 875 | 14.785 | 105,61 |
+| SHL-FS 119 | Pkw | 20,6 | 150 | 11.929 | 938 | 12.866 | 85,77 |
+| SHL-FS 514 | Motorrad | 24,0 | 540 | 3.598 | 2.025 | 5.623 | 10,41 |
+| SHL-FS 412 | Motorrad | 24,0 | 450 | 3.598 | 1.688 | 5.285 | 11,74 |
+| SHL-FS 515 | Motorrad | 24,0 | 13 | 3.598 | 49 | 3.646 | 280,48 |
+| SHL-FS 413 | Motorrad | 24,0 | 8 | 3.598 | 30 | 3.628 | 453,44 |
+| SHL-FS 516 | Motorrad | 24,0 | 0 | 3.598 | 0 | 3.598 | – |
+| SHL-FS 617 | Leichtkraftrad | 24,0 | 299 | 1.439 | 1.121 | 2.560 | 8,56 |
+| SHL-FS 102 | Pkw | 3,2 | 35 | 1.867 | 219 | 2.086 | 59,61 |
+| SHL-FS 718 | Kleinkraftrad | 24,0 | 147 | 1.439 | 551 | 1.990 | 13,54 |
+| SHL-FS 311 | Anhänger | 24,0 | 181 | 720 | 91 | 810 | 4,48 |
+| **gesamt** | – | **431,5** | **10.191** | **160.576** | **59.011** | **219.586** | **21,55** |
+
+**Einordnung:** Laut DVPI kostet das Fahrzeug 10 bis 15 € je Fahrstunde. Unsere beiden gut genutzten Pkw (101 und 205) liegen in diesem Bereich. Alle anderen Pkw sind viel teurer, weil sie meistens stehen und die festen Kosten trotzdem anfallen. Damit wird aus Abfrage 10 („Der Fuhrpark ist zu groß“) ein Betrag in Euro. Wie ungleich die Pkw genutzt werden, liegt allerdings am Musterdaten-Skript.
+
+### Kennzahl 8: Kosten je Fahrlehrer
+
+Bezahlt wird je Einheit: Fahrstunden, Prüfungsfahrten mit 25 % Zuschlag und Theorieunterricht. Der Umsatz ist derselbe wie in Kennzahl 6, hier aber ohne 19 % Umsatzsteuer, weil die Fahrschule sie abführt.
+
+| Fahrlehrer | Vergütete Einheiten | Theorieeinheiten | Kosten in € | Umsatz ohne Steuer in € | Rest in € |
+|---|---|---|---|---|---|
+| Weitzel | 1.142,0 | 106 | 38.966 | 75.404 | 36.438 |
+| Rogge | 1.113,0 | 90 | 37.561 | 72.699 | 35.138 |
+| Hauffer | 1.048,5 | 58 | 34.548 | 66.275 | 31.727 |
+| Schinke | 867,5 | 86 | 29.771 | 57.082 | 27.311 |
+| Ziegert | 754,0 | 66 | 25.603 | 48.774 | 23.172 |
+| Peukert | 700,5 | 106 | 25.181 | 45.163 | 19.982 |
+| Juncken | 654,0 | 56 | 22.168 | 41.405 | 19.236 |
+| Wagenknecht | 576,0 | 76 | 20.357 | 37.852 | 17.495 |
+| Röhricht | 552,0 | 62 | 19.171 | 34.454 | 15.283 |
+| Wilmsen | 448,5 | 38 | 15.190 | 28.382 | 13.192 |
+| Dobes | 486,0 | 56 | 16.923 | 29.845 | 12.923 |
+| Schaaf | 350,5 | 36 | 12.068 | 22.179 | 10.112 |
+| **gesamt** | **8.692,5** | **836** | **297.506** | **559.514** | **262.007** |
+
+**Einordnung:** Der Rest ist kein Gewinn. Davon müssen noch Fahrzeuge, Räume, Büro und Verwaltung bezahlt werden. Die Reihenfolge folgt fast genau der Zahl der Einheiten, denn alle Fahrlehrer bekommen denselben Satz. Wer gut unterrichtet, zeigt diese Kennzahl nicht. Wir rechnen je Einheit und nicht mit einem vollen Gehalt, weil unsere Fahrlehrer höchstens 10,8 Einheiten pro Woche fahren (Kennzahl 15).
 
 ### Kennzahl 10: Umsatz
 
@@ -223,13 +274,13 @@ Diese beiden haben wir ergänzt. Kennzahl 14 ist unsere Leitfrage und fehlte in 
 
 Unsere Durchfallquote minus die Quote des KBA, in Prozentpunkten. Zahlen und Abfrage stehen in [Schritt 7](07_abfragen.md), Abfrage 5. Diese Kennzahl bringt unsere zweite Datenquelle ins Dashboard. Weil das Skript die KBA-Werte als Vorgabe nutzt, prüft sie bei uns vor allem das Skript.
 
-## 8.3 Annahmen für die Kennzahlen 7 bis 9 (Vorschlag, noch nicht beschlossen)
+## 8.3 Annahmen für die Kennzahlen 7 bis 9
 
-Zu Kosten und Materialien steht nichts in der Datenbank. Claude hat am 31.12.2026 Werte aus veröffentlichten Quellen herausgesucht. **Das Team muss sie prüfen und beschließen.** In der Datenbank ist noch nichts geändert.
+Zu Kosten und Materialien steht nichts in der Datenbank. Claude hat Werte aus veröffentlichten Quellen herausgesucht, am 31.12.2026 haben wir sie als Annahmen übernommen. Sie stehen nur in den Abfragen, die Datenbank ist unverändert. Wer einen Wert ändern will, ändert ihn dort in der Zeile `VALUES` am Anfang der Abfrage.
 
 ### Kosten je Fahrlehrer
 
-| Annahme | Vorschlag | Quelle |
+| Annahme | Wert | Quelle |
 |---|---|---|
 | Bruttolohn je Einheit (45 Minuten) | 21,60 € | MOVING 2025 [1], Seite 2: Durchschnitt für Deutschland, Stand Januar 2025 |
 | Aufschlag des Arbeitgebers | 44,55 % | DVPI 2024 [2], Seite 14: Aus 20,00 € Lohn werden 28,91 € Kosten, mit Sozialabgaben und Rücklage für Urlaub |
@@ -252,35 +303,9 @@ Zu Kosten und Materialien steht nichts in der Datenbank. Claude hat am 31.12.202
 - **Pkw:** Der ADAC nennt die Kosten je Kilometer bei 10.000, 15.000, 20.000 und 30.000 km im Jahr. Daraus lässt sich ausrechnen, welcher Teil fest ist und welcher von der Strecke abhängt. Wir haben vier Modelle genommen, die unseren Fahrzeugen ähnlich sind: Audi A3 Sportback, Audi A5 Limousine, Mercedes A 180 und Audi Q4 e-tron. Der Schnitt liegt bei 584 € im Monat und 0,248 € je Kilometer, gerundet 580 € und 0,25 €.
 - **Grenze:** Der ADAC rechnet mit privaten Autos über fünf Jahre. Höherer Verschleiß, Doppelpedale (1.000 bis 2.000 € laut DVPI) und teurere Versicherung einer Fahrschule fehlen.
 
-### Was dabei herauskäme (Probelauf)
+### Umsatzsteuer
 
-Zeitraum sind die vollen zwei Jahre. Der Umsatz ist ohne 19 % Umsatzsteuer gerechnet, weil die Fahrschule sie abführt. Dabei nehmen wir an, dass unsere Preisliste die Umsatzsteuer enthält.
-
-| Fahrlehrer | Lohnkosten in € | Umsatz ohne Steuer in € | Rest in € |
-|---|---|---|---|
-| Weitzel | 38.966 | 75.404 | 36.438 |
-| Rogge | 37.561 | 72.699 | 35.138 |
-| Hauffer | 34.548 | 66.275 | 31.727 |
-| Schinke | 29.771 | 57.082 | 27.311 |
-| Ziegert | 25.603 | 48.774 | 23.172 |
-| Peukert | 25.181 | 45.163 | 19.982 |
-| Juncken | 22.168 | 41.405 | 19.236 |
-| Wagenknecht | 20.357 | 37.852 | 17.495 |
-| Röhricht | 19.171 | 34.454 | 15.283 |
-| Wilmsen | 15.190 | 28.382 | 13.192 |
-| Dobes | 16.923 | 29.845 | 12.923 |
-| Schaaf | 12.068 | 22.179 | 10.112 |
-
-| Fahrzeug | Einheiten | Kosten in € | Kosten je Einheit in € |
-|---|---|---|---|
-| SHL-FS 101 (Pkw) | 3.194 | 33.873 | 10,61 |
-| SHL-FS 205 (Pkw) | 2.605 | 30.192 | 11,59 |
-| SHL-FS 206 (Pkw) | 640 | 17.910 | 27,99 |
-| SHL-FS 210 (Pkw, nur Begleitung) | 140 | 14.785 | 105,61 |
-
-**Plausibel?** Laut DVPI kostet das Fahrzeug 10 bis 15 € je Fahrstunde. Unsere beiden gut genutzten Pkw liegen genau in diesem Bereich. Alle anderen Pkw sind viel teurer, weil sie meistens stehen und die festen Kosten trotzdem anfallen. Damit wird aus Abfrage 10 („Der Fuhrpark ist zu groß“) ein Betrag in Euro. Wie ungleich die Pkw genutzt werden, liegt allerdings am Musterdaten-Skript.
-
-Vom Rest müssen noch Fahrzeuge, Räume, Büro und Verwaltung bezahlt werden. Er ist also kein Gewinn.
+Wir nehmen an, dass unsere Preisliste 19 % Umsatzsteuer enthält.
 
 ### Materialien
 
@@ -310,8 +335,8 @@ Siebzehn Kennzahlen sind für ein Dashboard zu viele. Gut ist eine Kennzahl für
 | Ergänzung | 12 · Abbruchquote | wichtig, aber nur 20 Fälle und kein Grund gespeichert |
 | Ergänzung | 15 · Einheiten je Woche | nötig, um Umsatz und Kosten je Fahrlehrer fair zu vergleichen |
 | Ergänzung | 16 · Offene Beträge | die Fahrschule kann direkt mahnen |
-| Schwach | 6 · Umsatzanteil je Fahrlehrer | zeigt fast nur, wer viel fährt; mit Kosten (8) wird daraus ein Ergebnis je Fahrlehrer |
-| Offen | 7 und 8 · Kosten | fachlich sehr gut, die Annahmen muss das Team noch beschließen (8.3) |
+| Schwach | 6 · Umsatzanteil je Fahrlehrer | zeigt fast nur, wer viel fährt; der Rest nach Kosten (8) sagt mehr |
+| Ergänzung | 7 und 8 · Kosten | zeigen, was ein schlecht genutztes Fahrzeug kostet und was ein Fahrlehrer einbringt; beruhen aber auf Annahmen (8.3) |
 | Schwach | 9 · Materialien | reine Bestandszahl, hilft bei der Leitfrage nicht |
 
 **Die Geschichte dahinter:** Ziegert braucht wenige Einheiten bis zum Bestehen (37,1) und wirkt damit gut. Die Durchfallquote von 62,5 % zeigt die andere Seite. Rogge braucht mit 36,9 fast gleich wenige Einheiten, dort fallen aber nur 18,8 % durch. Erst beide Kennzahlen zusammen beantworten die Leitfrage. Hinter beiden Fahrlehrern stehen je 16 Erstversuche, also eher viele für unsere Daten.
@@ -327,6 +352,8 @@ Alle Abfragen liefen auf einer lokalen Kopie mit denselben Musterdaten wie in Su
 | 4 | Erstversuche und Durchgefallene, alle 12 Fahrlehrer | gleich |
 | 5 | Schnitt und Median für alle Ausbildungen und für beide Pkw-Gruppen | gleich |
 | 6 | Umsatz und Anteil, alle 12 Fahrlehrer | gleich |
+| 7 | Einheiten, Kosten und Kosten je Einheit, alle 19 Fahrzeuge und Summe | gleich |
+| 8 | Einheiten, Kosten, Umsatz und Rest, alle 12 Fahrlehrer und Summe | gleich |
 | 10 | Umsatz, alle Quartale und gesamt | gleich |
 | 11 | Schnitt und Median, alle Klassen | gleich (auf 1 Cent) |
 | 12 | Ausbildungen und Quote, alle Halbjahre | gleich |

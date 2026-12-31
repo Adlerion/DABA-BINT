@@ -54,7 +54,7 @@ flowchart LR
 | # | Abgabepunkt | Stand |
 |---|---|---|
 | 1 | Datenbasis beschrieben und aufbereitet | ✅ Zwei Quellen beschrieben, Datenqualität der KBA-Daten geprüft; Unsauberkeiten der Musterdaten gefunden und im Schema `bereinigt` behoben, mit Zahlen vorher und nachher (06 · Abschnitt 6.5, 21.12.2026). PLZ und Ort passten nicht zusammen, das ist im Skript behoben und neu geladen (31.12.2026) |
-| 2 | Kennzahlen definiert und begründet | 🟡 Siebzehn Kennzahlen definiert, vierzehn davon berechnet (08), für die Kosten gibt es einen Vorschlag mit Quellen (08 · Abschnitt 8.3), Materialien sind offen; Begründung im Team abstimmen |
+| 2 | Kennzahlen definiert und begründet | 🟡 Siebzehn Kennzahlen definiert, sechzehn davon berechnet (08), Kosten beruhen auf Annahmen mit Quellen (08 · Abschnitt 8.3), Materialien sind offen; Begründung im Team abstimmen |
 | 3 | Sternschema | ⏳ |
 | 4 | Bericht/Dashboard zur Leitfrage | ⏳ |
 | 5 | Eine Kennzahl auf zweitem Weg gegengerechnet | ⏳ |
@@ -124,6 +124,6 @@ DABA-BINT/
 
 ## Nächste Schritte
 
-1. **Team:** die vorgeschlagenen Kosten für Fahrzeuge und Fahrlehrer prüfen und beschließen, außerdem festlegen, was bei den Materialien gezählt wird (siehe [Schritt 8](docs/08_kennzahlen.md), Abschnitt 8.3)
+1. **Team:** die Annahmen zu den Kosten in eigenen Worten begründen, außerdem festlegen, was bei den Materialien gezählt wird (siehe [Schritt 8](docs/08_kennzahlen.md), Abschnitt 8.3)
 2. **Team:** die Annahmen in Teil 1 des Musterdaten-Skripts prüfen und in eigenen Worten begründen
 3. BINT: Sternschema, Dashboard, Gegenrechnung
