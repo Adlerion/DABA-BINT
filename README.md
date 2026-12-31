@@ -72,7 +72,7 @@ flowchart LR
 - **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht, Begleitfahrzeug und gespeichertem Ausbildungsstand, dazu die Musterdaten:
   252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden (1.288 davon mit Begleitfahrzeug), 620 Prüfungen, 418 Theoriestunden
   mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R20 eingehalten.
-- **Noch nicht in Supabase:** die Prüfungsfahrt (Stundenart 6, Regel R21, Sicht `v_einsatz` für die Auslastung) aus [`sql/05_pruefungsfahrt.sql`](sql/05_pruefungsfahrt.sql). Lokal getestet am 31.12.2026, vorhandene Daten bleiben erhalten. Die Abfragen 6 und 10 aus Schritt 7 laufen erst danach.
+- **Prüfungsfahrt (in Supabase seit 31.12.2026):** Stundenart 6, Regel R21 und Sicht `v_einsatz` für die Auslastung aus [`sql/05_pruefungsfahrt.sql`](sql/05_pruefungsfahrt.sql). Die vorhandenen Daten blieben erhalten.
 
 ```sql
 -- Zum Ausprobieren

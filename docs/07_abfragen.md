@@ -442,7 +442,7 @@ Wie ungleich die Stunden verteilt sind, liegt allerdings an unseren Musterdaten:
 
 ## 7.3 Wie wir die Ergebnisse geprüft haben
 
-Alle Abfragen liefen auf einer lokalen Kopie der Datenbank. Die Musterdaten sind dieselben wie in Supabase. Die Abfragen 6 und 10 brauchen die Sicht `v_einsatz`, die in Supabase erst nach [`sql/05_pruefungsfahrt.sql`](../sql/05_pruefungsfahrt.sql) da ist. Die wichtigsten Zahlen haben wir auf einem zweiten Weg nachgerechnet: ohne SQL-Auswertung, mit einem kleinen JavaScript-Programm, das nur die Rohzeilen der Tabellen liest.
+Alle Abfragen liefen auf einer lokalen Kopie der Datenbank. Die Musterdaten sind dieselben wie in Supabase. Die Abfragen 6 und 10 nutzen die Sicht `v_einsatz`. Sie ist seit dem 31.12.2026 auch in Supabase und liefert dort dieselben Zeilen (Prüfsumme verglichen). Die wichtigsten Zahlen haben wir auf einem zweiten Weg nachgerechnet: ohne SQL-Auswertung, mit einem kleinen JavaScript-Programm, das nur die Rohzeilen der Tabellen liest.
 
 | Abfrage | Was nachgerechnet wurde | Ergebnis |
 |---|---|---|
