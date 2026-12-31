@@ -121,6 +121,6 @@ DABA-BINT/
 
 ## Nächste Schritte
 
-1. **Team:** die offenen Punkte in `01_vorueberlegungen.md`, Abschnitt 1.5, entscheiden
+1. **Team:** entscheiden, ob die Musterdaten mit dem umgebauten Skript neu geladen werden (siehe [musterdaten/README.md](musterdaten/README.md)). Danach ändern sich die Zahlen in Schritt 6 und 7.
 2. **Team:** die Annahmen in Teil 1 des Musterdaten-Skripts prüfen und in eigenen Worten begründen
 3. BINT: Sternschema, Kennzahlen, Dashboard, Gegenrechnung

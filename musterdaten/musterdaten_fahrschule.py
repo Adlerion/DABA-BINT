@@ -17,7 +17,7 @@
 # | 5 | Fahrstunden, Prüfungen und Zahlungen simulieren |
 # | 6 | Unsauberkeiten einbauen |
 # | 7 | Export als CSV und Bericht |
-# | 8 | Prüfung: alle Regeln R1–R19 und Musternachweis |
+# | 8 | Prüfung: alle Regeln R1–R21 und Musternachweis |
 # | 9 | Laden nach Supabase (optional) |
 #
 # ⚠️ **Die Annahmen in Teil 1 hat Claude vorgeschlagen.** Bewertet wird laut Kurs vor allem die Herleitung.
@@ -62,7 +62,6 @@ OUT = Path("musterdaten_csv")    # Zielordner der CSV-Dateien
 # ---------------------------------------------------------------- Mengen
 ANZAHL_SCHUELER = 250            # Richtwert aus der Themenbeschreibung
 ANZAHL_FAHRLEHRER = 12           # Richtwert aus der Themenbeschreibung
-ANZAHL_ORTE = 15                 # Einzugsgebiet: Stadt und Umland
 KLASSEN_ANTEIL = {               # Pkw dominiert, dabei lernen inzwischen mehr auf Automatik (B197, B78) als auf Schaltwagen (B)
     "B": 0.30, "B197": 0.27, "B78": 0.08, "BE": 0.05,
     "AM": 0.05, "A1": 0.04, "A2": 0.07, "A": 0.03, "A80": 0.03, "A2-Aufstieg": 0.03, "A-Aufstieg": 0.05}
@@ -118,8 +117,24 @@ EINHEITEN_BEDARF = {"B": (34, 0.25), "B197": (38, 0.25), "B78": (32, 0.25), "BE"
 ANTEIL_DOPPELSTUNDE = 0.15       # Übungsfahrten meist als Einzelstunde; Überland/Autobahn meist doppelt
 FAHRSTUNDEN_PRO_WOCHE = 1.8      # typisch 1–3 Termine pro Woche
 THEORIE_NACH_TAGEN = (28, 70)    # Theorieprüfung nach 4–10 Wochen Unterricht
-BESTEHENSQUOTE_THEORIE = 0.58    # bundesweit fällt gut 40 % in der Theorie durch
-BESTEHENSQUOTE_PRAXIS = 0.65     # bundesweit fällt gut ein Drittel in der Praxis durch
+# Ob jemand besteht, ist keine feste Quote mehr. Die Chance entsteht aus Klasse, Versuch und Übung:
+# 1. Ausgangswert ist die Durchfallquote für ganz Deutschland 2025 (KBA FE 7.3, kba/kba_pruefung.csv),
+#    jeweils (Erstprüfung, Wiederholungsprüfung). Theorie hängt nur davon ab.
+# 2. In der Praxis kommt der Übungsgrad dazu: geleistete Einheiten geteilt durch die Einheiten, die der Schüler braucht.
+#    Der Fahrlehrer wirkt nur darüber: Wer Schüler zu früh schickt, hat mehr Durchfaller.
+KBA_DURCHFALL = {
+    "B":    {"Theorie": (0.409, 0.584), "Praxis": (0.392, 0.454)},
+    "BF17": {"Theorie": (0.284, 0.454), "Praxis": (0.235, 0.257)},   # begleitetes Fahren zählt das KBA getrennt von B
+    "BE":   {"Praxis": (0.120, 0.140)},
+    "A":    {"Theorie": (0.173, 0.312), "Praxis": (0.076, 0.121)},
+    "A2":   {"Theorie": (0.292, 0.471), "Praxis": (0.072, 0.102)},
+    "A1":   {"Theorie": (0.337, 0.498), "Praxis": (0.166, 0.163)},
+    "AM":   {"Theorie": (0.297, 0.483), "Praxis": (0.184, 0.173)},
+}
+UEBUNG_WIRKUNG = 4.0             # Annahme ohne Quelle: 10 % zu wenig geübt kostet in Klasse B rund 10 Prozentpunkte
+UEBERHANG = 1.0                  # Vor der ersten Prüfung kommen etwas mehr Einheiten zusammen als geplant (Pflicht- und Doppelstunden).
+                                 # Der Abzug ist so geeicht, dass die Durchfallquoten im Schnitt nahe am KBA-Wert liegen
+STREUUNG_ZEITPUNKT = 0.10        # der Fahrlehrer trifft den richtigen Zeitpunkt für die Prüfung nur ungefähr (±10 %)
 ZUSATZEINHEITEN_NACH_DURCHFALL = (2, 6)   # Nachschulung zwischen zwei Praxisversuchen
 MAX_PRAXISVERSUCHE = 4
 ANTEIL_ABBRUCH = 0.06            # Umzug, Geld, Motivation
@@ -146,13 +161,12 @@ def zufallsdatum(von: date, bis: date) -> date:
 _lehrer_nummern = [int(n) for n in rng.permutation(np.arange(1, ANZAHL_FAHRLEHRER + 1))]
 FRUEH_SCHICKER, GRUENDLICHER, ALTERE_BEVORZUGT, NEUER_FAHRLEHRER, AUSTRETENDER_FAHRLEHRER = _lehrer_nummern[:5]
 
-# Jeder Fahrlehrer hat einen kleinen persönlichen Effekt (±5 %), zwei haben einen deutlichen:
-FAHRLEHRER_EFFEKT = {nr: {"stunden": float(rng.normal(1.0, 0.05)), "bestehen": float(rng.normal(1.0, 0.05))}
-                     for nr in range(1, ANZAHL_FAHRLEHRER + 1)}
-FAHRLEHRER_EFFEKT[FRUEH_SCHICKER] = {"stunden": float(rng.uniform(0.75, 0.88)),    # schickt früh zur Prüfung:
-                                     "bestehen": float(rng.uniform(0.65, 0.80))}   # wenige Stunden, fällt öfter durch
-FAHRLEHRER_EFFEKT[GRUENDLICHER] = {"stunden": float(rng.uniform(1.08, 1.20)),      # sehr gründlich: mehr Stunden,
-                                   "bestehen": float(rng.uniform(1.08, 1.20))}     # besteht dafür öfter
+# Wie viel jeder Fahrlehrer üben lässt, bevor er zur Prüfung schickt (1.0 = genau so viel, wie der Schüler braucht).
+# Die meisten weichen nur wenig ab (±5 %), zwei deutlich. Wie oft die Schüler bestehen, steht hier nicht:
+# Das ergibt sich in bestehenschance() aus der Übung.
+FAHRLEHRER_EFFEKT = {nr: {"stunden": float(rng.normal(1.0, 0.05))} for nr in range(1, ANZAHL_FAHRLEHRER + 1)}
+FAHRLEHRER_EFFEKT[FRUEH_SCHICKER] = {"stunden": float(rng.uniform(0.75, 0.88))}    # schickt früh zur Prüfung
+FAHRLEHRER_EFFEKT[GRUENDLICHER] = {"stunden": float(rng.uniform(1.08, 1.20))}      # sehr gründlich
 # ALTERE_BEVORZUGT übernimmt Abend- und Samstagstermine und bekommt deshalb viele berufstätige (ältere) Schüler.
 # Er wirkt dadurch "langsam", obwohl es am Alter liegt (Störfaktor für die BINT-Leitfrage).
 
@@ -241,17 +255,17 @@ def preis(klasse: str, leistung: str, tag: date, stundenart: str | None = None) 
 SONNENUNTERGANG = {1: 16.8, 2: 17.6, 3: 18.4, 4: 20.2, 5: 20.9, 6: 21.5,
                    7: 21.4, 8: 20.7, 9: 19.7, 10: 18.6, 11: 16.9, 12: 16.4}
 
-# --- Orte: eine Stadt mit mehreren PLZ (Gewicht hoch) und Umlandgemeinden
-stadt = fake.city_name()
-stadt_plz = 10000 + int(fake.postcode()) % 89000
-ORTE = []   # (PLZ, Ort, Gewicht)
-for i in range(ANZAHL_ORTE):
-    if i < 6:
-        ORTE.append((f"{stadt_plz + 2 * i:05d}", stadt, 3))
-    else:
-        ORTE.append((f"{stadt_plz + 100 + 7 * i:05d}", fake.unique.city_name(), 1))
-# eine PLZ, die zwei Orte abdeckt (deshalb ist in ORT nur das Paar PLZ + Ortsname eindeutig)
-ORTE.append((ORTE[-1][0], fake.unique.city_name(), 1))
+# --- Orte: Die Fahrschule liegt in Suhl (Thüringen). PLZ und Ortsnamen sind echte Paare (geprüft mit openplzapi.org).
+#     Das Gewicht ist eine Annahme: Die meisten Schüler kommen aus der Stadt, aus nahen Orten mehr als aus fernen.
+stadt = "Suhl"
+ORTE = [   # (PLZ, Ort, Gewicht)
+    ("98527", stadt, 6), ("98528", stadt, 6), ("98529", stadt, 6),      # eine Stadt mit mehreren PLZ
+    ("98544", "Zella-Mehlis", 3), ("98553", "Schleusingen", 2), ("98547", "Schwarza", 1), ("98530", "Rohr", 1),
+    ("98559", "Oberhof", 1), ("98587", "Steinbach-Hallenberg", 1), ("98574", "Schmalkalden", 1),
+    ("98646", "Hildburghausen", 1), ("98660", "Themar", 1), ("98693", "Ilmenau", 1),
+    # PLZ, die zwei Orte abdecken (deshalb ist in ORT nur das Paar PLZ + Ortsname eindeutig)
+    ("98547", "Kühndorf", 0.5), ("98617", "Meiningen", 1), ("98617", "Untermaßfeld", 0.5),
+]
 
 # --- Fahrlehrer
 FAHRLEHRER = []   # (id, Vorname, Nachname, Eintritt, Austritt, Lehrberechtigungen)
@@ -269,7 +283,7 @@ for nr in rng.choice(_kandidaten, size=int(rng.integers(4, 6)), replace=False):
 
 # --- Fahrzeuge (ein Anhänger ist ein eigenes Fahrzeug)
 FAHRZEUGE = []    # (id, Kennzeichen, Fahrzeugart, Marke, Modell, Getriebe, Klassen, in Betrieb ab, bis, Typ)
-kennzeichen_ort = "".join(c for c in stadt.upper() if c.isalpha())[:2]
+kennzeichen_ort = "SHL"           # Suhl
 def neues_fahrzeug(typ: str, ab: date, bis: date | None = None) -> None:
     art, getriebe, klassen, _ = FUHRPARK[typ]
     pool = FAHRZEUGMODELLE[typ]
@@ -387,7 +401,8 @@ class Ausbildung:
     stammlehrer: int
     beginn: date
     alter: float
-    bedarf: float                   # benötigte Einheiten bis zur Prüfungsreife
+    benoetigt: float                # Einheiten, die der Schüler bis zur Prüfungsreife wirklich braucht
+    bedarf: float                   # Einheiten, nach denen ihn der Fahrlehrer zur Prüfung schickt
     abbruch_bei: float | None        # Anteil des Bedarfs, nach dem abgebrochen wird (None = kein Abbruch)
     bf17: bool = False               # begleitetes Fahren ab 17
     abbruch_am: date | None = None
@@ -398,6 +413,7 @@ class Ausbildung:
 
 schueler: list[dict] = []
 ausbildungen: list[Ausbildung] = []
+praxis_ursachen: list[dict] = []    # je Praxisprüfung: Übungsgrad und Chance, nur für den Nachweis in Teil 8 (nicht in der Datenbank)
 
 def zufallsdatum_mit_saison(von: date, bis: date) -> date:
     tage = [von + timedelta(days=i) for i in range((bis - von).days + 1)]
@@ -435,11 +451,11 @@ def neue_ausbildung(sid: int, klasse: str, beginn: date, alter: float, bf17: boo
     effekt = FAHRLEHRER_EFFEKT.get(stamm, {})
     einarbeitung = (EINARBEITUNG_FAKTOR if stamm == NEUER_FAHRLEHRER
                     and beginn < NEU_EINTRITT + timedelta(days=EINARBEITUNG_TAGE) else 1.0)
-    bedarf = (median * math.exp(rng.normal(0, streuung)) * alters_faktor(alter)
-              * effekt.get("stunden", 1.0) * einarbeitung)
-    bedarf = max(bedarf, sum(PFLICHT[klasse].values()) + 2)
+    mindestens = sum(PFLICHT[klasse].values()) + 2
+    benoetigt = max(median * math.exp(rng.normal(0, streuung)) * alters_faktor(alter) * einarbeitung, mindestens)
+    bedarf = max(benoetigt * effekt.get("stunden", 1.0) * math.exp(rng.normal(0, STREUUNG_ZEITPUNKT)), mindestens)
     a = Ausbildung(id=len(ausbildungen) + 1, schueler_id=sid, klasse=klasse, stammlehrer=stamm, beginn=beginn,
-                   alter=alter, bedarf=bedarf, bf17=bf17,
+                   alter=alter, benoetigt=benoetigt, bedarf=bedarf, bf17=bf17,
                    abbruch_bei=float(rng.uniform(0.2, 0.8)) if rng.random() < ANTEIL_ABBRUCH else None)
     ausbildungen.append(a)
     return a
@@ -588,6 +604,17 @@ def absagequote(tag: date) -> float:
             return quote
     return ANTEIL_ABGESAGT + (ABSAGE_WINTER_ZUSCHLAG if tag.month in (12, 1, 2) else 0.0)
 
+def kba_klasse(a: Ausbildung) -> str:
+    """Unter welcher Klasse das KBA die Prüfung zählt: BF17 getrennt, sonst nach der Fahrerlaubnis (B197 -> B, A80 -> A)."""
+    return "BF17" if a.bf17 else FAHRERLAUBNIS[a.klasse]
+
+def bestehenschance(a: Ausbildung, art: str, versuch: int, uebungsgrad: float = 1.0) -> float:
+    """Chance zu bestehen: KBA-Wert für Klasse und Versuch, in der Praxis verschoben durch den Übungsgrad.
+    Gerechnet wird mit dem Logarithmus der Chancen (wie bei einer logistischen Regression), so bleibt der Wert zwischen 0 und 1."""
+    durchfall = KBA_DURCHFALL[kba_klasse(a)][art][0 if versuch == 1 else 1]
+    logit = math.log((1 - durchfall) / durchfall) + UEBUNG_WIRKUNG * math.log(uebungsgrad)
+    return 1 / (1 + math.exp(-logit))
+
 def simuliere(a: Ausbildung) -> None:
     # --- Theorie: Versuche bis bestanden (R3), mindestens 14 Tage Abstand nach Durchfall (R9)
     # --- Theorieunterricht: Pflichtthemen besuchen (R17), nicht zugleich mit einer Fahrstunde (Kalender, R19)
@@ -620,7 +647,7 @@ def simuliere(a: Ausbildung) -> None:
             break
         tag, k = t[0], t[1]
         kalender.belegen(("s", a.schueler_id), tag, [k])
-        bestanden = bool(rng.random() < BESTEHENSQUOTE_THEORIE)
+        bestanden = bool(rng.random() < bestehenschance(a, "Theorie", len(a.pruefungen) + 1))
         a.pruefungen.append(dict(art="Theorie", datum=tag, uhrzeit=SLOTS[k], bestanden=bestanden,
                                  fahrlehrer_id=None, fahrzeug_id=None, anhaenger_id=None,
                                  begleitfahrzeug_id=None))
@@ -655,8 +682,11 @@ def simuliere(a: Ausbildung) -> None:
             ptag, k, l, fz, anh, bg = t
             for wer in (("s", a.schueler_id), ("l", l), ("f", fz), ("f", anh), ("f", bg)):
                 kalender.belegen(wer, ptag, [k, k + 1])
-            quote = BESTEHENSQUOTE_PRAXIS * FAHRLEHRER_EFFEKT.get(a.stammlehrer, {}).get("bestehen", 1.0)
-            bestanden = bool(rng.random() < min(quote, 0.98))
+            uebungsgrad = geleistet / (a.benoetigt + (UEBERHANG if versuche == 0 else 0))
+            chance = bestehenschance(a, "Praxis", versuche + 1, uebungsgrad)
+            bestanden = bool(rng.random() < chance)
+            praxis_ursachen.append(dict(klasse=kba_klasse(a), versuch=min(versuche + 1, 2), stammlehrer=a.stammlehrer,
+                                        uebungsgrad=uebungsgrad, chance=chance, bestanden=bestanden))
             a.pruefungen.append(dict(art="Praxis", datum=ptag, uhrzeit=SLOTS[k], bestanden=bestanden,
                                      fahrlehrer_id=l, fahrzeug_id=fz, anhaenger_id=anh,
                                      begleitfahrzeug_id=bg))
@@ -670,6 +700,8 @@ def simuliere(a: Ausbildung) -> None:
                 continue
             letzte_praxis = ptag
             a.bedarf = geleistet + int(rng.integers(*ZUSATZEINHEITEN_NACH_DURCHFALL))
+            # Nachschulung im üblichen Umfang gleicht nur den Rückstand aus, sie steckt schon in der KBA-Wiederholerquote
+            a.benoetigt += (ZUSATZEINHEITEN_NACH_DURCHFALL[0] + ZUSATZEINHEITEN_NACH_DURCHFALL[1] - 1) / 2
             plan = fahrplan(ptag + timedelta(days=1))
             tag = next(plan)
             continue
@@ -1103,6 +1135,22 @@ r15 = (int((tab["ausbildung"]["begleitetes_fahren"]
        + int((pr["begleitetes_fahren"] & (pr["art"] == "Praxis")
               & ~pr["ausbildung_id"].isin(tab["begleitperson"]["ausbildung_id"])).sum()))
 
+# R21: Während einer Praxisprüfung (90 Minuten) haben Fahrlehrer, Schüler und Fahrzeuge keinen anderen Termin
+def belegte_paare(df: pd.DataFrame) -> pd.DataFrame:
+    """Eine Zeile je belegter Person oder belegtem Fahrzeug."""
+    rollen = {"fahrlehrer_id": "l", "schueler_id": "s", "fahrzeug_id": "f", "anhaenger_id": "f", "begleitfahrzeug_id": "f"}
+    teile = [df[["nr", "von", "bis"]].assign(wer=[f"{r}{int(x)}" if pd.notna(x) else None for x in df[sp]])
+             for sp, r in rollen.items() if sp in df]
+    return pd.concat(teile).dropna(subset=["wer"])
+_90min = pd.Timedelta(minutes=90)
+_px = belegte_paare(praxis_ok.assign(nr=praxis_ok["pruefung_id"], von=praxis_ok["zeit"], bis=praxis_ok["zeit"] + _90min))
+_fx = belegte_paare(fs[fs["status"] != "abgesagt"].assign(nr=lambda d: -d["fahrstunde_id"], von=lambda d: d["beginn"],
+                                                         bis=lambda d: d["ende"]))
+_tx = belegte_paare(tab["theoriestunde"].assign(nr=0, von=lambda d: d["beginn"], bis=lambda d: d["beginn"] + _90min))
+_paar = _px.merge(pd.concat([_px, _fx, _tx]), on="wer", suffixes=("", "_2"))
+r21 = int(((_paar["nr"] != _paar["nr_2"]) & (_paar["von"] < _paar["bis_2"]) & (_paar["bis"] > _paar["von_2"])).sum()
+          + (fs["stundenart_id"] == STUNDENART_ID["Prüfungsfahrt"]).sum())
+
 regeln = {
     "R1 Theorie ohne / Praxis mit Lehrer und Fahrzeug": int(
         ((pr["art"] == "Theorie") & (pr["fahrlehrer_id"].notna() | pr["fahrzeug_id"].notna())).sum()
@@ -1133,6 +1181,7 @@ regeln = {
     "R10 zwei Prüfungen gleichzeitig je Schüler": int(pr.duplicated(["schueler_id", "zeit"]).sum()),
     "R11 Anhänger genau bei BE (Fahrstunden, Praxisprüfungen)": fs_r11 + pr_r11,
     "R20 Begleitfahrzeug genau bei Zweirädern (Fahrstunden, Praxisprüfungen)": fs_r20 + pr_r20,
+    "R21 während einer Praxisprüfung kein anderer Termin für Fahrlehrer, Schüler und Fahrzeuge": r21,
     "R13 Sehtest (max. 2 Jahre) und Erste Hilfe vor jeder Prüfung": r13,
     "R14 Ausbildung und Prüfungen nicht zu früh für das Mindestalter": r14,
     "R15 begleitetes Fahren: Klasse, Begleitperson (30 J., 5 J. Führerschein), vor Praxis eingetragen": r15,
@@ -1163,6 +1212,20 @@ print(pd.DataFrame({
 }))
 
 # %%
+# Nachweis der Ursachen: Durchfallquote je Klasse neben dem KBA-Wert und Bestehen nach Übungsgrad.
+# "erwartet" ist der Mittelwert der berechneten Chancen, "beobachtet" das ausgewürfelte Ergebnis.
+# Bei wenigen Prüfungen weicht "beobachtet" allein durch Zufall stark ab.
+ursachen = pd.DataFrame(praxis_ursachen)
+print("\nPraxis: Durchfallquote je Klasse und Versuch (1 = Erstprüfung, 2 = Wiederholung)")
+_je = ursachen.groupby(["klasse", "versuch"]).agg(pruefungen=("chance", "size"), beobachtet=("bestanden", lambda b: 1 - b.mean()),
+                                                  erwartet=("chance", lambda c: 1 - c.mean()))
+_je["kba"] = [KBA_DURCHFALL[k]["Praxis"][v - 1] for k, v in _je.index]
+print(_je.round(3).to_string())
+print("\nPraxis: Anteil bestanden nach Übungsgrad (geleistete durch benötigte Einheiten)")
+print(ursachen.groupby(pd.cut(ursachen["uebungsgrad"], [0, 0.85, 0.95, 1.05, 1.15, 9]), observed=False)
+      .agg(pruefungen=("chance", "size"), bestanden=("bestanden", "mean"), chance=("chance", "mean")).round(2).to_string())
+
+# %%
 # Nachweis der Auffälligkeiten
 print(f"\nAbsagequote je Monat (Winter höher, Glatteiswoche ab {SONDER_ABSAGEN[0][0]}):")
 print(fs.assign(monat=fs["beginn"].dt.to_period("M")).groupby("monat")["status"]
@@ -1188,7 +1251,7 @@ print(f"\nFahrstunden von Schülern des ausgetretenen Fahrlehrers {AUSTRETENDER_
 #
 # **Mehrfach ausführen ist kein Problem.** Jeder Lauf ersetzt die Musterdaten komplett:
 # 1. Alle Tabellen mit Musterdaten werden geleert (Klassen, Fahrerlaubnisklassen, Lehrberechtigungen, Themen, Nachweisarten, Stundenarten, Pflichtstunden und Preise bleiben).
-# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R19.
+# 2. Alle CSV-Dateien werden neu geladen, die Datenbank prüft dabei jede Zeile gegen R1–R21.
 # 3. Die ID-Zähler werden hinter die geladenen IDs gesetzt.
 #
 # Alles läuft in **einer Transaktion**: Geht unterwegs etwas schief (falsches Passwort, Verbindung weg,

@@ -74,7 +74,7 @@ Drei Befunde:
 2. **Bei Motorrad und Anhänger fallen bei uns viel zu viele durch.** Das Musterdaten-Skript nimmt für alle Klassen dieselbe Bestehensquote an. In Wirklichkeit fallen in der Praxisprüfung für A, A2 und BE nur 7 bis 12 % durch, beim Pkw rund 40 %.
 3. **Wiederholer fallen in Wirklichkeit häufiger durch, bei uns nicht.** Im Skript ist jeder Versuch gleich schwer. Laut KBA fällt in der B-Theorie mehr als jede zweite Wiederholungsprüfung durch (58 %), bei der Erstprüfung sind es 41 %.
 
-Bei Klassen mit wenigen Prüfungen (unter 20) sind unsere Quoten wenig aussagekräftig, ein einzelner Durchfaller verschiebt sie um viele Prozentpunkte. Die Befunde 2 und 3 sind trotzdem deutlich und lassen sich beheben: Die Bestehensquoten im Musterdaten-Skript sollten je Klasse und je Versuch aus der KBA-Statistik kommen. Das entscheiden wir im Team (siehe offene Punkte in [Schritt 1](01_vorueberlegungen.md), Abschnitt 1.5).
+Bei Klassen mit wenigen Prüfungen (unter 20) sind unsere Quoten wenig aussagekräftig, ein einzelner Durchfaller verschiebt sie um viele Prozentpunkte. Die Befunde 2 und 3 sind trotzdem deutlich und lassen sich beheben: Die Bestehensquoten im Musterdaten-Skript sollten je Klasse und je Versuch aus der KBA-Statistik kommen. Das haben wir am 31.12.2026 im Skript umgesetzt (siehe [Schritt 1](01_vorueberlegungen.md), Abschnitt 1.5, Punkt 5). Die Zahlen hier zeigen noch den Stand vor dem neuen Laden.
 
 ```sql
 -- Unsere Durchfallquoten neben denen für Deutschland
@@ -131,7 +131,7 @@ Die Ursache liegt im Musterdaten-Skript. Es zieht die Ortsnamen zufällig und z�
 Was das für die Auswertung heißt:
 
 - Die PLZ werten wir nicht aus. Der Ortsname bleibt als Merkmal erhalten, zum Beispiel für den Anteil der Schüler aus der Stadt und aus dem Umland.
-- Beheben lässt sich der Fehler nur im Skript, mit echten Paaren aus PLZ und Ort. Dann müssten wir die Musterdaten neu laden. Dazu gehört auch die offene Frage, in welchem Bundesland unsere Fahrschule liegt (siehe [Schritt 1](01_vorueberlegungen.md), Abschnitt 1.5, Punkt 7).
+- Beheben lässt sich der Fehler nur im Skript, mit echten Paaren aus PLZ und Ort. Das Skript ist seit dem 31.12.2026 umgestellt: Die Fahrschule liegt in Suhl und alle Orte sind echte Paare (siehe [Schritt 1](01_vorueberlegungen.md), Abschnitt 1.5, Punkt 6). In den geladenen Daten steckt der Fehler noch, bis wir neu laden.
 - Das Bundesland je Ortsname haben wir selbst nachgeschlagen (Tabelle `bereinigt.ort_referenz`). Vor der Abgabe gleichen wir es mit einem amtlichen PLZ-Verzeichnis ab.
 
 ### Gegenprobe

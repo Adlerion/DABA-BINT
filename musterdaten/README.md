@@ -6,6 +6,28 @@
 | `musterdaten_fahrschule.py` | Derselbe Code als Python-Skript (PyCharm). Das Notebook wird daraus erzeugt. |
 | `musterdaten_csv/` | Die damit erzeugten Daten: eine CSV je Tabelle und `bericht.json` |
 
+## Skript ist neuer als die geladenen Daten
+
+Am 31.12.2026 haben wir das Skript umgebaut. **Supabase, die SQL-Dateien in `sql/` und alle Zahlen in den Dokumenten zeigen noch den Lauf davor.** Wer das Notebook jetzt mit `LADEN = True` ausführt, ersetzt die Daten in Supabase. Das machen wir erst, wenn das Team es beschlossen hat.
+
+**Wie das Bestehen jetzt entsteht**
+
+| | vorher | jetzt |
+|---|---|---|
+| Theorie | 58 % für alle | KBA-Wert je Klasse und Versuch |
+| Praxis | 65 % für alle, mal Faktor des Fahrlehrers | KBA-Wert je Klasse und Versuch, verschoben durch den Übungsgrad |
+| Fahrlehrer | eigener Faktor auf das Bestehen | wirkt nur darüber, wie viel er vor der Prüfung üben lässt |
+
+Der Übungsgrad sind die geleisteten Einheiten geteilt durch die Einheiten, die der Schüler braucht. Wer 10 % zu wenig geübt hat, besteht in Klasse B rund 10 Prozentpunkte seltener. **Diese Stärke ist eine Annahme ohne Quelle.** Die KBA-Werte sind dagegen echt (FE 7.3, Deutschland 2025).
+
+Auch so bleiben es künstliche Daten. Die Muster haben wir vorgegeben, sie sind keine Erkenntnis über echte Fahrschulen.
+
+**Probelauf mit Seed 2026 (nur lokal):** 253 Schüler, 254 Ausbildungen, 7.140 Fahrstunden, 639 Prüfungen, 1.299 Zahlungen. Alle Regeln R1–R21 sind eingehalten, die Datenbank hat alle Zeilen angenommen. Durchfallquoten: Theorie 42,8 %, Praxis 30,5 % (Deutschland 2025: 40,6 % und 30,6 %). Bei kleinen Klassen schwanken die Quoten durch Zufall weiter stark.
+
+**Orte:** Die Fahrschule liegt in Suhl. Alle 16 Paare aus Postleitzahl und Ort sind echt, geprüft mit openplzapi.org. Die Kennzeichen beginnen mit SHL.
+
+Beim neuen Laden gehört auch die Tabelle `ort_referenz` in `sql/03_datenqualitaet.sql` angepasst, sie kennt nur die alten Orte.
+
 ## Alles zufallsgeneriert
 
 Das Skript erzeugt alle Daten per Zufall, mit festem Startwert (Seed 2026). Bei gleichem Seed und gleicher
@@ -14,10 +36,10 @@ ebenso stimmigen Datenbestand.
 
 | Was | Wie es entsteht |
 |---|---|
-| Namen, Städte, Mail-Anbieter | Bibliothek Faker (deutsch) |
-| Orte | Eine Zufallsstadt mit mehreren PLZ, dazu Umlandgemeinden; eine PLZ deckt zwei Orte ab |
+| Namen, Mail-Anbieter | Bibliothek Faker (deutsch) |
+| Orte | Nicht zufällig: Suhl mit drei PLZ und Orte aus der Umgebung als feste Liste; zufällig ist nur, wer wo wohnt |
 | Fahrlehrer | Name, Eintrittsdatum; alle haben die Lehrberechtigung B, die Lehrberechtigung A (Zweiräder) ist zufällig verteilt |
-| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp (Schwerpunkt BMW, Mercedes-Benz und Audi), Kennzeichen aus dem Stadtnamen; der Anhänger ist ein eigenes Fahrzeug; bei Zweirädern fährt der Fahrlehrer in einem Pkw hinterher (Begleitfahrzeug, täglich wechselnd); welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
+| Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp (Schwerpunkt BMW, Mercedes-Benz und Audi), Kennzeichen mit SHL für Suhl; der Anhänger ist ein eigenes Fahrzeug; bei Zweirädern fährt der Fahrlehrer in einem Pkw hinterher (Begleitfahrzeug, täglich wechselnd); welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
 | Schüler | Name, Alter, Wohnort, Telefon, E-Mail, Anmeldedatum (Saisoneffekt), bei rund 65 % eine (erfundene) IBAN, bei jungen Schülern oft mit den Eltern als Kontoinhaber |
 | Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in elf Ausbildungsklassen (B, B197, B78, BE, AM, A1, A2, A, A80 und die Aufstiege A1→A2, A2→A); mehr Pkw-Schüler lernen auf Automatik (B197, B78) als auf Schaltwagen; rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R20 ein |
 | Mitgebrachte Fahrerlaubnisse | Wer BE oder einen Aufstieg ohne passende Ausbildung bei uns beginnt, bringt B, A1 bzw. A2 mit (beim Aufstieg seit mindestens 2 Jahren) |
@@ -28,10 +50,10 @@ ebenso stimmigen Datenbestand.
 | Muster und Auffälligkeiten | **Welcher** Fahrlehrer welche Rolle hat, **wie stark** der Effekt ist und **wann** etwas passiert, wird gezogen |
 | Unsauberkeiten | Menge je Art zufällig, die genauen Zahlen stehen in `bericht.json`; gefunden und bereinigt in [`sql/03_datenqualitaet.sql`](../sql/03_datenqualitaet.sql), Zahlen in [Schritt 6, Abschnitt 6.5](../docs/06_daten.md) |
 
-Fest vorgegeben sind nur die **Bereiche und Quoten** in Teil 1 (z. B. Bestehensquote, Stunden je Woche) und
+Fest vorgegeben sind nur die **Bereiche und Quoten** in Teil 1 (z. B. KBA-Durchfallquoten, Stunden je Woche), die Orte und
 die Referenzdaten, die schon in der Datenbank stehen (Klassen, Lehrberechtigungen, Themen, Nachweisarten, Stundenarten, Pflichtstunden, Preise).
 
-## Ergebnis des aktuellen Laufs (Seed 2026)
+## Ergebnis des geladenen Laufs vom 15.12.2026 (Seed 2026, Skript vor dem Umbau)
 
 | Tabelle | Zeilen |
 |---|---|
@@ -86,7 +108,7 @@ Prüft deshalb jede Annahme. Was ihr anders seht, ändert ihr und begründet es 
 
 ## Ohne Python laden: SQL-Dateien im Ordner `sql/`
 
-Für den SQL-Editor von Supabase liegen die Musterdaten des aktuellen Laufs (Seed 2026) auch als fertige SQL-Dateien vor. So haben wir die Datenbank am 15.12.2026 neu aufgesetzt:
+Für den SQL-Editor von Supabase liegen die Musterdaten des geladenen Laufs (Seed 2026, vor dem Umbau) auch als fertige SQL-Dateien vor. So haben wir die Datenbank am 15.12.2026 neu aufgesetzt:
 
 1. [`sql/01_schema.sql`](../sql/01_schema.sql) ausführen. ⚠️ Das löscht das Schema `fahrschule` samt Daten und legt es neu an.
 2. [`sql/daten_1.sql`](sql/daten_1.sql) ausführen: Orte, Schüler, Nachweise, mitgebrachte Fahrerlaubnisse, Fahrlehrer, Fahrzeuge, Theoriestunden, Ausbildungen, Begleitpersonen und Anwesenheit.
