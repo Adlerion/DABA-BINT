@@ -31,25 +31,32 @@ Drei Festlegungen gelten für alle Abfragen:
 
 ```sql
 SELECT (t.stichtag - 1)::date                                        AS stand_am,
-       count(*)                                                      AS ausbildungen,
+       count(*)                                                      AS bisher_begonnen,
+       count(*) FILTER (WHERE a.beginn_am >= t.stichtag - interval '6 months')                AS neu_im_halbjahr,
+       count(*) FILTER (WHERE s.phase IN ('Grundausbildung', 'praktische Ausbildung'))        AS laufend,
        count(*) FILTER (WHERE s.phase = 'Grundausbildung')           AS grundausbildung,
        count(*) FILTER (WHERE s.phase = 'praktische Ausbildung')     AS praktische_ausbildung,
        count(*) FILTER (WHERE s.phase = 'abgeschlossen')             AS abgeschlossen,
        count(*) FILTER (WHERE s.phase = 'abgebrochen')               AS abgebrochen
 FROM (VALUES (DATE '2025-01-01'), (DATE '2025-07-01'), (DATE '2026-01-01'), (DATE '2026-07-01')) AS t(stichtag)
 CROSS JOIN LATERAL fahrschule.ausbildungsstand_am(t.stichtag::timestamp) s
+JOIN fahrschule.ausbildung a ON a.ausbildung_id = s.ausbildung_id
 GROUP BY t.stichtag
 ORDER BY t.stichtag;
 ```
 
-| Stand am | Ausbildungen | Grundausbildung | praktische Ausbildung | abgeschlossen | abgebrochen |
-|---|---|---|---|---|---|
-| 31.12.2024 | 64 | 25 | 23 | 14 | 2 |
-| 30.06.2025 | 133 | 31 | 25 | 67 | 10 |
-| 31.12.2025 | 198 | 26 | 25 | 131 | 16 |
-| 30.06.2026 | 252 | 20 | 19 | 195 | 18 |
+| Stand am | Bisher begonnen | Neu im Halbjahr | Laufend | davon Grundausbildung | davon praktische Ausbildung | Abgeschlossen | Abgebrochen |
+|---|---|---|---|---|---|---|---|
+| 31.12.2024 | 64 | 64 | 48 | 25 | 23 | 14 | 2 |
+| 30.06.2025 | 133 | 69 | 56 | 31 | 25 | 67 | 10 |
+| 31.12.2025 | 198 | 65 | 51 | 26 | 25 | 131 | 16 |
+| 30.06.2026 | 252 | 54 | 39 | 20 | 19 | 195 | 18 |
 
-**Interpretation:** Die Zahl der laufenden Ausbildungen (Grundausbildung und praktische Ausbildung) ging zuletzt zurück: von 56 Mitte 2025 über 51 auf 39 Mitte 2026. Es werden also mehr Ausbildungen fertig, als neue dazukommen. Eine echte Fahrschule müsste sich um neue Anmeldungen kümmern. Bei uns liegt es teilweise am Skript, denn die Simulation startet in den letzten 45 Tagen keine neuen Ausbildungen mehr. Die letzte beginnt am 15.05.2026.
+**So liest man die Tabelle:** „Bisher begonnen“ ist eine laufende Summe seit dem 01.07.2024. Darin stecken auch alle Ausbildungen, die längst fertig sind. Der Anstieg von 64 auf 252 ist also kein Wachstum. Wie sich der Betrieb entwickelt, zeigen „Neu im Halbjahr“ und „Laufend“.
+
+**Interpretation:** Die Nachfrage ist ziemlich stabil und geht am Ende leicht zurück. Im ersten Jahr begannen 133 Ausbildungen, im zweiten 119, das sind rund 11 % weniger. Auch die Zahl der laufenden Ausbildungen sinkt von 56 Mitte 2025 auf 39 Mitte 2026. Eine echte Fahrschule müsste sich um neue Anmeldungen kümmern. Bei uns liegt der Rückgang zumindest teilweise am Skript, denn die Simulation startet in den letzten 45 Tagen keine neuen Ausbildungen mehr. Die letzte beginnt am 15.05.2026.
+
+**Grenze der Musterdaten:** Die Simulation beginnt am 01.07.2024 mit null Schülern. Eine Fahrschule, deren Fahrlehrer zum Teil seit 2000 dabei sind, hätte an diesem Tag schon laufende Ausbildungen. Die ersten Monate sind deshalb zu leer: Am 01.08.2024 laufen 12 Ausbildungen, am 01.12.2024 sind es 48. Das betrifft auch die ersten Quartale in Abfrage 7. Vergleiche über die Zeit sind erst ab Anfang 2025 sinnvoll.
 
 Die Abfrage zeigt auch den Nutzen der Funktion `ausbildungsstand_am`: Der Stand lässt sich für jeden vergangenen Tag berechnen, ohne dass wir ihn damals gespeichert hätten.
 

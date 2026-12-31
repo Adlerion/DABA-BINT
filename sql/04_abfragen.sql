@@ -12,15 +12,20 @@
 
 -- ---------------------------------------------------------------------
 -- Abfrage 1 · Wie viele Ausbildungen waren zu jedem Halbjahresende in welcher Phase?
+-- bisher_begonnen ist eine laufende Summe seit dem 01.07.2024 und zeigt kein Wachstum.
+-- Wie sich der Betrieb entwickelt, zeigen neu_im_halbjahr und laufend.
 -- ---------------------------------------------------------------------
 SELECT (t.stichtag - 1)::date                                        AS stand_am,
-       count(*)                                                      AS ausbildungen,
+       count(*)                                                      AS bisher_begonnen,
+       count(*) FILTER (WHERE a.beginn_am >= t.stichtag - interval '6 months')                AS neu_im_halbjahr,
+       count(*) FILTER (WHERE s.phase IN ('Grundausbildung', 'praktische Ausbildung'))        AS laufend,
        count(*) FILTER (WHERE s.phase = 'Grundausbildung')           AS grundausbildung,
        count(*) FILTER (WHERE s.phase = 'praktische Ausbildung')     AS praktische_ausbildung,
        count(*) FILTER (WHERE s.phase = 'abgeschlossen')             AS abgeschlossen,
        count(*) FILTER (WHERE s.phase = 'abgebrochen')               AS abgebrochen
 FROM (VALUES (DATE '2025-01-01'), (DATE '2025-07-01'), (DATE '2026-01-01'), (DATE '2026-07-01')) AS t(stichtag)
 CROSS JOIN LATERAL fahrschule.ausbildungsstand_am(t.stichtag::timestamp) s
+JOIN fahrschule.ausbildung a ON a.ausbildung_id = s.ausbildung_id
 GROUP BY t.stichtag
 ORDER BY t.stichtag;
 
