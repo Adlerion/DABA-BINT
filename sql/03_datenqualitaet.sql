@@ -45,25 +45,28 @@ SELECT DISTINCT split_part(email, '@', 2) AS domain
 FROM fahrschule.fahrschueler
 WHERE email_gueltig(email);
 
--- Referenz zum Ort. Das Bundesland je Ortsname haben wir selbst nachgeschlagen.
+-- Referenz zum Ort: das Bundesland je Ortsname.
 -- Die PLZ-Leitregion (erste zwei Ziffern) gehört zu genau einem Bundesland.
--- Vor der Abgabe gegen ein amtliches PLZ-Verzeichnis prüfen.
+-- Die Paare aus PLZ und Ort haben wir am 31.12.2026 mit openplzapi.org geprüft.
 CREATE TABLE ort_referenz (
     ortsname    varchar(80) PRIMARY KEY,
     bundesland  varchar(30) NOT NULL
 );
 INSERT INTO ort_referenz VALUES
-    ('Cloppenburg', 'Niedersachsen'),
-    ('Schwerin', 'Mecklenburg-Vorpommern'),
-    ('Rathenow', 'Brandenburg'),
-    ('Lüdinghausen', 'Nordrhein-Westfalen'),
-    ('Rochlitz', 'Sachsen'),
-    ('Pößneck', 'Thüringen'),
-    ('Wiedenbrück', 'Nordrhein-Westfalen'),
-    ('Neustrelitz', 'Mecklenburg-Vorpommern'),
-    ('Wolmirstedt', 'Sachsen-Anhalt'),
-    ('Rottweil', 'Baden-Württemberg'),
-    ('Meiningen', 'Thüringen');
+    ('Suhl', 'Thüringen'),
+    ('Zella-Mehlis', 'Thüringen'),
+    ('Schleusingen', 'Thüringen'),
+    ('Schwarza', 'Thüringen'),
+    ('Rohr', 'Thüringen'),
+    ('Oberhof', 'Thüringen'),
+    ('Steinbach-Hallenberg', 'Thüringen'),
+    ('Schmalkalden', 'Thüringen'),
+    ('Hildburghausen', 'Thüringen'),
+    ('Themar', 'Thüringen'),
+    ('Ilmenau', 'Thüringen'),
+    ('Kühndorf', 'Thüringen'),
+    ('Meiningen', 'Thüringen'),
+    ('Untermaßfeld', 'Thüringen');
 
 CREATE TABLE plz_leitregion (
     leitregion  char(2)     PRIMARY KEY,
