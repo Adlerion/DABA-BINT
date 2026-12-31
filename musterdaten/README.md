@@ -6,11 +6,9 @@
 | `musterdaten_fahrschule.py` | Derselbe Code als Python-Skript (PyCharm). Das Notebook wird daraus erzeugt. |
 | `musterdaten_csv/` | Die damit erzeugten Daten: eine CSV je Tabelle und `bericht.json` |
 
-## Skript ist neuer als die geladenen Daten
+## Wie das Bestehen entsteht
 
-Am 31.12.2026 haben wir das Skript umgebaut. **Supabase, die SQL-Dateien in `sql/` und alle Zahlen in den Dokumenten zeigen noch den Lauf davor.** Wer das Notebook jetzt mit `LADEN = True` ausführt, ersetzt die Daten in Supabase. Das machen wir erst, wenn das Team es beschlossen hat.
-
-**Wie das Bestehen jetzt entsteht**
+Bis zum 31.12.2026 stand die Bestehensquote fest im Skript. Seit dem Umbau ergibt sie sich aus Klasse, Versuch und Übung. Die Daten in Supabase, die SQL-Dateien in `sql/` und alle Zahlen in den Dokumenten zeigen den neuen Stand.
 
 | | vorher | jetzt |
 |---|---|---|
@@ -22,11 +20,9 @@ Der Übungsgrad sind die geleisteten Einheiten geteilt durch die Einheiten, die 
 
 Auch so bleiben es künstliche Daten. Die Muster haben wir vorgegeben, sie sind keine Erkenntnis über echte Fahrschulen.
 
-**Probelauf mit Seed 2026 (nur lokal):** 253 Schüler, 254 Ausbildungen, 7.140 Fahrstunden, 639 Prüfungen, 1.299 Zahlungen. Alle Regeln R1–R21 sind eingehalten, die Datenbank hat alle Zeilen angenommen. Durchfallquoten: Theorie 42,8 %, Praxis 30,5 % (Deutschland 2025: 40,6 % und 30,6 %). Bei kleinen Klassen schwanken die Quoten durch Zufall weiter stark.
+Im geladenen Lauf fallen 42,8 % der Theorie- und 30,5 % der Praxisprüfungen durch (Deutschland 2025: 40,6 % und 30,6 %). Bei kleinen Klassen schwanken die Quoten durch Zufall weiter stark.
 
 **Orte:** Die Fahrschule liegt in Suhl. Alle 16 Paare aus Postleitzahl und Ort sind echt, geprüft mit openplzapi.org. Die Kennzeichen beginnen mit SHL.
-
-Beim neuen Laden gehört auch die Tabelle `ort_referenz` in `sql/03_datenqualitaet.sql` angepasst, sie kennt nur die alten Orte.
 
 ## Alles zufallsgeneriert
 
@@ -41,7 +37,7 @@ ebenso stimmigen Datenbestand.
 | Fahrlehrer | Name, Eintrittsdatum; alle haben die Lehrberechtigung B, die Lehrberechtigung A (Zweiräder) ist zufällig verteilt |
 | Fahrzeuge | Marke/Modell zufällig aus einer Auswahl je Fahrzeugtyp (Schwerpunkt BMW, Mercedes-Benz und Audi), Kennzeichen mit SHL für Suhl; der Anhänger ist ein eigenes Fahrzeug; bei Zweirädern fährt der Fahrlehrer in einem Pkw hinterher (Begleitfahrzeug, täglich wechselnd); welche Klassen ein Fahrzeug bedienen darf, steht in `fahrzeug_klasse` |
 | Schüler | Name, Alter, Wohnort, Telefon, E-Mail, Anmeldedatum (Saisoneffekt), bei rund 65 % eine (erfundene) IBAN, bei jungen Schülern oft mit den Eltern als Kontoinhaber |
-| Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in elf Ausbildungsklassen (B, B197, B78, BE, AM, A1, A2, A, A80 und die Aufstiege A1→A2, A2→A); mehr Pkw-Schüler lernen auf Automatik (B197, B78) als auf Schaltwagen; rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R20 ein |
+| Ausbildungen, Fahrstunden, Prüfungen | Simulation über zwei Jahre in elf Ausbildungsklassen (B, B197, B78, BE, AM, A1, A2, A, A80 und die Aufstiege A1→A2, A2→A); mehr Pkw-Schüler lernen auf Automatik (B197, B78) als auf Schaltwagen; rund ein Drittel der Pkw-Anfänger mit begleitetem Fahren ab 17; hält die Regeln R1–R21 ein |
 | Mitgebrachte Fahrerlaubnisse | Wer BE oder einen Aufstieg ohne passende Ausbildung bei uns beginnt, bringt B, A1 bzw. A2 mit (beim Aufstieg seit mindestens 2 Jahren) |
 | Nachweise | Sehtest und Erste-Hilfe-Kurs je Schüler, meist kurz vor oder nach der Anmeldung; ein neuer Sehtest, wenn der alte bei einer Prüfung älter als 2 Jahre wäre; bei BE keine |
 | Theorieunterricht | Fester Wochenplan im einzigen Schulungsraum, 18:15–19:45: Mo und Mi Grundstoff (12 Themen reihum), Di Zusatzstoff Zweirad, Do Zusatzstoff Pkw; Lehrer zufällig unter den passend berechtigten; Schüler besuchen die noch fehlenden Themen und verpassen 15 % der Termine; die Theorieprüfung erst nach dem letzten Pflichtthema |
@@ -53,38 +49,38 @@ ebenso stimmigen Datenbestand.
 Fest vorgegeben sind nur die **Bereiche und Quoten** in Teil 1 (z. B. KBA-Durchfallquoten, Stunden je Woche), die Orte und
 die Referenzdaten, die schon in der Datenbank stehen (Klassen, Lehrberechtigungen, Themen, Nachweisarten, Stundenarten, Pflichtstunden, Preise).
 
-## Ergebnis des geladenen Laufs vom 15.12.2026 (Seed 2026, Skript vor dem Umbau)
+## Ergebnis des geladenen Laufs vom 31.12.2026 (Seed 2026)
 
 | Tabelle | Zeilen |
 |---|---|
 | ort | 16 |
-| fahrschueler | 252 (250 + 2 Dubletten) |
-| nachweis | 436 |
-| vorbesitz | 33 |
+| fahrschueler | 253 (250 + 3 Dubletten) |
+| nachweis | 447 |
+| vorbesitz | 27 |
 | fahrlehrer | 12 |
 | fahrzeug | 19 (6 Pkw mit Automatik, 5 mit Schaltgetriebe davon 1 Ersatzwagen, 5 Motorräder, 1 Leichtkraftrad, 1 Roller, 1 Anhänger) |
 | fahrzeug_klasse | 43 |
-| fahrlehrer_berechtigung | 16 |
+| fahrlehrer_berechtigung | 17 |
 | theoriestunde | 418 |
-| ausbildung | 252 (55 mit begleitetem Fahren) |
-| begleitperson | 85 |
-| anwesenheit | 3.126 |
-| fahrstunde | 7.053 |
-| pruefung | 620 |
-| zahlung | 1.279 |
+| ausbildung | 254 (50 mit begleitetem Fahren) |
+| begleitperson | 84 |
+| anwesenheit | 3.233 |
+| fahrstunde | 7.140 |
+| pruefung | 639 |
+| zahlung | 1.299 |
 
 Alle Regeln R1–R21 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
 mit allen Triggern und Constraints.
 
 Gezogene Rollen und Ereignisse in diesem Lauf (stehen auch in `bericht.json`):
-- Fahrlehrer **7** schickt früh zur Prüfung (Bestehensquote im 1. Versuch 46 %; in diesem Lauf liegen 3 und 5 mit 44 % ähnlich niedrig)
-- Fahrlehrer **2** ist sehr gründlich (30 Einheiten bis zur Prüfung, Quote 69 %; in diesem Lauf kaum sichtbar)
-- Fahrlehrer **10** bekommt bevorzugt ältere Schüler (Störfaktor)
+- Fahrlehrer **7** schickt früh zur Prüfung (33,9 Einheiten bis zum ersten Versuch, Bestehensquote 38 %, beides der niedrigste Wert)
+- Fahrlehrer **2** ist sehr gründlich (48,6 Einheiten bis zum ersten Versuch, der höchste Wert, Bestehensquote 80 %)
+- Fahrlehrer **10** bekommt bevorzugt ältere Schüler (Störfaktor; in diesem Lauf kaum sichtbar, 6 und 12 haben ähnlich alte Schüler)
 - Fahrlehrer **9** wird am 17.10.2024 neu eingestellt (Einarbeitung)
-- Fahrlehrer **12** scheidet am 05.08.2025 aus (danach 22 Fahrstunden seiner Schüler, alle mit Vertretung)
-- Pkw **CL-FS 101** fällt am 23.03.2025 aus und wird ersetzt
-- Glatteiswoche ab 27.01.2025
-- 18 säumige Zahler; insgesamt sind am 30.06.2026 rund 68.200 € offen (Sicht `v_kontostand`)
+- Fahrlehrer **12** scheidet am 26.01.2026 aus
+- Pkw **SHL-FS 102** fällt am 06.10.2024 aus und wird ersetzt
+- Glatteiswoche ab 06.01.2025
+- 14 säumige Zahler; insgesamt sind am 30.06.2026 rund 68.900 € offen (Sicht `v_kontostand`)
 
 ## Annahmen prüfen
 
@@ -108,7 +104,7 @@ Prüft deshalb jede Annahme. Was ihr anders seht, ändert ihr und begründet es 
 
 ## Ohne Python laden: SQL-Dateien im Ordner `sql/`
 
-Für den SQL-Editor von Supabase liegen die Musterdaten des geladenen Laufs (Seed 2026, vor dem Umbau) auch als fertige SQL-Dateien vor. So haben wir die Datenbank am 15.12.2026 neu aufgesetzt:
+Für den SQL-Editor von Supabase liegen die Musterdaten des geladenen Laufs (Seed 2026) auch als fertige SQL-Dateien vor. So setzt man die Datenbank neu auf:
 
 1. [`sql/01_schema.sql`](../sql/01_schema.sql) ausführen. ⚠️ Das löscht das Schema `fahrschule` samt Daten und legt es neu an.
 2. [`sql/daten_1.sql`](sql/daten_1.sql) ausführen: Orte, Schüler, Nachweise, mitgebrachte Fahrerlaubnisse, Fahrlehrer, Fahrzeuge, Theoriestunden, Ausbildungen, Begleitpersonen und Anwesenheit.

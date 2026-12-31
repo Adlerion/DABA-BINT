@@ -118,19 +118,20 @@ flowchart LR
 | 5. Physischer Entwurf: PostgreSQL, Geschäftsregeln, Ausbildungsstand | [05_physisches_modell.md](05_physisches_modell.md) und [`sql/01_schema.sql`](../sql/01_schema.sql) |
 | 6. Daten: Musterdaten und KBA-Prüfstatistik, Datenqualität, Abgleich | [06_daten.md](06_daten.md) |
 | 7. Abfragen zu fachlichen Fragen | [07_abfragen.md](07_abfragen.md) |
-| 8. Auswertung (BINT) | [bi/](../bi/) |
+| 8. Kennzahlen (BINT) | [08_kennzahlen.md](08_kennzahlen.md) |
+| Aufbereitung für die Dashboards | [bi/](../bi/) |
 
 Wie wir die KI eingesetzt haben, steht in [ki_transparenz.md](ki_transparenz.md).
 
 ## 1.5 Offene Punkte fürs Team
 
 1. **Entschieden am 31.12.2026:** Praxisprüfungen zählen zur Auslastung, weil sie Fahrlehrer und Fahrzeug belegen. Dafür gibt es die Stundenart „Prüfungsfahrt“ mit einem Zuschlag beim Lohn des Fahrlehrers (siehe Schritt 2, Abschnitt 2.5). Als Annahmen festgelegt haben wir einen Zuschlag von 25 % und eine Dauer von 90 Minuten.
-2. **Entschieden am 31.12.2026:** Wir liegen mit 620 Prüfungen bewusst über dem Richtwert von 400. Das ist realistisch: Fast jede Ausbildung braucht zwei Prüfungen, Theorie und Praxis, und viele fallen durch. Bei uns fallen 40 % der Theorieprüfungen und 33 % der Praxisprüfungen durch, in ganz Deutschland waren es 2025 41 % und 31 % (KBA). Im Schnitt kommen so 1,6 Theorie- und 1,5 Praxisversuche auf jede Ausbildung, die schon bei der jeweiligen Prüfung war. Das ergibt 331 Theorie- und 289 Praxisprüfungen. Der Theorieunterricht zählt hier nicht mit, die 418 Theoriestunden stehen in einer eigenen Tabelle.
+2. **Entschieden am 31.12.2026:** Wir liegen mit 639 Prüfungen bewusst über dem Richtwert von 400. Das ist realistisch: Fast jede Ausbildung braucht zwei Prüfungen, Theorie und Praxis, und viele fallen durch. Bei uns fallen 43 % der Theorieprüfungen und 31 % der Praxisprüfungen durch, in ganz Deutschland waren es 2025 41 % und 31 % (KBA). Im Schnitt kommen so 1,7 Theorie- und 1,4 Praxisversuche auf jede Ausbildung, die schon bei der jeweiligen Prüfung war. Das ergibt 360 Theorie- und 279 Praxisprüfungen. Der Theorieunterricht zählt hier nicht mit, die 418 Theoriestunden stehen in einer eigenen Tabelle.
 3. **Entschieden am 31.12.2026:** Die Klasse AM gehört zur Lehrberechtigung A (Zweiräder). So ist es im Schema schon umgesetzt.
 4. **Entschieden am 31.12.2026:** Themen und Umfang des Theorieunterrichts bleiben so (12 Doppelstunden Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2). Claude hat sie an die Fahrschüler-Ausbildungsordnung angelehnt und die Themennamen gekürzt. Mit dem Wortlaut der Verordnung sind die Zahlen noch nicht abgeglichen.
-5. **Entschieden am 31.12.2026:** Das Musterdaten-Skript hat keine feste Bestehensquote mehr. Die Chance zu bestehen hängt von Klasse und Versuch ab (Werte aus der KBA-Statistik), in der Praxis zusätzlich davon, wie viel der Schüler im Vergleich zu seinem Bedarf geübt hat. Der Fahrlehrer wirkt nur über die Übung. Das Skript ist umgebaut und lokal getestet, die neuen Daten sind noch nicht in Supabase (siehe [musterdaten/README.md](../musterdaten/README.md)).
-6. **Entschieden am 31.12.2026:** Unsere Fahrschule liegt in Thüringen, als Standort haben wir Suhl gewählt. Postleitzahlen und Ortsnamen sind im Skript jetzt echte Paare. Mit den Zahlen für Thüringen in `kba.v_bundeslaender` können wir uns also vergleichen. Auch das gilt in Supabase erst nach dem neuen Laden.
+5. **Entschieden am 31.12.2026:** Das Musterdaten-Skript hat keine feste Bestehensquote mehr. Die Chance zu bestehen hängt von Klasse und Versuch ab (Werte aus der KBA-Statistik), in der Praxis zusätzlich davon, wie viel der Schüler im Vergleich zu seinem Bedarf geübt hat. Der Fahrlehrer wirkt nur über die Übung. Die neuen Daten sind seit dem 31.12.2026 in Supabase (siehe [musterdaten/README.md](../musterdaten/README.md)).
+6. **Entschieden am 31.12.2026:** Unsere Fahrschule liegt in Thüringen, als Standort haben wir Suhl gewählt. Postleitzahlen und Ortsnamen sind im Skript jetzt echte Paare. Mit den Zahlen für Thüringen in `kba.v_bundeslaender` können wir uns also vergleichen. Auch das ist seit dem 31.12.2026 in Supabase.
 
-Schon entschieden sind die Klassen: B, B197, B78, BE, A2, A, A1 und AM. In den Musterdaten macht B trotzdem den Großteil aus, etwa 60 % der Ausbildungen. Ebenfalls entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `04_relationales_modell.md`, Abschnitt 4.2.
+Schon entschieden sind die Klassen: B, B197, B78, BE, A2, A, A1 und AM. In den Musterdaten macht B trotzdem den Großteil aus, etwa 70 % der Ausbildungen (mit B197 und B78). Ebenfalls entschieden ist der Wohnort. Er bekommt eine eigene Tabelle ORT mit eigenem Schlüssel, eindeutig ist das Paar (plz, ortsname). Die Begründung steht in `04_relationales_modell.md`, Abschnitt 4.2.
 
 **Weiter:** [Schritt 2: ER-Modell](02_er_modell.md)
