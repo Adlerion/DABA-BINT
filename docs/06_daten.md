@@ -93,7 +93,7 @@ Das Musterdaten-Skript baut absichtlich Fehler ein, wie sie in echten Anmeldedat
 Die Rohdaten im Schema `fahrschule` ändern wir nicht. Bereinigt wird mit Sichten im eigenen Schema `bereinigt`. Das hat drei Vorteile:
 
 - Vorher und nachher lassen sich jederzeit vergleichen. Beides steht in der Datenbank.
-- Neu laden müssen wir nichts. Die Regeln R1 bis R20 gelten weiter für die Rohdaten.
+- Neu laden müssen wir nichts. Die Regeln R1 bis R21 gelten weiter für die Rohdaten.
 - Das Sternschema für BINT liest die Schüler aus `bereinigt` und nicht aus `fahrschule`.
 
 Bereinigt werden die Schüler, ihre Ausbildungen, Nachweise und mitgebrachten Fahrerlaubnisse. Fahrstunden, Prüfungen und Zahlungen hängen an der Ausbildung. Sie brauchen keine eigene Bereinigung.

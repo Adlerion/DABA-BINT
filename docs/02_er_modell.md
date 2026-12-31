@@ -86,6 +86,14 @@ Die wichtigsten Kardinalitäten begründen wir so:
 
 ## 2.5 Entwurfsentscheidungen
 
+### Prüfungsfahrt als Stundenart
+
+Eine Praxisprüfung belegt Fahrlehrer und Fahrzeug genauso wie eine Fahrstunde und der Fahrlehrer bekommt dafür mehr Lohn. Deshalb gibt es die Stundenart „Prüfungsfahrt“. Das Attribut `verguetungsfaktor` bei STUNDENART sagt, wie viel eine Einheit für den Fahrlehrer im Vergleich zu einer normalen Stunde zählt (1,00 = normal).
+
+Die Praxisprüfung selbst steht weiter nur in PRUEFUNG. Würden wir sie zusätzlich als Fahrstunde speichern, stünden Datum, Fahrlehrer und Fahrzeug doppelt in der Datenbank und könnten sich widersprechen. Zusammengeführt wird erst in der Auswertung: Die Sicht `v_einsatz` listet Fahrstunden und Praxisprüfungen gemeinsam auf und gibt jeder Praxisprüfung die Stundenart „Prüfungsfahrt“. Eine eigene Beziehung zwischen PRUEFUNG und STUNDENART brauchen wir nicht, denn jede Praxisprüfung hat dieselbe Stundenart.
+
+Für den Ausbildungsstand zählt die Prüfungsfahrt nicht als Fahrstunde. Die Einheiten bis zur Prüfung bleiben also gleich.
+
 ### Ausbildungsklasse und Fahrerlaubnisklasse
 
 Wir trennen bewusst zwischen Ausbildungsklasse und Fahrerlaubnisklasse. Die Ausbildungsklasse ist der Weg (zum Beispiel A-Aufstieg oder A80), die Fahrerlaubnisklasse das Ergebnis (A). Drei Ausbildungswege führen zu A, drei zu B. Nur so lässt sich sagen, dass ein Aufstieg zu A2 dieselbe Fahrerlaubnis voraussetzt, die eine A2-Ausbildung erteilt. Seit wann ein Schüler eine Fahrerlaubnis hat, speichern wir nur, wenn er sie mitbringt (VORBESITZ). Hat er sie bei uns gemacht, ergibt sich das Datum aus der bestandenen Praxisprüfung (Funktion `fahrerlaubnis_seit`).

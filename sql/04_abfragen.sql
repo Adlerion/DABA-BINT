@@ -157,6 +157,7 @@ ORDER BY d.art DESC, d.fahrzeuggruppe;
 -- ---------------------------------------------------------------------
 -- Abfrage 6 · Wann ist die Fahrschule ausgelastet und wann ist noch Platz?
 -- Durchgeführte Einheiten je Wochentag und Tageszeit, zugeordnet nach dem Beginn der Stunde.
+-- Praxisprüfungen zählen als Prüfungsfahrt mit zwei Einheiten mit, weil sie Fahrlehrer und Fahrzeug belegen.
 -- ---------------------------------------------------------------------
 SELECT CASE EXTRACT(ISODOW FROM f.beginn)
            WHEN 1 THEN 'Montag'     WHEN 2 THEN 'Dienstag' WHEN 3 THEN 'Mittwoch'
@@ -167,8 +168,9 @@ SELECT CASE EXTRACT(ISODOW FROM f.beginn)
        COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '10:00' AND f.beginn::time < '13:00'), 0) / 45 AS von_10_bis_13,
        COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '13:00' AND f.beginn::time < '16:00'), 0) / 45 AS von_13_bis_16,
        COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '16:00' AND f.beginn::time < '19:00'), 0) / 45 AS von_16_bis_19,
-       COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '19:00'), 0) / 45                    AS ab_19_uhr
-FROM fahrschule.fahrstunde f
+       COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '19:00'), 0) / 45                    AS ab_19_uhr,
+       COALESCE(sum(f.dauer_min) FILTER (WHERE f.stundenart = 'Prüfungsfahrt'), 0) / 45               AS davon_pruefungen
+FROM fahrschule.v_einsatz f
 WHERE f.status = 'durchgeführt'
 GROUP BY EXTRACT(ISODOW FROM f.beginn)
 ORDER BY EXTRACT(ISODOW FROM f.beginn);
@@ -229,12 +231,12 @@ ORDER BY offen_euro DESC NULLS LAST;
 
 -- ---------------------------------------------------------------------
 -- Abfrage 10 · Welche Fahrzeuge sind viel im Einsatz und welche stehen meistens?
--- Ein Fahrzeug zählt auch, wenn es als Anhänger oder als Begleitfahrzeug dabei ist.
+-- Ein Fahrzeug zählt auch, wenn es als Anhänger oder als Begleitfahrzeug dabei ist. Praxisprüfungen zählen mit.
 -- Gerechnet wird je Monat, in dem das Fahrzeug zwischen dem 01.07.2024 und dem 30.06.2026 in Betrieb war.
 -- ---------------------------------------------------------------------
 WITH einsatz AS (
     SELECT e.fahrzeug_id, e.rolle, f.dauer_min
-    FROM fahrschule.fahrstunde f
+    FROM fahrschule.v_einsatz f
     CROSS JOIN LATERAL (VALUES (f.fahrzeug_id,        'Schüler'),
                                (f.anhaenger_id,       'Schüler'),
                                (f.begleitfahrzeug_id, 'Begleitung')) AS e(fahrzeug_id, rolle)

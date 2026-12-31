@@ -26,7 +26,7 @@ flowchart LR
 | 2. ER-Modell | [docs/02_er_modell.md](docs/02_er_modell.md) | ER-Modell in Chen-Notation (Entitäten, Beziehungen, Attribute), Kardinalitäten, Entwurfsentscheidungen, die Knacknuss „Ausbildungsstand“ | 7 min |
 | 3. Normalisierung | [docs/03_normalisierung.md](docs/03_normalisierung.md) | Von der Papier-Ausbildungskarte Schritt für Schritt zur 3. Normalform, was wir speichern und was wir berechnen | 10 min |
 | 4. Relationales Modell | [docs/04_relationales_modell.md](docs/04_relationales_modell.md) | Vom ER-Modell und 3NF-Ergebnis zu den Tabellen, Diagramm des relationalen Modells, alle Tabellen und Attribute | 7 min |
-| 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R20, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
+| 5. Physisches Modell | [docs/05_physisches_modell.md](docs/05_physisches_modell.md) und [sql/01_schema.sql](sql/01_schema.sql) | PostgreSQL in Supabase, Geschäftsregeln R1–R21, Ausbildungsstand in der Datenbank, Beispielabfragen | 10 min |
 | 6. Daten | [docs/06_daten.md](docs/06_daten.md), [sql/03_datenqualitaet.sql](sql/03_datenqualitaet.sql), [musterdaten/README.md](musterdaten/README.md), [kba/README.md](kba/README.md) | Zwei Quellen: selbst erzeugte Musterdaten und die amtliche KBA-Prüfstatistik; Datenqualität beider Quellen mit Zahlen vorher und nachher, Gegenprobe, Abgleich der Durchfallquoten | 14 min |
 | 7. Abfragen | [docs/07_abfragen.md](docs/07_abfragen.md), [sql/04_abfragen.sql](sql/04_abfragen.sql) | Zehn fachliche Fragen, jeweils mit SQL, Ergebnis und Interpretation, dazu die Nachrechnung auf einem zweiten Weg | 15 min |
 | 8. Auswertung (BINT) | [bi/](bi/) | BI-Aufbereitung der Musterdaten für die Dashboards | – |
@@ -72,6 +72,7 @@ flowchart LR
 - **Inhalt aktuell (Supabase, seit 15.12.2026):** Schema mit Voraussetzungen, Theorieunterricht, Begleitfahrzeug und gespeichertem Ausbildungsstand, dazu die Musterdaten:
   252 Schüler, 252 Ausbildungen, davon 55 mit begleitetem Fahren, 7.053 Fahrstunden (1.288 davon mit Begleitfahrzeug), 620 Prüfungen, 418 Theoriestunden
   mit 3.126 Anwesenheiten, 436 Nachweise, 85 Begleitpersonen, 1.279 Zahlungen, 19 Fahrzeuge. Alle Regeln R1–R20 eingehalten.
+- **Noch nicht in Supabase:** die Prüfungsfahrt (Stundenart 6, Regel R21, Sicht `v_einsatz` für die Auslastung) aus [`sql/05_pruefungsfahrt.sql`](sql/05_pruefungsfahrt.sql). Lokal getestet am 31.12.2026, vorhandene Daten bleiben erhalten. Die Abfragen 6 und 10 aus Schritt 7 laufen erst danach.
 
 ```sql
 -- Zum Ausprobieren
@@ -107,7 +108,8 @@ DABA-BINT/
 │   ├── 01_schema.sql          ← Schema fahrschule (Betrieb der Fahrschule)
 │   ├── 02_kba.sql             ← Schema kba (KBA-Prüfstatistik, Vergleichssichten)
 │   ├── 03_datenqualitaet.sql  ← Schema bereinigt (Prüfregeln, Bereinigung, vorher und nachher)
-│   └── 04_abfragen.sql        ← zehn Abfragen zu fachlichen Fragen (nur lesend)
+│   ├── 04_abfragen.sql        ← zehn Abfragen zu fachlichen Fragen (nur lesend)
+│   └── 05_pruefungsfahrt.sql  ← rüstet die Prüfungsfahrt in einer bestehenden Datenbank nach (in 01 schon enthalten)
 ├── musterdaten/
 │   ├── README.md              ← Schritt 6: was das Skript erzeugt, wie man es ausführt und nach Supabase lädt
 │   ├── musterdaten_fahrschule.py

@@ -43,7 +43,7 @@ Die Tabelle AUSBILDUNGSSTAND steht nicht auf der Karte und folgt auch nicht aus 
 
 ### Ergänzte und umbenannte Attribute
 
-Zwölf Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildung betreffen, sondern den Fahrlehrer, das Fahrzeug oder die Klasse selbst. Die ersten vier haben wir ergänzt, weil wir über zwei Jahre wissen müssen, wer und was wann im Einsatz war, die acht Klassenmerkmale für die Regeln R2, R11, R13, R15, R16, R17 und R20:
+Dreizehn Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbildung betreffen, sondern den Fahrlehrer, das Fahrzeug, die Klasse oder die Stundenart selbst. Die ersten vier haben wir ergänzt, weil wir über zwei Jahre wissen müssen, wer und was wann im Einsatz war, die acht Klassenmerkmale für die Regeln R2, R11, R13, R15, R16, R17 und R20 und den Vergütungsfaktor für den Lohn der Fahrlehrer:
 
 | Tabelle | Ergänzt | Bedeutung |
 |---|---|---|
@@ -55,6 +55,7 @@ Zwölf Attribute stehen auf keiner Ausbildungskarte, weil sie nicht eine Ausbild
 | AUSBILDUNGSKLASSE | theorie_noetig | Ob es eine Theorieprüfung gibt (nicht bei BE und beim Aufstieg) |
 | AUSBILDUNGSKLASSE | theorie_grundstoff, theorie_zusatzstoff | Wie viele verschiedene Themen Grund- und Zusatzstoff vor der Theorieprüfung besucht sein müssen (12 und 2 bzw. 4) |
 | AUSBILDUNGSKLASSE | bf17_moeglich | Ob begleitetes Fahren ab 17 möglich ist (B, B197, B78) |
+| STUNDENART | verguetungsfaktor | Wie viel eine Einheit für den Lohn des Fahrlehrers zählt; 1,00 ist eine normale Stunde, die Prüfungsfahrt hat 1,25 (Annahme) |
 
 Außerdem heißen einige Attribute im Schema anders als auf der Karte. LehrerName teilen wir in vorname und nachname auf, aus Datum und Uhrzeit einer Fahrstunde wird ein gemeinsamer Zeitstempel beginn, Dauer heißt dauer_min, Klasse heißt kuerzel und Klassenbezeichnung heißt bezeichnung. Die übrigen Unterschiede sind nur Schreibweise, etwa Pruefungsart → art oder Beginn → beginn_am.
 
@@ -103,7 +104,7 @@ Fast alle Primärschlüssel sind künstliche Ganzzahl-IDs (siehe Abschnitt 4.2).
 | FAHRERLAUBNISKLASSE | fahrerlaubnisklasse_id | kuerzel, bezeichnung | AM, A1, A2, A, B, BE: was am Ende im Führerschein steht |
 | AUSBILDUNGSKLASSE | klasse_id | kuerzel, bezeichnung, mindestalter, lehrberechtigung_id (FK), mit_anhaenger, mit_begleitfahrzeug, bf17_moeglich, fahrerlaubnisklasse_id (FK), voraussetzung_id (FK), voraussetzung_monate, theorie_noetig, theorie_grundstoff, theorie_zusatzstoff | Der Ausbildungsweg: B, BE, A2, A, AM, A1, B197, B78, A2-Aufstieg, A-Aufstieg, A80; voraussetzung_id verweist auf die Fahrerlaubnisklasse, die man schon haben muss (BE: B, Aufstieg: A1 bzw. A2 seit 24 Monaten); mit_begleitfahrzeug bei allen Zweiradklassen; theorie_grundstoff und theorie_zusatzstoff: Pflicht-Doppelstunden |
 | FAHRZEUG | fahrzeug_id | kennzeichen, fahrzeugart, marke, modell, getriebe, in_betrieb_ab, in_betrieb_bis | kennzeichen ist eindeutig; fahrzeugart ist Pkw, Motorrad, Leichtkraftrad, Kleinkraftrad oder Anhänger; getriebe bei jedem Kraftfahrzeug, leer nur beim Anhänger |
-| STUNDENART | stundenart_id | bezeichnung, ist_sonderfahrt | Siehe unten |
+| STUNDENART | stundenart_id | bezeichnung, ist_sonderfahrt, verguetungsfaktor | Siehe unten |
 | AUSBILDUNG | ausbildung_id | schueler_id (FK), klasse_id (FK), stammfahrlehrer_id (FK), beginn_am, abbruch_am, begleitetes_fahren | abbruch_am leer heißt: nicht abgebrochen; begleitetes_fahren = BF17 |
 | AUSBILDUNGSSTAND | ausbildung_id (zugleich FK) | einheiten_gesamt, pflichtstunden_offen, theorie_bestanden, praxis_bestanden, praxis_versuche, theoriestunden, theorie_themen_offen, nachweise_ok, phase, naechster_schritt, aktualisiert_am | Abgeleitet und von Triggern gepflegt; phase ist Grundausbildung, praktische Ausbildung, abgeschlossen oder abgebrochen |
 | BEGLEITPERSON | begleitperson_id | ausbildung_id (FK), vorname, nachname, geburtsdatum, fuehrerschein_b_seit | Nur bei BF17; mindestens 30 Jahre alt, Führerschein B seit mindestens 5 Jahren |
@@ -132,13 +133,16 @@ Im Modell gibt es sechs n:m-Beziehungen und alle sechs sind über eigene Tabelle
 
 Die stundenart_id ist ein künstlicher Schlüssel ohne eigene Bedeutung. Die Datenbank vergibt die Nummern der Reihe nach, in der Reihenfolge, in der die Stundenarten im Schema angelegt werden:
 
-| stundenart_id | bezeichnung | ist_sonderfahrt |
-|---|---|---|
-| 1 | Übungsfahrt | nein |
-| 2 | Überland | ja |
-| 3 | Autobahn | ja |
-| 4 | Dämmerung/Nacht | ja |
-| 5 | Schaltwagen (Pflichtstunden für B197) | nein |
+| stundenart_id | bezeichnung | ist_sonderfahrt | verguetungsfaktor |
+|---|---|---|---|
+| 1 | Übungsfahrt | nein | 1,00 |
+| 2 | Überland | ja | 1,00 |
+| 3 | Autobahn | ja | 1,00 |
+| 4 | Dämmerung/Nacht | ja | 1,00 |
+| 5 | Schaltwagen (Pflichtstunden für B197) | nein | 1,00 |
+| 6 | Prüfungsfahrt (Praxisprüfung) | nein | 1,25 |
+
+Die Nummer 6 kommt in FAHRSTUNDE nie vor. Praxisprüfungen stehen in PRUEFUNG, die Sicht `v_einsatz` ordnet ihnen die Stundenart zu.
 
 In FAHRSTUNDE steht deshalb zum Beispiel stundenart_id = 3 für eine Autobahnfahrt. Lesbar wird das erst mit einem Join auf STUNDENART. Dasselbe gilt für klasse_id (1 = B, 2 = BE, 3 = A2, 4 = A, 5 = AM, 6 = A1, 7 = B197, 8 = B78, 9 = A2-Aufstieg, 10 = A-Aufstieg, 11 = A80), lehrberechtigung_id (1 = A, 2 = B) und fahrerlaubnisklasse_id (1 = AM, 2 = A1, 3 = A2, 4 = A, 5 = B, 6 = BE).
 
@@ -156,7 +160,7 @@ AUSBILDUNGSKLASSE   ( klasse_id, kuerzel, bezeichnung, mindestalter, lehrberecht
                       theorie_zusatzstoff )
 FAHRLEHRER          ( fahrlehrer_id, vorname, nachname, eintritt_am, austritt_am )
 FAHRZEUG            ( fahrzeug_id, kennzeichen, fahrzeugart, marke, modell, getriebe, in_betrieb_ab, in_betrieb_bis )
-STUNDENART          ( stundenart_id, bezeichnung, ist_sonderfahrt )
+STUNDENART          ( stundenart_id, bezeichnung, ist_sonderfahrt, verguetungsfaktor )
 AUSBILDUNG          ( ausbildung_id, schueler_id→FAHRSCHUELER, klasse_id→AUSBILDUNGSKLASSE,
                       stammfahrlehrer_id→FAHRLEHRER, beginn_am, abbruch_am, begleitetes_fahren )
 AUSBILDUNGSSTAND    ( ausbildung_id→AUSBILDUNG, einheiten_gesamt, pflichtstunden_offen, theorie_bestanden,

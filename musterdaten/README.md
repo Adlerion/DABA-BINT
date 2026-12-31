@@ -51,7 +51,7 @@ die Referenzdaten, die schon in der Datenbank stehen (Klassen, Lehrberechtigunge
 | pruefung | 620 |
 | zahlung | 1.279 |
 
-Alle Regeln R1–R20 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
+Alle Regeln R1–R21 sind eingehalten. Die CSVs ließen sich fehlerfrei in eine frische Kopie des Schemas laden,
 mit allen Triggern und Constraints.
 
 Gezogene Rollen und Ereignisse in diesem Lauf (stehen auch in `bericht.json`):

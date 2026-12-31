@@ -210,7 +210,8 @@ MIT_BEGLEITFAHRZEUG = {k for k, lb in LEHRBERECHTIGUNG.items() if lb == "A"}   #
 BF17_MOEGLICH = {"B", "B197", "B78"}     # begleitetes Fahren ab 17 möglich
 NACHWEISART_ID = {"Sehtest": 1, "Erste-Hilfe-Kurs": 2}
 SEHTEST_GUELTIG = relativedelta(months=24)
-STUNDENART_ID = {"Übungsfahrt": 1, "Überland": 2, "Autobahn": 3, "Dämmerung/Nacht": 4, "Schaltwagen": 5}
+STUNDENART_ID = {"Übungsfahrt": 1, "Überland": 2, "Autobahn": 3, "Dämmerung/Nacht": 4, "Schaltwagen": 5,
+                 "Prüfungsfahrt": 6}    # Praxisprüfungen stehen nur in PRUEFUNG, nie in FAHRSTUNDE (R21)
 _SONDER = {"Überland": 5, "Autobahn": 4, "Dämmerung/Nacht": 3}
 PFLICHT = {   # Pflichtstunden in 45-Minuten-Einheiten, wie in fahrschule.pflichtstunden
     "B": dict(_SONDER), "B78": dict(_SONDER), "B197": dict(_SONDER, Schaltwagen=10),

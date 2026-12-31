@@ -6,7 +6,7 @@ Das ganze Schema steht in [`sql/01_schema.sql`](../sql/01_schema.sql). Es läuft
 
 ## 5.1 Geschäftsregeln, die das ER-Modell nicht abbildet
 
-Manche Regeln lassen sich im ER-Diagramm nicht ausdrücken. Neunzehn davon prüft die Datenbank selbst. Falsche Daten lehnt sie schon beim Einfügen ab, auch bei den Musterdaten.
+Manche Regeln lassen sich im ER-Diagramm nicht ausdrücken. Zwanzig davon prüft die Datenbank selbst. Falsche Daten lehnt sie schon beim Einfügen ab, auch bei den Musterdaten.
 
 | Nr. | Regel | Umsetzung |
 |---|---|---|
@@ -29,8 +29,9 @@ Manche Regeln lassen sich im ER-Diagramm nicht ausdrücken. Neunzehn davon prüf
 | R18 | Es gibt nur einen Schulungsraum, also nie zwei Theoriestunden gleichzeitig. Zusatzstoff hält nur ein Fahrlehrer mit der passenden Lehrberechtigung und wer unterrichtet, hat zur selben Zeit keine Fahrstunde. | Exclusion-Constraint, Trigger `theoriestunde_pruefen` und `fahrstunde_pruefen` |
 | R19 | Anwesenheit nur in Ausbildungen mit Theorie, nur zwischen Beginn und Abbruch, beim Zusatzstoff nur das passende Thema und nicht während einer eigenen Fahrstunde. | Trigger `anwesenheit_pruefen` und `fahrstunde_pruefen` |
 | R20 | Bei den Zweirädern gehört zu jeder Fahrstunde und Praxisprüfung genau ein Begleitfahrzeug (Pkw oder Motorrad), in dem der Fahrlehrer hinterherfährt. Es ist nicht das Fahrzeug des Schülers. In allen anderen Klassen gibt es keins. | Funktion `einsatz_pruefen`, CHECK auf FAHRSTUNDE und PRUEFUNG |
+| R21 | Während einer Praxisprüfung (90 Minuten) haben Fahrlehrer, Schüler und Fahrzeuge keinen anderen Termin: keine Fahrstunde und keine zweite Praxisprüfung, der Fahrlehrer auch keinen Theorieunterricht. Eine Prüfungsfahrt steht nur in PRUEFUNG und nie in FAHRSTUNDE. | Funktion `pruefungsfahrt_im_weg`, Trigger `pruefung_belegung_pruefen`, `fahrstunde_belegung_pruefen` und `theoriestunde_belegung_pruefen` |
 
-Alle neunzehn Regeln haben wir getestet. Für jede haben wir absichtlich einen falschen Datensatz eingefügt und die Datenbank hat ihn jedes Mal abgelehnt. Getestet haben wir lokal mit PGlite, R2, R5 und R6 zusätzlich in Supabase. Die Testdaten haben wir danach wieder gelöscht. Die überarbeitete Fassung (Lehrberechtigung, Fahrzeug je Klasse, Anhänger, Preise und Kontostand, Nachweise, begleitetes Fahren, R11 bis R15) haben wir lokal getestet und am 15.12.2026 mit den neuen Musterdaten in Supabase angelegt. Die Fahrerlaubnisklassen, den Aufstieg, A80, den Theorieunterricht und R16 bis R19 haben wir danach ergänzt, lokal getestet und ebenfalls am 15.12.2026 in Supabase eingespielt. Das Begleitfahrzeug (R20), das Mindestalter 15 für AM und den gespeicherten Ausbildungsstand haben wir lokal getestet und am 15.12.2026 mit neu geladenen Musterdaten in Supabase eingespielt.
+Alle zwanzig Regeln haben wir getestet. Für jede haben wir absichtlich einen falschen Datensatz eingefügt und die Datenbank hat ihn jedes Mal abgelehnt. Getestet haben wir lokal mit PGlite, R2, R5 und R6 zusätzlich in Supabase. Die Testdaten haben wir danach wieder gelöscht. Die überarbeitete Fassung (Lehrberechtigung, Fahrzeug je Klasse, Anhänger, Preise und Kontostand, Nachweise, begleitetes Fahren, R11 bis R15) haben wir lokal getestet und am 15.12.2026 mit den neuen Musterdaten in Supabase angelegt. Die Fahrerlaubnisklassen, den Aufstieg, A80, den Theorieunterricht und R16 bis R19 haben wir danach ergänzt, lokal getestet und ebenfalls am 15.12.2026 in Supabase eingespielt. Das Begleitfahrzeug (R20), das Mindestalter 15 für AM und den gespeicherten Ausbildungsstand haben wir lokal getestet und am 15.12.2026 mit neu geladenen Musterdaten in Supabase eingespielt. Die Prüfungsfahrt (R21) haben wir am 31.12.2026 ergänzt und lokal getestet. In Supabase fehlt sie noch, dafür gibt es das Skript [`sql/05_pruefungsfahrt.sql`](../sql/05_pruefungsfahrt.sql). Es lässt alle vorhandenen Daten stehen.
 
 R8 funktioniert anders: Fahrstunden darf es nur zwischen `beginn_am` und dem Abbruch bzw. der bestandenen Praxisprüfung geben. Das prüft die Datenbank nicht beim Einfügen. Stattdessen lassen wir eine Prüfabfrage laufen, nachdem die Musterdaten geladen sind. Diese Abfrage steht noch aus.
 
@@ -90,6 +91,13 @@ SELECT * FROM fahrschule.v_offene_anforderungen ORDER BY ausbildung_id, schritt;
 
 -- Versuchsnummer je Prüfung (für die BINT-Kennzahl „Bestehensquote im ersten Versuch")
 SELECT * FROM fahrschule.v_pruefung_versuch WHERE versuch_nr = 1;
+
+-- Wie viele Einheiten war jeder Fahrlehrer im Einsatz, mit Prüfungsfahrten und mit Zuschlag für den Lohn?
+SELECT fahrlehrer_id, sum(einheiten) AS einheiten, sum(verguetete_einheiten) AS verguetete_einheiten
+FROM fahrschule.v_einsatz
+WHERE status = 'durchgeführt'
+GROUP BY fahrlehrer_id
+ORDER BY einheiten DESC;
 
 -- Wer hat noch offene Beträge?
 SELECT * FROM fahrschule.v_kontostand WHERE offen > 0 ORDER BY offen DESC;

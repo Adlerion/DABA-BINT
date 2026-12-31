@@ -10,7 +10,7 @@ Stand: 15.12.2026. Ein paar Punkte müssen wir im Team noch klären, sie stehen 
 
 Unser Modell besteht aus vierundzwanzig Tabellen. Achtzehn davon sind Entitäten, fünf lösen n:m-Beziehungen auf und eine speichert den Ausbildungsstand. Die wichtigste Entscheidung betrifft den Ausbildungsstand. Den heutigen Stand speichern wir, Trigger rechnen ihn nach jeder Änderung neu aus. Für jeden anderen Stichtag berechnet die Datenbank ihn aus den Fahrstunden und Prüfungen. Jeder Prüfungsversuch steht in einer eigenen Zeile, die Versuchsnummer ergibt sich aus der Reihenfolge.
 
-Neunzehn Geschäftsregeln (R1 bis R7 und R9 bis R20) prüft die Datenbank selbst und alle neunzehn haben wir getestet.
+Zwanzig Geschäftsregeln (R1 bis R7 und R9 bis R21) prüft die Datenbank selbst und alle zwanzig haben wir getestet.
 
 ## 1.1 Miniwelt
 
@@ -47,6 +47,8 @@ Nicht jede geplante Stunde findet auch statt. Wir halten deshalb fest, wenn eine
 ### Prüfungen
 
 Zu fast jeder Ausbildung gehören eine theoretische und eine praktische Prüfung, nur bei BE und beim Aufstieg ist es allein die praktische. Wer eine Prüfung nicht besteht, kann sie wiederholen. Zur praktischen Prüfung wird nur zugelassen, wer die Theorie schon bestanden hat (sofern es eine gibt) und, bei BE und beim Aufstieg, die vorausgesetzte Fahrerlaubnis lange genug besitzt. In der Praxisprüfung sitzt ein Fahrlehrer der Fahrschule mit im Auto und gefahren wird mit einem Fahrzeug der Fahrschule. Bei den Zweirädern fahren Fahrlehrer und Prüfer im Begleitfahrzeug hinterher.
+
+Eine Praxisprüfung zählt zur Auslastung. Fahrlehrer, Schüler und Fahrzeuge sind in dieser Zeit belegt und können keine andere Fahrstunde haben. Dafür gibt es die eigene Stundenart „Prüfungsfahrt“. Wir planen dafür 90 Minuten ein, also die Prüfung samt Hin- und Rückfahrt. Der Fahrlehrer bekommt für eine Prüfungsfahrt mehr Lohn als für eine normale Stunde.
 
 Antreten darf außerdem nur, wer einen Sehtest und einen Erste-Hilfe-Kurs nachweist. Der Erste-Hilfe-Kurs gilt unbegrenzt, die Sehtestbescheinigung darf höchstens zwei Jahre alt sein. Zieht sich die Ausbildung länger hin, braucht der Schüler also einen neuen Sehtest. Beide Nachweise gehören zum Schüler und nicht zur Ausbildung: Wer nach B noch A2 macht oder mit 15 den Roller-Führerschein AM hatte und mit 17 B beginnt, legt den alten Erste-Hilfe-Kurs wieder vor. Der Sehtest von damals ist dann aber meist älter als zwei Jahre und muss neu gemacht werden. Bei BE und beim Aufstieg hat der Schüler schon einen Führerschein, dort prüfen wir die Nachweise nicht.
 
@@ -95,7 +97,7 @@ Die Kennzahlen aus dem BINT-Thema lassen sich alle aus dem Modell berechnen:
 |---|---|
 | Bestehensquote im ersten Versuch | PRUEFUNG mit der berechneten Versuchsnummer |
 | Fahrstunden bis zur Prüfung | FAHRSTUNDE vor dem Datum der bestandenen Praxisprüfung |
-| Auslastung je Wochentag und Uhrzeit | FAHRSTUNDE.beginn, dauer_min und status |
+| Auslastung je Wochentag und Uhrzeit | Sicht `v_einsatz` (FAHRSTUNDE und Praxisprüfungen aus PRUEFUNG) |
 | Umsatz und offene Beträge | Sicht `v_kontostand` (PREIS, FAHRSTUNDE, PRUEFUNG, ZAHLUNG) |
 
 ## 1.4 Der Entwurfsweg
@@ -122,9 +124,9 @@ Wie wir die KI eingesetzt haben, steht in [ki_transparenz.md](ki_transparenz.md)
 
 ## 1.5 Offene Punkte fürs Team
 
-1. Zählen Prüfungen zur Auslastung? Eine Praxisprüfung belegt ja auch einen Fahrlehrer und ein Fahrzeug. Bisher zählen wir sie nicht als Fahrstunde.
-2. Wie gehen wir mit dem Richtwert von 400 Prüfungen um? Bei rund 250 Schülern mit Theorie, Praxis und Wiederholungen kommen wir eher auf 400 bis 550 Versuche. Abweichen dürfen wir, wir müssen es nur begründen.
-3. Die Klasse AM ordnen wir der Lehrberechtigung A (Zweiräder) zu. Das sollten wir noch einmal nachprüfen.
+1. **Entschieden am 31.12.2026:** Praxisprüfungen zählen zur Auslastung, weil sie Fahrlehrer und Fahrzeug belegen. Dafür gibt es die Stundenart „Prüfungsfahrt“ mit einem Zuschlag beim Lohn des Fahrlehrers (siehe Schritt 2, Abschnitt 2.5). Noch offen sind zwei Annahmen: Stimmen der Zuschlag von 25 % und die Dauer von 90 Minuten?
+2. **Entschieden am 31.12.2026:** Wir liegen mit 620 Prüfungen bewusst über dem Richtwert von 400. Das ist realistisch: Fast jede Ausbildung braucht zwei Prüfungen, Theorie und Praxis, und viele fallen durch. Bei uns fallen 40 % der Theorieprüfungen und 33 % der Praxisprüfungen durch, in ganz Deutschland waren es 2025 41 % und 31 % (KBA). Im Schnitt kommen so 1,6 Theorie- und 1,5 Praxisversuche auf jede Ausbildung, die schon bei der jeweiligen Prüfung war. Das ergibt 331 Theorie- und 289 Praxisprüfungen. Der Theorieunterricht zählt hier nicht mit, die 418 Theoriestunden stehen in einer eigenen Tabelle.
+3. **Entschieden am 31.12.2026:** Die Klasse AM gehört zur Lehrberechtigung A (Zweiräder). So ist es im Schema schon umgesetzt.
 4. Die Regeln für A80 (ab 21, bis 24 nur Maschinen bis 35 kW, danach ohne Prüfung alle) stammen aus Ratgeberseiten. Vor der Abgabe sollten wir sie mit der Fahrerlaubnis-Verordnung (Anlage 9, Schlüsselzahlen) abgleichen. Die Beschränkung bis 24 bilden wir nicht ab, weil sie nur das Fahren nach der Prüfung betrifft.
 5. Themen und Umfang des Theorieunterrichts (12 Doppelstunden Grundstoff, Zusatzstoff Pkw 2, Motorrad 4, Roller 2) hat Claude an die Fahrschüler-Ausbildungsordnung angelehnt. Die Themennamen sind gekürzt und die Zahlen nicht im Wortlaut geprüft; vor der Abgabe mit der Verordnung abgleichen.
 6. Die Bestehensquoten im Musterdaten-Skript sind für alle Klassen und Versuche gleich. Laut KBA-Statistik fallen bei Motorrad und Anhänger viel weniger durch und bei Wiederholungsprüfungen mehr (siehe Schritt 6, Abschnitt 6.4). Sollen wir die Quoten je Klasse und Versuch aus der KBA-Statistik übernehmen? Dann ändern sich alle Musterdaten.

@@ -264,27 +264,28 @@ SELECT CASE EXTRACT(ISODOW FROM f.beginn)
        COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '10:00' AND f.beginn::time < '13:00'), 0) / 45 AS von_10_bis_13,
        COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '13:00' AND f.beginn::time < '16:00'), 0) / 45 AS von_13_bis_16,
        COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '16:00' AND f.beginn::time < '19:00'), 0) / 45 AS von_16_bis_19,
-       COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '19:00'), 0) / 45                    AS ab_19_uhr
-FROM fahrschule.fahrstunde f
+       COALESCE(sum(f.dauer_min) FILTER (WHERE f.beginn::time >= '19:00'), 0) / 45                    AS ab_19_uhr,
+       COALESCE(sum(f.dauer_min) FILTER (WHERE f.stundenart = 'Prüfungsfahrt'), 0) / 45               AS davon_pruefungen
+FROM fahrschule.v_einsatz f
 WHERE f.status = 'durchgeführt'
 GROUP BY EXTRACT(ISODOW FROM f.beginn)
 ORDER BY EXTRACT(ISODOW FROM f.beginn);
 ```
 
-| Wochentag | Einheiten | bis 10 Uhr | 10 bis 13 | 13 bis 16 | 16 bis 19 | ab 19 Uhr |
-|---|---|---|---|---|---|---|
-| Montag | 1.364 | 149 | 187 | 405 | 404 | 219 |
-| Dienstag | 1.428 | 145 | 200 | 412 | 435 | 236 |
-| Mittwoch | 1.367 | 162 | 168 | 404 | 407 | 226 |
-| Donnerstag | 1.365 | 144 | 191 | 379 | 438 | 213 |
-| Freitag | 1.479 | 163 | 211 | 401 | 438 | 266 |
-| Samstag | 916 | 252 | 365 | 233 | 14 | 52 |
+| Wochentag | Einheiten | bis 10 Uhr | 10 bis 13 | 13 bis 16 | 16 bis 19 | ab 19 Uhr | davon Prüfungen |
+|---|---|---|---|---|---|---|---|
+| Montag | 1.520 | 189 | 249 | 459 | 404 | 219 | 156 |
+| Dienstag | 1.512 | 163 | 224 | 454 | 435 | 236 | 84 |
+| Mittwoch | 1.457 | 174 | 214 | 436 | 407 | 226 | 90 |
+| Donnerstag | 1.429 | 158 | 217 | 403 | 438 | 213 | 64 |
+| Freitag | 1.567 | 181 | 245 | 437 | 438 | 266 | 88 |
+| Samstag | 1.012 | 270 | 397 | 279 | 14 | 52 | 96 |
 
-**Interpretation:** Etwas mehr als die Hälfte aller Einheiten (4.123 von 7.919, 52 %) liegt montags bis freitags zwischen 13 und 19 Uhr. Dann haben Schüler und Berufstätige Zeit. An den Vormittagen ist unter der Woche noch viel Platz. Die Fahrschule könnte dort gezielt Termine anbieten, zum Beispiel für Schüler mit Schichtarbeit oder in den Ferien. Die Wochentage selbst unterscheiden sich kaum, nur der Samstag ist kürzer und liegt vor allem am Vormittag.
+**Interpretation:** Etwas mehr als die Hälfte aller Einheiten (4.311 von 8.497, 51 %) liegt montags bis freitags zwischen 13 und 19 Uhr. Dann haben Schüler und Berufstätige Zeit. An den Vormittagen ist unter der Woche noch viel Platz. Die Fahrschule könnte dort gezielt Termine anbieten, zum Beispiel für Schüler mit Schichtarbeit oder in den Ferien. Die Wochentage selbst unterscheiden sich kaum, nur der Samstag ist kürzer und liegt vor allem am Vormittag.
 
 Die Verteilung über Woche und Tag geben wir im Musterdaten-Skript vor. Ein echter Befund wäre sie erst mit echten Daten.
 
-Gezählt sind durchgeführte Fahrstunden. Prüfungen und Theorieunterricht binden ebenfalls Fahrlehrer, stecken hier aber nicht drin.
+Gezählt sind durchgeführte Fahrstunden (7.919 Einheiten) und alle 289 Praxisprüfungen. Eine Praxisprüfung zählt als Prüfungsfahrt mit zwei Einheiten, zusammen sind das 578. Der Theorieunterricht bindet ebenfalls Fahrlehrer, steckt hier aber nicht drin.
 
 ### Abfrage 7: Wie viele Fahrstunden fallen aus und was kostet uns das?
 
@@ -384,12 +385,12 @@ Die einzelnen Schuldner liefert `SELECT * FROM fahrschule.v_kontostand WHERE off
 
 ### Abfrage 10: Welche Fahrzeuge sind viel im Einsatz und welche stehen meistens?
 
-Ein Fahrzeug kann in einer Fahrstunde drei Rollen haben: Der Schüler fährt es, es hängt als Anhänger dran oder der Fahrlehrer fährt damit hinter dem Motorrad her. Die Abfrage zählt alle drei.
+Ein Fahrzeug kann in einer Fahrstunde oder Praxisprüfung drei Rollen haben: Der Schüler fährt es, es hängt als Anhänger dran oder der Fahrlehrer fährt damit hinter dem Motorrad her. Die Abfrage zählt alle drei.
 
 ```sql
 WITH einsatz AS (
     SELECT e.fahrzeug_id, e.rolle, f.dauer_min
-    FROM fahrschule.fahrstunde f
+    FROM fahrschule.v_einsatz f
     CROSS JOIN LATERAL (VALUES (f.fahrzeug_id,        'Schüler'),
                                (f.anhaenger_id,       'Schüler'),
                                (f.begleitfahrzeug_id, 'Begleitung')) AS e(fahrzeug_id, rolle)
@@ -415,40 +416,40 @@ ORDER BY einheiten_je_monat DESC;
 
 | Kennzeichen | Art | Getriebe | Monate | Einheiten mit Schüler | Einheiten als Begleitung | Einheiten je Monat |
 |---|---|---|---|---|---|---|
-| CL-FS 205 | Pkw | Automatik | 24,0 | 2.340 | 125 | 102,8 |
-| CL-FS 101 | Pkw | Schaltgetriebe | 8,7 | 848 | 32 | 100,7 |
-| CL-FS 102 | Pkw | Schaltgetriebe | 24,0 | 2.099 | 137 | 93,2 |
-| CL-FS 206 | Pkw | Automatik | 24,0 | 513 | 176 | 28,7 |
-| CL-FS 103 | Pkw | Schaltgetriebe | 24,0 | 479 | 153 | 26,4 |
-| CL-FS 514 | Motorrad | Schaltgetriebe | 24,0 | 539 | 0 | 22,5 |
-| CL-FS 412 | Motorrad | Schaltgetriebe | 24,0 | 481 | 0 | 20,1 |
-| CL-FS 104 | Pkw | Schaltgetriebe | 24,0 | 97 | 158 | 10,6 |
-| CL-FS 617 | Leichtkraftrad | Schaltgetriebe | 24,0 | 243 | 0 | 10,1 |
-| CL-FS 207 | Pkw | Automatik | 24,0 | 79 | 154 | 9,7 |
-| CL-FS 311 | Anhänger | – | 24,0 | 193 | 0 | 8,0 |
-| CL-FS 119 | Pkw | Schaltgetriebe | 15,0 | 10 | 107 | 7,8 |
-| CL-FS 208 | Pkw | Automatik | 24,0 | 5 | 164 | 7,0 |
-| CL-FS 718 | Kleinkraftrad | Automatik | 24,0 | 151 | 0 | 6,3 |
-| CL-FS 210 | Pkw | Automatik | 24,0 | 0 | 123 | 5,1 |
-| CL-FS 209 | Pkw | Automatik | 24,0 | 0 | 120 | 5,0 |
+| CL-FS 205 | Pkw | Automatik | 24,0 | 2.486 | 133 | 109,2 |
+| CL-FS 101 | Pkw | Schaltgetriebe | 8,7 | 888 | 38 | 106,0 |
+| CL-FS 102 | Pkw | Schaltgetriebe | 24,0 | 2.219 | 147 | 98,7 |
+| CL-FS 206 | Pkw | Automatik | 24,0 | 555 | 194 | 31,2 |
+| CL-FS 103 | Pkw | Schaltgetriebe | 24,0 | 523 | 165 | 28,7 |
+| CL-FS 514 | Motorrad | Schaltgetriebe | 24,0 | 595 | 0 | 24,8 |
+| CL-FS 412 | Motorrad | Schaltgetriebe | 24,0 | 539 | 0 | 22,5 |
+| CL-FS 104 | Pkw | Schaltgetriebe | 24,0 | 105 | 184 | 12,1 |
+| CL-FS 617 | Leichtkraftrad | Schaltgetriebe | 24,0 | 269 | 0 | 11,2 |
+| CL-FS 207 | Pkw | Automatik | 24,0 | 85 | 174 | 10,8 |
+| CL-FS 311 | Anhänger | – | 24,0 | 235 | 0 | 9,8 |
+| CL-FS 119 | Pkw | Schaltgetriebe | 15,0 | 10 | 115 | 8,3 |
+| CL-FS 208 | Pkw | Automatik | 24,0 | 5 | 188 | 8,0 |
+| CL-FS 718 | Kleinkraftrad | Automatik | 24,0 | 181 | 0 | 7,5 |
+| CL-FS 210 | Pkw | Automatik | 24,0 | 0 | 149 | 6,2 |
+| CL-FS 209 | Pkw | Automatik | 24,0 | 0 | 134 | 5,6 |
 | CL-FS 515 | Motorrad | Schaltgetriebe | 24,0 | 25 | 0 | 1,0 |
-| CL-FS 413 | Motorrad | Schaltgetriebe | 24,0 | 10 | 0 | 0,4 |
+| CL-FS 413 | Motorrad | Schaltgetriebe | 24,0 | 12 | 0 | 0,5 |
 | CL-FS 516 | Motorrad | Schaltgetriebe | 24,0 | 0 | 0 | 0,0 |
 
 **Interpretation:** Der Fuhrpark ist zu groß. Drei von fünf Motorrädern stehen fast nur herum, CL-FS 516 wurde in zwei Jahren kein einziges Mal gefahren. Zwei Automatik-Pkw (209 und 210) dienen nur als Begleitfahrzeug. Die Fahrschule könnte Fahrzeuge verkaufen und Versicherung und Wartung sparen.
 
-Wie ungleich die Stunden verteilt sind, liegt allerdings an unseren Musterdaten: Das Skript geht die passenden Fahrzeuge immer in derselben Reihenfolge durch und nimmt das erste freie. Deshalb fährt CL-FS 205 mit Schülern 2.340 Einheiten und CL-FS 210 keine einzige. In Wirklichkeit fährt jeder Fahrlehrer meist sein eigenes Auto. Wie viele Fahrzeuge **gleichzeitig** gebraucht werden, müsste man vor einem Verkauf extra prüfen.
+Wie ungleich die Stunden verteilt sind, liegt allerdings an unseren Musterdaten: Das Skript geht die passenden Fahrzeuge immer in derselben Reihenfolge durch und nimmt das erste freie. Deshalb fährt CL-FS 205 mit Schülern 2.486 Einheiten und CL-FS 210 keine einzige. In Wirklichkeit fährt jeder Fahrlehrer meist sein eigenes Auto. Wie viele Fahrzeuge **gleichzeitig** gebraucht werden, müsste man vor einem Verkauf extra prüfen.
 
 ## 7.3 Wie wir die Ergebnisse geprüft haben
 
-Alle Abfragen liefen auf einer lokalen Kopie der Datenbank mit denselben Schema- und Datendateien, die auch in Supabase eingespielt sind. Die wichtigsten Zahlen haben wir auf einem zweiten Weg nachgerechnet: ohne SQL-Auswertung, mit einem kleinen JavaScript-Programm, das nur die Rohzeilen der Tabellen liest.
+Alle Abfragen liefen auf einer lokalen Kopie der Datenbank. Die Musterdaten sind dieselben wie in Supabase. Die Abfragen 6 und 10 brauchen die Sicht `v_einsatz`, die in Supabase erst nach [`sql/05_pruefungsfahrt.sql`](../sql/05_pruefungsfahrt.sql) da ist. Die wichtigsten Zahlen haben wir auf einem zweiten Weg nachgerechnet: ohne SQL-Auswertung, mit einem kleinen JavaScript-Programm, das nur die Rohzeilen der Tabellen liest.
 
 | Abfrage | Was nachgerechnet wurde | Ergebnis |
 |---|---|---|
 | 1 | Abgeschlossene (195) und abgebrochene (18) Ausbildungen, Summe der vier Halbjahre | gleich |
 | 3 | Zahl der Ausbildungen und Einheiten im Schnitt, alle 12 Fahrlehrer | gleich |
 | 4 | Erstversuche und bestandene Erstversuche, alle 12 Fahrlehrer | gleich |
-| 6 | Summe aller Einheiten (7.919) | gleich |
+| 6 | Summe aller Einheiten (7.919 aus Fahrstunden und 578 aus Praxisprüfungen) | gleich |
 | 7 | Entgangener Betrag (45.087,75 €) | gleich |
 | 8 | Kosten im Schnitt für B, B197 und BE | gleich |
 | 9 | Offener Betrag gesamt, abgeschlossen und abgebrochen | gleich |
